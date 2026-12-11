@@ -1,4 +1,4 @@
-import type { ModuleCategory, NexusModule } from "./modules";
+import type { NexusModule } from "./modules";
 
 export type NexusLanguage = "es" | "en" | "fr" | "de" | "it" | "pt";
 
