@@ -7,7 +7,7 @@ Panel web independiente para administrar NEXUS BOT.
 - **Frontend:** React + TypeScript + Vite.
 - **Destino de despliegue:** Cloudflare Pages.
 - **Integración futura:** API segura de NEXUS BOT, alojado por separado en FadeHost.
-- **Autenticación futura:** Discord OAuth2 mediante un backend/Worker; los secretos nunca se exponen al navegador.
+- **Autenticación:** Discord OAuth2 mediante Cloudflare Pages Functions; los secretos permanecen en el servidor y las sesiones se guardan en Cloudflare KV.
 - **Estado actual:** interfaz inicial en modo vista previa. No existe todavía conexión real con Discord, persistencia ni API del bot.
 
 ## Desarrollo local
@@ -38,6 +38,21 @@ Copia `.env.example` a `.env.local` para configurar únicamente variables públi
 - La programación de anuncios será opcional; el staff también podrá publicar manualmente.
 - La XP pertenece al módulo Niveles.
 - Bump y Votos son módulos independientes.
+
+## Configuración de Discord OAuth2 en Cloudflare Pages
+
+La URL de retorno que debe registrarse en Discord Developer Portal es:
+
+`https://nexus-bot-474.pages.dev/api/auth/discord/callback`
+
+En Cloudflare Pages, configura estas variables y secretos de producción:
+
+- `DISCORD_CLIENT_ID` — ID de aplicación de Discord.
+- `DISCORD_CLIENT_SECRET` — secreto OAuth2 de Discord (como Secret, nunca como variable pública).
+- `SESSION_SECRET` — secreto aleatorio largo (mínimo 32 bytes).
+- `AUTH_SESSIONS` — binding a un namespace de Cloudflare KV para almacenar sesiones. Crea el namespace y asígnalo con el mismo nombre de binding en Pages > Settings > Functions.
+
+El flujo solicita únicamente los scopes `identify` y `guilds`. El usuario no debe compartir su contraseña ni el token del bot. Los endpoints implementados son `/api/auth/discord/login`, `/api/auth/discord/callback`, `/api/auth/me`, `/api/auth/logout` y `/api/discord/guilds`.
 
 ## Próximas etapas
 
