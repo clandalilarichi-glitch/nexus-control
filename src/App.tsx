@@ -8,6 +8,16 @@ import { categories, modules, type NexusModule } from "./data/modules";
 
 type View = "overview" | "servers" | "modules" | "premium" | "moderation" | "users" | "settings" | "faq" | "support";
 
+
+const interfaceText: Record<string, Record<string, string>> = {
+  es: { workspace:"ESPACIO DE TRABAJO", connect:"Conecta Discord", loading:"Cargando servidores…", choose:"Seleccionar servidor", none:"Sin servidores disponibles", selected:"Servidor seleccionado", manageable:"servidores administrables", connectStart:"Conecta Discord para empezar", general:"GENERAL", management:"GESTIÓN", system:"SISTEMA", dashboard:"Dashboard", servers:"Mis servidores", modules:"Módulos", premium:"Premium", moderation:"Moderación", users:"Usuarios", settings:"Configuración", faq:"Preguntas frecuentes", support:"Soporte", discover:"Descubrir Premium", premiumTitle:"Desbloquea Premium", premiumDesc:"Potencia tu comunidad con herramientas avanzadas.", discordConnected:"DISCORD CONECTADO", preview:"ENTORNO DE VISTA PREVIA", connectButton:"Conectar Discord", close:"Cerrar menú", language:"Idioma del panel" },
+  en: { workspace:"WORKSPACE", connect:"Connect Discord", loading:"Loading servers…", choose:"Select a server", none:"No available servers", selected:"Selected server", manageable:"manageable servers", connectStart:"Connect Discord to get started", general:"GENERAL", management:"MANAGEMENT", system:"SYSTEM", dashboard:"Dashboard", servers:"My servers", modules:"Modules", premium:"Premium", moderation:"Moderation", users:"Users", settings:"Settings", faq:"Frequently asked questions", support:"Support", discover:"Discover Premium", premiumTitle:"Unlock Premium", premiumDesc:"Power up your community with advanced tools.", discordConnected:"DISCORD CONNECTED", preview:"PREVIEW ENVIRONMENT", connectButton:"Connect Discord", close:"Close menu", language:"Dashboard language" },
+  fr: { workspace:"ESPACE DE TRAVAIL", connect:"Connecter Discord", loading:"Chargement des serveurs…", choose:"Choisir un serveur", none:"Aucun serveur disponible", selected:"Serveur sélectionné", manageable:"serveurs administrables", connectStart:"Connectez Discord pour commencer", general:"GÉNÉRAL", management:"GESTION", system:"SYSTÈME", dashboard:"Tableau de bord", servers:"Mes serveurs", modules:"Modules", premium:"Premium", moderation:"Modération", users:"Utilisateurs", settings:"Paramètres", faq:"Questions fréquentes", support:"Assistance", discover:"Découvrir Premium", premiumTitle:"Débloquer Premium", premiumDesc:"Développez votre communauté avec des outils avancés.", discordConnected:"DISCORD CONNECTÉ", preview:"ENVIRONNEMENT DE PRÉVISUALISATION", connectButton:"Connecter Discord", close:"Fermer le menu", language:"Langue du panneau" },
+  de: { workspace:"ARBEITSBEREICH", connect:"Discord verbinden", loading:"Server werden geladen…", choose:"Server auswählen", none:"Keine Server verfügbar", selected:"Ausgewählter Server", manageable:"verwaltbare Server", connectStart:"Verbinde Discord, um zu beginnen", general:"ALLGEMEIN", management:"VERWALTUNG", system:"SYSTEM", dashboard:"Dashboard", servers:"Meine Server", modules:"Module", premium:"Premium", moderation:"Moderation", users:"Benutzer", settings:"Einstellungen", faq:"Häufige Fragen", support:"Support", discover:"Premium entdecken", premiumTitle:"Premium freischalten", premiumDesc:"Stärke deine Community mit erweiterten Tools.", discordConnected:"DISCORD VERBUNDEN", preview:"VORSCHAUUMGEBUNG", connectButton:"Discord verbinden", close:"Menü schließen", language:"Sprache des Panels" },
+  it: { workspace:"SPAZIO DI LAVORO", connect:"Collega Discord", loading:"Caricamento server…", choose:"Seleziona un server", none:"Nessun server disponibile", selected:"Server selezionato", manageable:"server gestibili", connectStart:"Collega Discord per iniziare", general:"GENERALE", management:"GESTIONE", system:"SISTEMA", dashboard:"Dashboard", servers:"I miei server", modules:"Moduli", premium:"Premium", moderation:"Moderazione", users:"Utenti", settings:"Impostazioni", faq:"Domande frequenti", support:"Assistenza", discover:"Scopri Premium", premiumTitle:"Sblocca Premium", premiumDesc:"Potenzia la tua community con strumenti avanzati.", discordConnected:"DISCORD CONNESSO", preview:"AMBIENTE DI ANTEPRIMA", connectButton:"Collega Discord", close:"Chiudi menu", language:"Lingua del pannello" },
+  pt: { workspace:"ESPAÇO DE TRABALHO", connect:"Ligar Discord", loading:"A carregar servidores…", choose:"Selecionar servidor", none:"Nenhum servidor disponível", selected:"Servidor selecionado", manageable:"servidores administráveis", connectStart:"Liga o Discord para começar", general:"GERAL", management:"GESTÃO", system:"SISTEMA", dashboard:"Dashboard", servers:"Os meus servidores", modules:"Módulos", premium:"Premium", moderation:"Moderação", users:"Utilizadores", settings:"Definições", faq:"Perguntas frequentes", support:"Suporte", discover:"Descobrir Premium", premiumTitle:"Desbloqueia o Premium", premiumDesc:"Dá mais força à tua comunidade com ferramentas avançadas.", discordConnected:"DISCORD LIGADO", preview:"AMBIENTE DE PRÉ-VISUALIZAÇÃO", connectButton:"Ligar Discord", close:"Fechar menu", language:"Idioma do painel" }
+};
+
 function App() {
   const [view, setView] = useState<View>("overview");
   const [selected, setSelected] = useState<NexusModule | null>(null);
@@ -18,7 +28,9 @@ function App() {
   const [guilds, setGuilds] = useState<{ id: string; name: string; icon: string | null; owner: boolean }[]>([]);
   const [selectedGuildId, setSelectedGuildId] = useState("");
   const [guildsLoading, setGuildsLoading] = useState(false);
-  const [language, setLanguage] = useState("es");
+  const [language, setLanguage] = useState(() => { const saved = window.localStorage.getItem("nexus-control-language"); return saved && ["es","en","fr","de","it","pt"].includes(saved) ? saved : "es"; });
+  const t = (key: string) => interfaceText[language]?.[key] ?? interfaceText.es[key] ?? key;
+  useEffect(() => { window.localStorage.setItem("nexus-control-language", language); }, [language]);
   const [faqQuery, setFaqQuery] = useState("");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
@@ -59,37 +71,37 @@ function App() {
 
   const openModules = () => { setView("modules"); setSelected(null); setMobileOpen(false); };
   const nav = [
-    { id: "overview" as const, label: "Dashboard", icon: LayoutDashboard, group: "GENERAL" },
-    { id: "servers" as const, label: "Mis servidores", icon: Server, group: "GENERAL" },
-    { id: "modules" as const, label: "Módulos", icon: Command, group: "GESTIÓN" },
-    { id: "premium" as const, label: "Premium", icon: Crown, group: "GESTIÓN" },
-    { id: "moderation" as const, label: "Moderación", icon: ShieldCheck, group: "GESTIÓN" },
-    { id: "users" as const, label: "Usuarios", icon: Users, group: "GESTIÓN" },
-    { id: "settings" as const, label: "Configuración", icon: Settings2, group: "SISTEMA" },
-    { id: "faq" as const, label: "Preguntas frecuentes", icon: CircleHelp, group: "SISTEMA" },
-    { id: "support" as const, label: "Soporte", icon: LifeBuoy, group: "SISTEMA" },
+    { id: "overview" as const, label: t("dashboard"), icon: LayoutDashboard, group: "GENERAL" },
+    { id: "servers" as const, label: t("servers"), icon: Server, group: "GENERAL" },
+    { id: "modules" as const, label: t("modules"), icon: Command, group: "GESTIÓN" },
+    { id: "premium" as const, label: t("premium"), icon: Crown, group: "GESTIÓN" },
+    { id: "moderation" as const, label: t("moderation"), icon: ShieldCheck, group: "GESTIÓN" },
+    { id: "users" as const, label: t("users"), icon: Users, group: "GESTIÓN" },
+    { id: "settings" as const, label: t("settings"), icon: Settings2, group: "SISTEMA" },
+    { id: "faq" as const, label: t("faq"), icon: CircleHelp, group: "SISTEMA" },
+    { id: "support" as const, label: t("support"), icon: LifeBuoy, group: "SISTEMA" },
   ];
 
   return (
     <div className="app-shell">
-      {mobileOpen && <button className="mobile-scrim" aria-label="Cerrar menú" onClick={() => setMobileOpen(false)} />}
+      {mobileOpen && <button className="mobile-scrim" aria-label={t("close")} onClick={() => setMobileOpen(false)} />}
       <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
         <div className="brand">
           <div className="brand-mark"><Bot size={23} strokeWidth={2.2} /></div>
           <div><div className="brand-name">NEXUS<span> CONTROL</span></div><div className="brand-caption">COMMAND CENTER</div></div>
           <button className="icon-button mobile-close" onClick={() => setMobileOpen(false)} aria-label="Cerrar"><X size={18}/></button>
         </div>
-        <div className="workspace-label">ESPACIO DE TRABAJO</div>
+        <div className="workspace-label">{t("workspace")}</div>
         <div className="server-switch">
           <div className="server-avatar">{guilds.find((guild) => guild.id === selectedGuildId)?.name.slice(0, 1).toUpperCase() || "N"}</div>
-          <div className="server-info"><select className="server-select" aria-label="Seleccionar servidor de Discord" value={selectedGuildId} onChange={(event) => setSelectedGuildId(event.target.value)} disabled={!authUser || guildsLoading || guilds.length === 0}><option value="">{!authUser ? "Conecta Discord" : guildsLoading ? "Cargando servidores…" : guilds.length ? "Seleccionar servidor" : "Sin servidores disponibles"}</option>{guilds.map((guild) => <option key={guild.id} value={guild.id}>{guild.name}</option>)}</select><span>{selectedGuildId ? "Servidor seleccionado" : authUser ? `${guilds.length} servidores administrables` : "Conecta Discord para empezar"}</span></div>
+          <div className="server-info"><select className="server-select" aria-label="Seleccionar servidor de Discord" value={selectedGuildId} onChange={(event) => setSelectedGuildId(event.target.value)} disabled={!authUser || guildsLoading || guilds.length === 0}><option value="">{!authUser ? t("connect") : guildsLoading ? t("loading") : guilds.length ? t("choose") : t("none")}</option>{guilds.map((guild) => <option key={guild.id} value={guild.id}>{guild.name}</option>)}</select><span>{selectedGuildId ? t("selected") : authUser ? `${guilds.length} ${t("manageable")}` : t("connectStart")}</span></div>
           <ChevronDown size={16} />
         </div>
         <nav className="main-nav grouped-nav">
-          {(["GENERAL", "GESTIÓN", "SISTEMA"] as const).map((group) => (
+          {([t("general"), t("management"), t("system")] as const).map((group, groupIndex) => (
             <div className="nav-group" key={group}>
               <div className="nav-label">{group}</div>
-              {nav.filter((item) => item.group === group).map(({ id, label, icon: Icon }) => (
+              {nav.filter((item) => item.group === (["GENERAL", "GESTIÓN", "SISTEMA"][groupIndex])).map(({ id, label, icon: Icon }) => (
                 <button key={id} className={`nav-item ${view === id && !selected ? "active" : ""}`} onClick={() => { setView(id); setSelected(null); setMobileOpen(false); }}>
                   <Icon size={18}/><span>{label}</span>{id === "modules" && <span className="nav-count">46</span>}
                 </button>
@@ -100,9 +112,9 @@ function App() {
         <div className="sidebar-bottom">
           <div className="premium-card">
             <div className="premium-icon"><Crown size={17}/></div>
-            <strong>Desbloquea Premium</strong>
-            <p>Potencia tu comunidad con herramientas avanzadas.</p>
-            <button onClick={() => setView("premium")}>Descubrir Premium <ArrowUpRight size={14}/></button>
+            <strong>{t("premiumTitle")}</strong>
+            <p>{t("premiumDesc")}</p>
+            <button onClick={() => setView("premium")}>{t("discover")} <ArrowUpRight size={14}/></button>
           </div>
           <div className="profile-row"><div className="profile-avatar">{authUser ? (authUser.globalName || authUser.username).slice(0, 1).toUpperCase() : "?"}</div><div className="profile-text"><strong>{authUser ? (authUser.globalName || authUser.username) : "Sesión no iniciada"}</strong><span>{authUser ? "Cuenta Discord conectada" : "Conecta tu cuenta Discord"}</span></div><button className="icon-button" aria-label="Preguntas frecuentes" onClick={() => { setView("faq"); setSelected(null); }}><CircleHelp size={17}/></button></div>
         </div>
@@ -112,7 +124,7 @@ function App() {
         <header className="topbar">
           <button className="icon-button mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Abrir menú"><Menu size={20}/></button>
           <div className="breadcrumb">NEXUS CONTROL <ChevronRight size={14}/><span>{selected ? selected.name : nav.find(n => n.id === view)?.label ?? "Módulos"}</span></div>
-          <div className="top-actions"><span className="environment"><i/> {authUser ? "DISCORD CONECTADO" : "ENTORNO DE VISTA PREVIA"}</span><button className="icon-button notification-button" aria-label="Notificaciones"><Bell size={18}/></button>{authUser ? <span className="discord-user">{authUser.globalName || authUser.username}</span> : <button className="discord-login-button" onClick={startDiscordLogin}><span className="discord-mark">◉</span> Conectar Discord</button>}</div>
+          <div className="top-actions"><span className="environment"><i/> {authUser ? t("discordConnected") : t("preview")}</span><button className="icon-button notification-button" aria-label="Notificaciones"><Bell size={18}/></button>{authUser ? <span className="discord-user">{authUser.globalName || authUser.username}</span> : <button className="discord-login-button" onClick={startDiscordLogin}><span className="discord-mark">◉</span> {t("connectButton")}</button>}</div>
         </header>
 
         <div className="page-content">
@@ -183,7 +195,7 @@ function ModuleDetail({ module, onBack }: { module: NexusModule; onBack: () => v
   return <><button className="back-link" onClick={onBack}>‹ Volver a módulos</button><PageHeading eyebrow={`CONFIGURACIÓN · ${module.category.toUpperCase()}`} title={module.name} description={module.description}/><div className="detail-layout"><section className="content-card detail-main"><div className="detail-title-row"><div><h3>Estado del módulo</h3><p>Activa o desactiva esta herramienta en el servidor seleccionado.</p></div><button className={`toggle ${enabled ? "toggle-on" : ""}`} onClick={() => setEnabled(!enabled)} aria-label="Activar módulo"><span/></button></div><div className="notice-box"><LockKeyhole size={18}/><div><b>Vista previa de configuración</b><p>Los cambios todavía no se guardan ni se envían a NEXUS BOT. Primero conectaremos Discord y la API segura.</p></div></div><div className="coming-settings"><h3>Opciones específicas</h3><p>Este módulo tendrá sus propios ajustes, permisos, canales y automatizaciones. Los campos se implementarán según las funciones reales del módulo.</p><div className="placeholder-row"><span>Configuración avanzada</span><span>Próximamente</span></div></div></section><aside className="content-card detail-side"><div className="module-symbol large"><ModuleGlyph id={module.id}/></div><h3>{module.name}</h3><p>{module.description}</p><div className="detail-meta"><span>Categoría</span><b>{module.category}</b></div><div className="detail-meta"><span>Plan</span><b>{module.premium ? "Premium previsto" : "Por definir"}</b></div><div className="detail-meta"><span>Guardado</span><b className="not-saved">No conectado</b></div></aside></div></>;
 }
 function SettingsPage({ authUser, language, setLanguage }: { authUser: { username: string; globalName?: string | null } | null; language: string; setLanguage: (v: string) => void }) {
-  return <><PageHeading eyebrow="PREFERENCIAS" title="Configuración" description="Ajustes generales de NEXUS CONTROL y preferencias de tu espacio de trabajo."/><div className="settings-grid"><section className="content-card"><div className="card-heading"><div><h3>Cuenta y acceso</h3><p>Tu identidad y permisos en el panel.</p></div><LockKeyhole size={18}/></div><div className="setting-row"><div><b>Cuenta de Discord</b><p>{authUser ? `Sesión iniciada como ${authUser.globalName || authUser.username}.` : "Inicia sesión para administrar tus servidores."}</p></div><span className="soft-status">{authUser ? "Conectada" : "No conectada"}</span></div><div className="setting-row language-setting"><div><b>Idioma del panel</b><p>Selecciona el idioma de la interfaz. Se mantienen los seis idiomas del proyecto.</p></div><select value={language} onChange={(event) => setLanguage(event.target.value)}><option value="es">Español</option><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="pt">Português</option></select></div></section><section className="content-card"><div className="card-heading"><div><h3>Estado del proyecto</h3><p>Componentes que se conectarán en las siguientes etapas.</p></div><Activity size={18}/></div><div className="setting-row"><div><b>Autenticación Discord</b><p>Inicio de sesión OAuth2 y sesión protegida mediante Cloudflare KV.</p></div><span className="soft-status">Implementada</span></div><div className="setting-row"><div><b>API de NEXUS BOT</b><p>Comunicación segura entre panel y bot.</p></div><span className="soft-status">Pendiente</span></div><div className="setting-row"><div><b>Persistencia</b><p>Configuración y preferencias del panel.</p></div><span className="soft-status">Por definir</span></div></section></div></>;
+  return <><PageHeading eyebrow="PREFERENCIAS" title="Configuración" description="Ajustes generales de NEXUS CONTROL y preferencias de tu espacio de trabajo."/><div className="settings-grid"><section className="content-card"><div className="card-heading"><div><h3>Cuenta y acceso</h3><p>Tu identidad y permisos en el panel.</p></div><LockKeyhole size={18}/></div><div className="setting-row"><div><b>Cuenta de Discord</b><p>{authUser ? `Sesión iniciada como ${authUser.globalName || authUser.username}.` : "Inicia sesión para administrar tus servidores."}</p></div><span className="soft-status">{authUser ? "Conectada" : "No conectada"}</span></div><div className="setting-row language-setting"><div><b>Idioma del panel</b><p> {t("language")} · Español, English, Français, Deutsch, Italiano, Português.</p></div><select value={language} onChange={(event) => setLanguage(event.target.value)}><option value="es">Español</option><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="pt">Português</option></select></div></section><section className="content-card"><div className="card-heading"><div><h3>Estado del proyecto</h3><p>Componentes que se conectarán en las siguientes etapas.</p></div><Activity size={18}/></div><div className="setting-row"><div><b>Autenticación Discord</b><p>Inicio de sesión OAuth2 y sesión protegida mediante Cloudflare KV.</p></div><span className="soft-status">Implementada</span></div><div className="setting-row"><div><b>API de NEXUS BOT</b><p>Comunicación segura entre panel y bot.</p></div><span className="soft-status">Pendiente</span></div><div className="setting-row"><div><b>Persistencia</b><p>Configuración y preferencias del panel.</p></div><span className="soft-status">Por definir</span></div></section></div></>;
 }
 export default App;
 
