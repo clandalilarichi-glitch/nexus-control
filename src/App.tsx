@@ -102,9 +102,9 @@ function App() {
             <div className="premium-icon"><Crown size={17}/></div>
             <strong>Desbloquea Premium</strong>
             <p>Potencia tu comunidad con herramientas avanzadas.</p>
-            <button onClick={() => setView("settings")}>Descubrir Premium <ArrowUpRight size={14}/></button>
+            <button onClick={() => setView("premium")}>Descubrir Premium <ArrowUpRight size={14}/></button>
           </div>
-          <div className="profile-row"><div className="profile-avatar">{authUser ? (authUser.globalName || authUser.username).slice(0, 1).toUpperCase() : "?"}</div><div className="profile-text"><strong>{authUser ? (authUser.globalName || authUser.username) : "Sesión no iniciada"}</strong><span>{authUser ? "Cuenta Discord conectada" : "Conecta tu cuenta Discord"}</span></div><button className="icon-button" aria-label="Ayuda"><CircleHelp size={17}/></button></div>
+          <div className="profile-row"><div className="profile-avatar">{authUser ? (authUser.globalName || authUser.username).slice(0, 1).toUpperCase() : "?"}</div><div className="profile-text"><strong>{authUser ? (authUser.globalName || authUser.username) : "Sesión no iniciada"}</strong><span>{authUser ? "Cuenta Discord conectada" : "Conecta tu cuenta Discord"}</span></div><button className="icon-button" aria-label="Preguntas frecuentes" onClick={() => { setView("faq"); setSelected(null); }}><CircleHelp size={17}/></button></div>
         </div>
       </aside>
 
