@@ -147,7 +147,7 @@ function App() {
           ) : view === "faq" ? (
             <FaqPage query={faqQuery} setQuery={setFaqQuery} openFaq={openFaq} setOpenFaq={setOpenFaq} language={language}/>
           ) : view === "support" ? (
-            <SupportPage/>
+            <SupportPage language={language}/>
           ) : (
             <SettingsPage authUser={authUser} language={language} setLanguage={setLanguage}/>
           )}
@@ -285,5 +285,14 @@ function FaqPage({query,setQuery,openFaq,setOpenFaq,language}:{query:string;setQ
   const visible = labels.map((item,index)=>({...item,index})).filter(item=>(item.q+" "+item.a).toLowerCase().includes(query.toLowerCase()));
   const title = ({en:"Frequently asked questions",fr:"Questions fréquentes",de:"Häufige Fragen",it:"Domande frequenti",pt:"Perguntas frequentes"} as Record<string,string>)[language] || "Preguntas frecuentes";
   const subtitle = ({en:"Find answers about your account, servers, modules and subscription.",fr:"Trouvez des réponses sur votre compte, vos serveurs, les modules et l'abonnement.",de:"Antworten zu Konto, Servern, Modulen und Abonnement.",it:"Trova risposte su account, server, moduli e abbonamento.",pt:"Encontra respostas sobre a conta, servidores, módulos e subscrição."} as Record<string,string>)[language] || "Resuelve tus dudas sobre la cuenta, los servidores, los módulos y la suscripción.";
-  return <><PageHeading eyebrow="CENTRO DE AYUDA" title={title} description={subtitle}/><div className="faq-search"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar en las preguntas frecuentes..."/></div><div className="faq-list">{visible.map(item=><section className={openFaq===item.index?"faq-item open":"faq-item"} key={item.index}><button onClick={()=>setOpenFaq(openFaq===item.index?null:item.index)}><span>{item.q}</span><ChevronDown size={18}/></button>{openFaq===item.index&&<p>{item.a}</p>}</section>)}{visible.length===0&&<div className="empty-state">No encontramos preguntas que coincidan con tu búsqueda.</div>}</div><div className="faq-contact"><LifeBuoy size={20}/><span><b>¿No encuentras lo que buscas?</b><small>Contacta con nuestro equipo de soporte.</small></span><a href="mailto:soportenexusbot@gmail.com">Contactar</a></div></>;
+  const ui:Record<string,string[]> = {
+    es:["CENTRO DE AYUDA","Buscar en las preguntas frecuentes...","No encontramos preguntas que coincidan con tu búsqueda.","¿No encuentras lo que buscas?","Contacta con nuestro equipo de soporte.","Contactar"],
+    en:["HELP CENTER","Search frequently asked questions...","No questions match your search.","Can't find what you're looking for?","Contact our support team.","Contact"],
+    fr:["CENTRE D'AIDE","Rechercher dans les questions fréquentes...","Aucune question ne correspond à votre recherche.","Vous ne trouvez pas ce que vous cherchez ?","Contactez notre équipe d'assistance.","Contacter"],
+    de:["HILFECENTER","Häufige Fragen durchsuchen...","Keine Fragen entsprechen deiner Suche.","Nicht gefunden, wonach du suchst?","Kontaktiere unser Support-Team.","Kontakt"],
+    it:["CENTRO ASSISTENZA","Cerca nelle domande frequenti...","Nessuna domanda corrisponde alla tua ricerca.","Non trovi quello che cerchi?","Contatta il nostro team di supporto.","Contatta"],
+    pt:["CENTRO DE AJUDA","Pesquisar nas perguntas frequentes...","Não encontrámos perguntas correspondentes à tua pesquisa.","Não encontraste o que procuras?","Contacta a nossa equipa de suporte.","Contactar"]
+  };
+  const u=ui[language]??ui.es;
+  return <><PageHeading eyebrow={u[0]} title={title} description={subtitle}/><div className="faq-search"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={u[1]}/></div><div className="faq-list">{visible.map(item=><section className={openFaq===item.index?"faq-item open":"faq-item"} key={item.index}><button onClick={()=>setOpenFaq(openFaq===item.index?null:item.index)}><span>{item.q}</span><ChevronDown size={18}/></button>{openFaq===item.index&&<p>{item.a}</p>}</section>)}{visible.length===0&&<div className="empty-state">{u[2]}</div>}</div><div className="faq-contact"><LifeBuoy size={20}/><span><b>{u[3]}</b><small>{u[4]}</small></span><a href="mailto:soportenexusbot@gmail.com">{u[5]}</a></div></>;
 }
