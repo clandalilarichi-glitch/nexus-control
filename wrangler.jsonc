@@ -2,5 +2,11 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "nexus-control",
   "compatibility_date": "2026-12-11",
-  "pages_build_output_dir": "./dist"
+  "pages_build_output_dir": "./dist",
+  "kv_namespaces": [
+    {
+      "binding": "AUTH_SESSIONS",
+      "id": "a77af23b107c44fd91086d080d476f1a"
+    }
+  ]
 }
