@@ -63,3 +63,5 @@ El flujo solicita únicamente los scopes `identify` y `guilds`. El usuario no de
 5. Implementar selección de servidor y permisos.
 6. Crear formularios de configuración específicos por módulo y persistencia.
 7. Añadir pruebas y despliegue.
+
+<!-- Cloudflare Pages redeploy trigger: 2026-12-11 -->
