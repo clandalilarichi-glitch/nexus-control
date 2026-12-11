@@ -5,7 +5,7 @@ import {
   ShieldCheck, Users, X, Menu, ArrowUpRight, LockKeyhole, Server,
 } from "lucide-react";
 import { categories, modules, type NexusModule } from "./data/modules";
-import { localizeCategory, localizeModules } from "./data/moduleTranslations";
+import { localizeCategory, localizeModules, type NexusLanguage } from "./data/moduleTranslations";
 
 type View = "overview" | "servers" | "modules" | "premium" | "moderation" | "users" | "settings" | "faq" | "support";
 
@@ -29,7 +29,7 @@ function App() {
   const [guilds, setGuilds] = useState<{ id: string; name: string; icon: string | null; owner: boolean }[]>([]);
   const [selectedGuildId, setSelectedGuildId] = useState("");
   const [guildsLoading, setGuildsLoading] = useState(false);
-  const [language, setLanguage] = useState(() => { const saved = window.localStorage.getItem("nexus-control-language"); return saved && ["es","en","fr","de","it","pt"].includes(saved) ? saved : "es"; });
+  const [language, setLanguage] = useState<NexusLanguage>(() => { const saved = window.localStorage.getItem("nexus-control-language"); return saved && ["es","en","fr","de","it","pt"].includes(saved) ? saved as NexusLanguage : "es"; });
   const t = (key: string) => interfaceText[language]?.[key] ?? interfaceText.es[key] ?? key;
   useEffect(() => { window.localStorage.setItem("nexus-control-language", language); }, [language]);
   const [faqQuery, setFaqQuery] = useState("");
@@ -210,7 +210,7 @@ function ModuleGlyph({ id }: { id: string }) {
   return <span aria-hidden="true">{symbols[id] ?? "✦"}</span>;
 }
 
-function ModuleDetail({ module, onBack, language }: { module: NexusModule; onBack: () => void; language: string }) {
+function ModuleDetail({ module, onBack, language }: { module: NexusModule; onBack: () => void; language: NexusLanguage }) {
   const [enabled, setEnabled] = useState(false);
   const copy:Record<string,string[]> = {
     es:["Volver a módulos","CONFIGURACIÓN","Estado del módulo","Activa o desactiva esta herramienta en el servidor seleccionado.","Activar módulo","Vista previa de configuración","Los cambios todavía no se guardan ni se envían a NEXUS BOT. Primero conectaremos Discord y la API segura.","Opciones específicas","Este módulo tendrá sus propios ajustes, permisos, canales y automatizaciones. Los campos se implementarán según las funciones reales del módulo.","Configuración avanzada","Próximamente","Categoría","Plan","Premium previsto","Por definir","Guardado","No conectado"],
