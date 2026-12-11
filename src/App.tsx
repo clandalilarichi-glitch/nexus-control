@@ -15,6 +15,9 @@ function App() {
   const [category, setCategory] = useState("Todos");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [authUser, setAuthUser] = useState<{ username: string; globalName?: string | null } | null>(null);
+  const [guilds, setGuilds] = useState<{ id: string; name: string; icon: string | null; owner: boolean }[]>([]);
+  const [selectedGuildId, setSelectedGuildId] = useState("");
+  const [guildsLoading, setGuildsLoading] = useState(false);
 
   useEffect(() => {
     fetch("/api/auth/me", { credentials: "same-origin" })
@@ -22,6 +25,27 @@ function App() {
       .then((data) => { if (data?.authenticated && data.user) setAuthUser(data.user); })
       .catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    if (!authUser) {
+      setGuilds([]);
+      setSelectedGuildId("");
+      return;
+    }
+    let active = true;
+    setGuildsLoading(true);
+    fetch("/api/discord/guilds", { credentials: "same-origin" })
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("No se pudieron cargar los servidores")))
+      .then((data) => {
+        if (!active) return;
+        const available = Array.isArray(data?.guilds) ? data.guilds : [];
+        setGuilds(available);
+        setSelectedGuildId((current) => available.some((guild: { id: string }) => guild.id === current) ? current : "");
+      })
+      .catch(() => { if (active) setGuilds([]); })
+      .finally(() => { if (active) setGuildsLoading(false); });
+    return () => { active = false; };
+  }, [authUser]);
 
   const startDiscordLogin = () => { window.location.assign("/api/auth/discord/login"); };
 
@@ -47,11 +71,11 @@ function App() {
           <button className="icon-button mobile-close" onClick={() => setMobileOpen(false)} aria-label="Cerrar"><X size={18}/></button>
         </div>
         <div className="workspace-label">ESPACIO DE TRABAJO</div>
-        <button className="server-switch">
-          <div className="server-avatar">N</div>
-          <div className="server-info"><strong>Seleccionar servidor</strong><span>Conecta Discord para empezar</span></div>
+        <div className="server-switch">
+          <div className="server-avatar">{guilds.find((guild) => guild.id === selectedGuildId)?.name.slice(0, 1).toUpperCase() || "N"}</div>
+          <div className="server-info"><select className="server-select" aria-label="Seleccionar servidor de Discord" value={selectedGuildId} onChange={(event) => setSelectedGuildId(event.target.value)} disabled={!authUser || guildsLoading || guilds.length === 0}><option value="">{!authUser ? "Conecta Discord" : guildsLoading ? "Cargando servidores…" : guilds.length ? "Seleccionar servidor" : "Sin servidores disponibles"}</option>{guilds.map((guild) => <option key={guild.id} value={guild.id}>{guild.name}</option>)}</select><span>{selectedGuildId ? "Servidor seleccionado" : authUser ? `${guilds.length} servidores administrables` : "Conecta Discord para empezar"}</span></div>
           <ChevronDown size={16} />
-        </button>
+        </div>
         <div className="nav-label">GENERAL</div>
         <nav className="main-nav">
           {nav.map(({ id, label, icon: Icon }) => (
