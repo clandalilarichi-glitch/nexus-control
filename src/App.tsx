@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Activity, Bell, Bot, ChevronDown, ChevronRight, CircleHelp, Command,
   Crown, Gauge, LayoutDashboard, LifeBuoy, Search, Settings2,
-  ShieldCheck, Sparkles, Users, X, Menu, ArrowUpRight, LockKeyhole, Server, Globe, LifeBuoy,
+  ShieldCheck, Sparkles, Users, X, Menu, ArrowUpRight, LockKeyhole, Server, LifeBuoy,
 } from "lucide-react";
 import { categories, modules, type NexusModule } from "./data/modules";
 
@@ -151,7 +151,6 @@ function PageHeading({ eyebrow, title, description, action }: { eyebrow: string;
 function Overview({ onModules, onServers, authUser, guildCount }: { onModules: () => void; onServers: () => void; authUser: { username: string; globalName?: string | null } | null; guildCount: number }) {
   return <>
     <div className="legacy-welcome"><div className="legacy-welcome-copy"><span className="eyebrow">CENTRO DE CONTROL</span><h1>Bienvenido a <span>NEXUS CONTROL</span></h1><p>{authUser ? `Hola, ${authUser.globalName || authUser.username}. Gestiona tus comunidades desde un solo lugar.` : "Conecta tu cuenta de Discord y administra todas tus comunidades desde un solo lugar."}</p><button className="primary-button" onClick={onModules}>Gestionar módulos <ArrowUpRight size={16}/></button></div><div className="legacy-welcome-orb"><div className="legacy-orb-core"><Bot size={48}/><b>NEXUS</b></div><span className="legacy-orbit-dot one"/><span className="legacy-orbit-dot two"/></div></div>
-    <div className="welcome-banner"><div className="welcome-glow"/><div className="welcome-copy"><div className="welcome-tag"><Sparkles size={13}/> TU CENTRO DE CONTROL</div><h1>Tu comunidad,<br/><span>bajo control.</span></h1><p>Configura, organiza y lleva tu servidor de Discord al siguiente nivel desde un solo lugar.</p><button className="primary-button" onClick={onModules}>Explorar módulos <ArrowUpRight size={16}/></button></div><div className="welcome-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-core"><Bot size={58}/><span>NEXUS</span></div><div className="float-chip chip-one"><ShieldCheck size={16}/> Seguridad</div><div className="float-chip chip-two"><Users size={16}/> Comunidad</div><div className="float-chip chip-three"><Activity size={16}/> Control total</div></div></div>
     <div className="section-heading"><div><h2>Resumen general</h2><p>Estado actual de tu espacio de trabajo · Últimos 30 días</p></div><span className="preview-pill"><i/> PREPARADO PARA CONECTAR</span></div>
     <div className="stat-grid">
       <StatCard icon={<Server size={19}/>} label="Servidores" value={String(guildCount)} note={authUser ? "Comunidades administrables" : "Conecta Discord"} tone="blue"/>
