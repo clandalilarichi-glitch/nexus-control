@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Activity, Bell, Bot, ChevronDown, ChevronRight, CircleHelp, Command,
   Crown, Gauge, LayoutDashboard, LifeBuoy, Search, Settings2,
@@ -14,6 +14,16 @@ function App() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Todos");
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [authUser, setAuthUser] = useState<{ username: string; globalName?: string | null } | null>(null);
+
+  useEffect(() => {
+    fetch("/api/auth/me", { credentials: "same-origin" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => { if (data?.authenticated && data.user) setAuthUser(data.user); })
+      .catch(() => undefined);
+  }, []);
+
+  const startDiscordLogin = () => { window.location.assign("/api/auth/discord/login"); };
 
   const filteredModules = useMemo(() => modules.filter((item) => {
     const matchesQuery = (item.name + " " + item.description).toLowerCase().includes(query.toLowerCase());
@@ -66,7 +76,7 @@ function App() {
         <header className="topbar">
           <button className="icon-button mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Abrir menú"><Menu size={20}/></button>
           <div className="breadcrumb">NEXUS CONTROL <ChevronRight size={14}/><span>{selected ? selected.name : nav.find(n => n.id === view)?.label ?? "Módulos"}</span></div>
-          <div className="top-actions"><span className="environment"><i/> ENTORNO DE VISTA PREVIA</span><button className="icon-button notification-button" aria-label="Notificaciones"><Bell size={18}/></button><div className="top-avatar">?</div></div>
+          <div className="top-actions"><span className="environment"><i/> {authUser ? "DISCORD CONECTADO" : "ENTORNO DE VISTA PREVIA"}</span><button className="icon-button notification-button" aria-label="Notificaciones"><Bell size={18}/></button>{authUser ? <span className="discord-user">{authUser.globalName || authUser.username}</span> : <button className="discord-login-button" onClick={startDiscordLogin}><span className="discord-mark">◉</span> Conectar Discord</button>}</div>
         </header>
 
         <div className="page-content">
