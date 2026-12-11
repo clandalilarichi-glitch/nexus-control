@@ -35,11 +35,15 @@ export async function onRequestPost({ request, env }) {
   }
 
   const guildCount = body?.guildCount;
+  const estimatedUserCount = body?.estimatedUserCount;
   if (!Number.isSafeInteger(guildCount) || guildCount < 0 || guildCount > 1000000) {
     return json({ error: "guildCount debe ser un entero entre 0 y 1000000." }, 400);
   }
+  if (!Number.isSafeInteger(estimatedUserCount) || estimatedUserCount < 0 || estimatedUserCount > 1000000000) {
+    return json({ error: "estimatedUserCount debe ser un entero entre 0 y 1000000000." }, 400);
+  }
 
-  const stats = { guildCount, updatedAt: new Date().toISOString() };
+  const stats = { guildCount, estimatedUserCount, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(STATS_KEY, JSON.stringify(stats));
   return json({ success: true, ...stats });
 }
