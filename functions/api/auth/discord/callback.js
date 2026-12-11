@@ -49,17 +49,10 @@ export async function onRequestGet({ request, env }) {
     }), { expirationTtl: SESSION_TTL });
 
     const signedSession = await signedValue(sessionId, env.SESSION_SECRET);
-    return new Response(null, {
-      status: 302,
-      headers: {
-        Location: new URL("/", request.url).toString(),
-        "Cache-Control": "no-store",
-        "Set-Cookie": [
-          setCookie(SESSION_COOKIE, signedSession, SESSION_TTL),
-          clearCookie(STATE_COOKIE),
-        ].join(", "),
-      },
-    });
+    const headers = new Headers({ Location: new URL("/", request.url).toString(), "Cache-Control": "no-store" });
+    headers.append("Set-Cookie", setCookie(SESSION_COOKIE, signedSession, SESSION_TTL));
+    headers.append("Set-Cookie", clearCookie(STATE_COOKIE));
+    return new Response(null, { status: 302, headers });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Error al iniciar sesión." }, 502, { "Set-Cookie": clearCookie(STATE_COOKIE) });
   }
