@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   Activity, Bell, Bot, ChevronDown, ChevronRight, CircleHelp, Command,
-  Crown, Gauge, LayoutDashboard, LifeBuoy, LogOut, Search, Settings2,
-  ShieldCheck, Sparkles, Users, X, Menu, ArrowUpRight, Check, LockKeyhole,
+  Crown, Gauge, LayoutDashboard, LifeBuoy, Search, Settings2,
+  ShieldCheck, Sparkles, Users, X, Menu, ArrowUpRight, LockKeyhole,
 } from "lucide-react";
 import { categories, modules, type NexusModule } from "./data/modules";
 
@@ -86,7 +86,7 @@ function App() {
   );
 }
 
-function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: React.ReactNode }) {
+function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) {
   return <div className="page-heading"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
 }
 
@@ -104,7 +104,7 @@ function Overview({ onModules }: { onModules: () => void }) {
   </>;
 }
 
-function StatCard({ icon, label, value, note, tone }: { icon: React.ReactNode; label: string; value: string; note: string; tone: string }) {
+function StatCard({ icon, label, value, note, tone }: { icon: ReactNode; label: string; value: string; note: string; tone: string }) {
   return <div className="stat-card"><div className={`stat-icon ${tone}`}>{icon}</div><div className="stat-label">{label}</div><div className="stat-value">{value}</div><div className="stat-note">{note}</div></div>;
 }
 function SetupStep({ number, title, description }: { number: string; title: string; description: string }) {
