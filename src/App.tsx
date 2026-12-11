@@ -5,6 +5,7 @@ import {
   ShieldCheck, Users, X, Menu, ArrowUpRight, LockKeyhole, Server,
 } from "lucide-react";
 import { categories, modules, type NexusModule } from "./data/modules";
+import { localizeCategory, localizeModules } from "./data/moduleTranslations";
 
 type View = "overview" | "servers" | "modules" | "premium" | "moderation" | "users" | "settings" | "faq" | "support";
 
@@ -64,10 +65,11 @@ function App() {
 
   const startDiscordLogin = () => { window.location.assign("/api/auth/discord/login"); };
 
-  const filteredModules = useMemo(() => modules.filter((item) => {
+  const translatedModules = useMemo(() => localizeModules(modules, language as "es" | "en" | "fr" | "de" | "it" | "pt"), [language]);
+  const filteredModules = useMemo(() => translatedModules.filter((item) => {
     const matchesQuery = (item.name + " " + item.description).toLowerCase().includes(query.toLowerCase());
     return matchesQuery && (category === "Todos" || item.category === category);
-  }), [query, category]);
+  }), [translatedModules, query, category]);
 
   const openModules = () => { setView("modules"); setSelected(null); setMobileOpen(false); };
   const nav = [
@@ -135,7 +137,7 @@ function App() {
           ) : view === "servers" ? (
             <ServersPage guilds={guilds} selectedGuildId={selectedGuildId} onSelect={setSelectedGuildId} loading={guildsLoading} connected={!!authUser} onConnect={startDiscordLogin}/>
           ) : view === "modules" ? (
-            <ModulesPage items={filteredModules} query={query} setQuery={setQuery} category={category} setCategory={setCategory} onSelect={setSelected}/>
+            <ModulesPage items={filteredModules} query={query} setQuery={setQuery} category={category} setCategory={setCategory} onSelect={setSelected} language={language}/>
           ) : view === "premium" ? (
             <PremiumPage/>
           ) : view === "moderation" ? (
@@ -181,8 +183,8 @@ function SetupStep({ number, title, description }: { number: string; title: stri
   return <div className="setup-step"><div className="step-number">{number}</div><div><b>{title}</b><p>{description}</p></div><div className="step-status">Pendiente</div></div>;
 }
 
-function ModulesPage({ items, query, setQuery, category, setCategory, onSelect }: { items: NexusModule[]; query: string; setQuery: (v: string) => void; category: string; setCategory: (v: string) => void; onSelect: (v: NexusModule) => void }) {
-  return <><PageHeading eyebrow="CENTRO DE HERRAMIENTAS" title="Módulos" description="Todas las herramientas de NEXUS BOT, organizadas para que configures tu comunidad a tu manera." action={<span className="module-total"><b>46</b> módulos</span>}/><div className="module-toolbar"><div className="search-box"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar un módulo..."/>{query && <button onClick={() => setQuery("")} aria-label="Limpiar"><X size={15}/></button>}</div><div className="filter-row">{categories.map(item => <button key={item} className={category === item ? "filter-chip selected" : "filter-chip"} onClick={() => setCategory(item)}>{item}</button>)}</div></div><div className="module-grid">{items.map(item => <button className="module-card" key={item.id} onClick={() => onSelect(item)}><div className="module-card-top"><div className="module-symbol"><ModuleGlyph id={item.id}/></div>{item.premium && <span className="premium-tag"><Crown size={11}/> PREMIUM</span>}</div><h3>{item.name}</h3><p>{item.description}</p><div className="module-card-bottom"><span>{item.category}</span><span className="module-open">Configurar <ChevronRight size={14}/></span></div></button>)}</div>{items.length === 0 && <div className="empty-state"><Search size={24}/><b>No encontramos módulos</b><span>Prueba con otro término o categoría.</span></div>}</>;
+function ModulesPage({ items, query, setQuery, category, setCategory, onSelect, language }: { items: NexusModule[]; query: string; setQuery: (v: string) => void; category: string; setCategory: (v: string) => void; onSelect: (v: NexusModule) => void; language: string }) {
+  return <><PageHeading eyebrow="CENTRO DE HERRAMIENTAS" title="Módulos" description="Todas las herramientas de NEXUS BOT, organizadas para que configures tu comunidad a tu manera." action={<span className="module-total"><b>46</b> módulos</span>}/><div className="module-toolbar"><div className="search-box"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar un módulo..."/>{query && <button onClick={() => setQuery("")} aria-label="Limpiar"><X size={15}/></button>}</div><div className="filter-row">{categories.map(item => <button key={item} className={category === item ? "filter-chip selected" : "filter-chip"} onClick={() => setCategory(item)}>{localizeCategory(item, language as "es" | "en" | "fr" | "de" | "it" | "pt")}</button>)}</div></div><div className="module-grid">{items.map(item => <button className="module-card" key={item.id} onClick={() => onSelect(item)}><div className="module-card-top"><div className="module-symbol"><ModuleGlyph id={item.id}/></div>{item.premium && <span className="premium-tag"><Crown size={11}/> PREMIUM</span>}</div><h3>{item.name}</h3><p>{item.description}</p><div className="module-card-bottom"><span>{localizeCategory(item.category, language as "es" | "en" | "fr" | "de" | "it" | "pt")}</span><span className="module-open">Configurar <ChevronRight size={14}/></span></div></button>)}</div>{items.length === 0 && <div className="empty-state"><Search size={24}/><b>No encontramos módulos</b><span>Prueba con otro término o categoría.</span></div>}</>;
 }
 
 function ModuleGlyph({ id }: { id: string }) {
