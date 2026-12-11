@@ -258,8 +258,17 @@ function ComingSoonPage({title,description,icon}:{title:string;description:strin
   return <><PageHeading eyebrow="GESTIÓN DEL SERVIDOR" title={title} description={description}/><section className="content-card coming-page"><div className="coming-page-icon">{icon}</div><h3>Preparado para conectar</h3><p>Esta sección forma parte del diseño del panel. Su funcionamiento se activará cuando esté disponible la conexión segura con NEXUS BOT.</p><span className="soft-status">En desarrollo</span></section></>;
 }
 
-function SupportPage() {
-  return <><PageHeading eyebrow="CENTRO DE AYUDA" title="Soporte" description="¿Necesitas ayuda con NEXUS CONTROL o NEXUS BOT? Estamos aquí para orientarte."/><section className="content-card support-card"><div className="support-icon"><LifeBuoy size={24}/></div><h3>Contacta con soporte</h3><p>Para consultas, incidencias o ayuda con tu cuenta, escribe al equipo de NEXUS.</p><a href="mailto:soportenexusbot@gmail.com">soportenexusbot@gmail.com</a></section></>;
+function SupportPage({language}:{language:string}) {
+  const copy:Record<string,string[]> = {
+    es:["CENTRO DE AYUDA","Soporte","¿Necesitas ayuda con NEXUS CONTROL o NEXUS BOT? Estamos aquí para orientarte.","Contacta con soporte","Para consultas, incidencias o ayuda con tu cuenta, escribe al equipo de NEXUS."],
+    en:["HELP CENTER","Support","Need help with NEXUS CONTROL or NEXUS BOT? We're here to guide you.","Contact support","For questions, issues or account assistance, email the NEXUS team."],
+    fr:["CENTRE D'AIDE","Assistance","Besoin d'aide avec NEXUS CONTROL ou NEXUS BOT ? Nous sommes là pour vous aider.","Contacter l'assistance","Pour toute question, incident ou aide concernant votre compte, écrivez à l'équipe NEXUS."],
+    de:["HILFECENTER","Support","Brauchst du Hilfe mit NEXUS CONTROL oder NEXUS BOT? Wir helfen dir gerne weiter.","Support kontaktieren","Bei Fragen, Problemen oder Hilfe mit deinem Konto schreibe dem NEXUS-Team."],
+    it:["CENTRO ASSISTENZA","Supporto","Hai bisogno di aiuto con NEXUS CONTROL o NEXUS BOT? Siamo qui per guidarti.","Contatta il supporto","Per domande, problemi o assistenza con il tuo account, scrivi al team NEXUS."],
+    pt:["CENTRO DE AJUDA","Suporte","Precisas de ajuda com o NEXUS CONTROL ou NEXUS BOT? Estamos aqui para te orientar.","Contactar o suporte","Para dúvidas, problemas ou ajuda com a tua conta, escreve à equipa NEXUS."]
+  };
+  const c=copy[language]??copy.es;
+  return <><PageHeading eyebrow={c[0]} title={c[1]} description={c[2]}/><section className="content-card support-card"><div className="support-icon"><LifeBuoy size={24}/></div><h3>{c[3]}</h3><p>{c[4]}</p><a href="mailto:soportenexusbot@gmail.com">soportenexusbot@gmail.com</a></section></>;
 }
 
 const faqEntries = [
