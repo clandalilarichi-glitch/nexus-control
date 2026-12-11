@@ -4,20 +4,20 @@ const STATS_KEY = "bot:global-stats";
 const MAX_AGE_MS = 15 * 60 * 1000;
 
 export async function onRequestGet({ env }) {
-  if (!env.AUTH_SESSIONS) return json({ available: false, guildCount: null, updatedAt: null }, 503);
+  if (!env.AUTH_SESSIONS) return json({ available: false, guildCount: null, estimatedUserCount: null, updatedAt: null }, 503);
 
   const raw = await env.AUTH_SESSIONS.get(STATS_KEY);
-  if (!raw) return json({ available: false, guildCount: null, updatedAt: null });
+  if (!raw) return json({ available: false, guildCount: null, estimatedUserCount: null, updatedAt: null });
 
   try {
     const stats = JSON.parse(raw);
     const updatedAt = Date.parse(stats.updatedAt);
     const fresh = Number.isFinite(updatedAt) && Date.now() - updatedAt <= MAX_AGE_MS;
-    if (!fresh || !Number.isSafeInteger(stats.guildCount) || stats.guildCount < 0) {
-      return json({ available: false, guildCount: null, updatedAt: stats.updatedAt || null });
+    if (!fresh || !Number.isSafeInteger(stats.guildCount) || stats.guildCount < 0 || !Number.isSafeInteger(stats.estimatedUserCount) || stats.estimatedUserCount < 0) {
+      return json({ available: false, guildCount: null, estimatedUserCount: null, updatedAt: stats.updatedAt || null });
     }
-    return json({ available: true, guildCount: stats.guildCount, updatedAt: stats.updatedAt });
+    return json({ available: true, guildCount: stats.guildCount, estimatedUserCount: stats.estimatedUserCount, updatedAt: stats.updatedAt });
   } catch {
-    return json({ available: false, guildCount: null, updatedAt: null });
+    return json({ available: false, guildCount: null, estimatedUserCount: null, updatedAt: null });
   }
 }
