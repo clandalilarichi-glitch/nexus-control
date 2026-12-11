@@ -27,11 +27,12 @@ function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [authUser, setAuthUser] = useState<{ username: string; globalName?: string | null } | null>(null);
   const [guilds, setGuilds] = useState<{ id: string; name: string; icon: string | null; owner: boolean }[]>([]);
-  const [selectedGuildId, setSelectedGuildId] = useState("");
+  const [selectedGuildId, setSelectedGuildId] = useState(() => window.localStorage.getItem("nexus-control-selected-guild") || "");
   const [guildsLoading, setGuildsLoading] = useState(false);
   const [language, setLanguage] = useState<NexusLanguage>(() => { const saved = window.localStorage.getItem("nexus-control-language"); return saved && ["es","en","fr","de","it","pt"].includes(saved) ? saved as NexusLanguage : "es"; });
   const t = (key: string) => interfaceText[language]?.[key] ?? interfaceText.es[key] ?? key;
   useEffect(() => { window.localStorage.setItem("nexus-control-language", language); }, [language]);
+  useEffect(() => { if (selectedGuildId) window.localStorage.setItem("nexus-control-selected-guild", selectedGuildId); }, [selectedGuildId]);
   const [faqQuery, setFaqQuery] = useState("");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
@@ -56,7 +57,7 @@ function App() {
         if (!active) return;
         const available = Array.isArray(data?.guilds) ? data.guilds : [];
         setGuilds(available);
-        setSelectedGuildId((current) => available.some((guild: { id: string }) => guild.id === current) ? current : "");
+        setSelectedGuildId((current) => available.some((guild: { id: string }) => guild.id === current) ? current : available.some((guild: { id: string }) => guild.id === window.localStorage.getItem("nexus-control-selected-guild")) ? window.localStorage.getItem("nexus-control-selected-guild") || "" : "");
       })
       .catch(() => { if (active) setGuilds([]); })
       .finally(() => { if (active) setGuildsLoading(false); });
