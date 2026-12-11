@@ -1,0 +1,28 @@
+{
+  "name": "nexus-control",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-12-08",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "vars": {
+    "FRONTEND_URL": "https://nexus-control.pages.dev",
+    "REDIRECT_URI": "https://nexus-control.pages.dev/api/auth/discord/callback",
+    "GUILD_ID": "1557156491130175500"
+  },
+  "env": {
+    "preview": {
+      "vars": {
+        "FRONTEND_URL": "https://nexus-control.pages.dev",
+        "REDIRECT_URI": "https://nexus-control.pages.dev/api/auth/discord/callback",
+        "GUILD_ID": "1557156491130175500"
+      }
+    }
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "970db22b852e432298f51070ff4850ac"
+    }
+  ]
+}
