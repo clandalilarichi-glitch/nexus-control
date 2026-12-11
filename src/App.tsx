@@ -90,13 +90,13 @@ function App() {
       <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
         <div className="brand">
           <div className="brand-mark"><Bot size={23} strokeWidth={2.2} /></div>
-          <div><div className="brand-name">NEXUS<span> CONTROL</span></div><div className="brand-caption">COMMAND CENTER</div></div>
-          <button className="icon-button mobile-close" onClick={() => setMobileOpen(false)} aria-label="Cerrar"><X size={18}/></button>
+          <div><div className="brand-name">NEXUS<span> CONTROL</span></div><div className="brand-caption">{({es:"CENTRO DE CONTROL",en:"COMMAND CENTER",fr:"CENTRE DE COMMANDE",de:"KONTROLLZENTRUM",it:"CENTRO DI CONTROL",pt:"CENTRO DE COMANDO"} as Record<string,string>)[language] || "CENTRO DE CONTROL"}</div></div>
+          <button className="icon-button mobile-close" onClick={() => setMobileOpen(false)} aria-label={t("close")}><X size={18}/></button>
         </div>
         <div className="workspace-label">{t("workspace")}</div>
         <div className="server-switch">
           <div className="server-avatar">{guilds.find((guild) => guild.id === selectedGuildId)?.name.slice(0, 1).toUpperCase() || "N"}</div>
-          <div className="server-info"><select className="server-select" aria-label="Seleccionar servidor de Discord" value={selectedGuildId} onChange={(event) => setSelectedGuildId(event.target.value)} disabled={!authUser || guildsLoading || guilds.length === 0}><option value="">{!authUser ? t("connect") : guildsLoading ? t("loading") : guilds.length ? t("choose") : t("none")}</option>{guilds.map((guild) => <option key={guild.id} value={guild.id}>{guild.name}</option>)}</select><span>{selectedGuildId ? t("selected") : authUser ? `${guilds.length} ${t("manageable")}` : t("connectStart")}</span></div>
+          <div className="server-info"><select className="server-select" aria-label={({es:"Seleccionar servidor de Discord",en:"Select Discord server",fr:"Choisir un serveur Discord",de:"Discord-Server auswählen",it:"Seleziona il server Discord",pt:"Selecionar servidor Discord"} as Record<string,string>)[language] || "Seleccionar servidor de Discord"} value={selectedGuildId} onChange={(event) => setSelectedGuildId(event.target.value)} disabled={!authUser || guildsLoading || guilds.length === 0}><option value="">{!authUser ? t("connect") : guildsLoading ? t("loading") : guilds.length ? t("choose") : t("none")}</option>{guilds.map((guild) => <option key={guild.id} value={guild.id}>{guild.name}</option>)}</select><span>{selectedGuildId ? t("selected") : authUser ? `${guilds.length} ${t("manageable")}` : t("connectStart")}</span></div>
           <ChevronDown size={16} />
         </div>
         <nav className="main-nav grouped-nav">
@@ -118,13 +118,13 @@ function App() {
             <p>{t("premiumDesc")}</p>
             <button onClick={() => setView("premium")}>{t("discover")} <ArrowUpRight size={14}/></button>
           </div>
-          <div className="profile-row"><div className="profile-avatar">{authUser ? (authUser.globalName || authUser.username).slice(0, 1).toUpperCase() : "?"}</div><div className="profile-text"><strong>{authUser ? (authUser.globalName || authUser.username) : "Sesión no iniciada"}</strong><span>{authUser ? "Cuenta Discord conectada" : "Conecta tu cuenta Discord"}</span></div><button className="icon-button" aria-label="Preguntas frecuentes" onClick={() => { setView("faq"); setSelected(null); }}><CircleHelp size={17}/></button></div>
+          <div className="profile-row"><div className="profile-avatar">{authUser ? (authUser.globalName || authUser.username).slice(0, 1).toUpperCase() : "?"}</div><div className="profile-text"><strong>{authUser ? (authUser.globalName || authUser.username) : (({es:"Sesión no iniciada",en:"Not signed in",fr:"Non connecté",de:"Nicht angemeldet",it:"Sessione non avviata",pt:"Sessão não iniciada"} as Record<string,string>)[language] || "Sesión no iniciada")}</strong><span>{authUser ? (({es:"Cuenta Discord conectada",en:"Discord account connected",fr:"Compte Discord connecté",de:"Discord-Konto verbunden",it:"Account Discord collegato",pt:"Conta Discord ligada"} as Record<string,string>)[language] || "Cuenta Discord conectada") : (({es:"Conecta tu cuenta Discord",en:"Connect your Discord account",fr:"Connectez votre compte Discord",de:"Verbinde dein Discord-Konto",it:"Collega il tuo account Discord",pt:"Liga a tua conta Discord"} as Record<string,string>)[language] || "Conecta tu cuenta Discord")}</span></div><button className="icon-button" aria-label={t("faq")} onClick={() => { setView("faq"); setSelected(null); }}><CircleHelp size={17}/></button></div>
         </div>
       </aside>
 
       <main className="main-area">
         <header className="topbar">
-          <button className="icon-button mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Abrir menú"><Menu size={20}/></button>
+          <button className="icon-button mobile-menu" onClick={() => setMobileOpen(true)} aria-label={t("close")}><Menu size={20}/></button>
           <div className="breadcrumb">NEXUS CONTROL <ChevronRight size={14}/><span>{selected ? selected.name : nav.find(n => n.id === view)?.label ?? "Módulos"}</span></div>
           <div className="top-actions"><span className="environment"><i/> {authUser ? t("discordConnected") : t("preview")}</span><button className="icon-button notification-button" aria-label="Notificaciones"><Bell size={18}/></button>{authUser ? <span className="discord-user">{authUser.globalName || authUser.username}</span> : <button className="discord-login-button" onClick={startDiscordLogin}><span className="discord-mark">◉</span> {t("connectButton")}</button>}</div>
         </header>
@@ -141,9 +141,9 @@ function App() {
           ) : view === "premium" ? (
             <PremiumPage language={language}/>
           ) : view === "moderation" ? (
-            <ComingSoonPage title="Moderación" description="El centro de moderación del servidor se integrará con las herramientas de NEXUS BOT." icon={<ShieldCheck size={22}/>}/>
+            <ComingSoonPage kind="moderation" language={language} title="Moderación" description="El centro de moderación del servidor se integrará con las herramientas de NEXUS BOT." icon={<ShieldCheck size={22}/>}/>
           ) : view === "users" ? (
-            <ComingSoonPage title="Usuarios" description="Consulta y gestiona la actividad de los miembros cuando conectemos los datos del bot." icon={<Users size={22}/>}/>
+            <ComingSoonPage kind="users" language={language} title="Usuarios" description="Consulta y gestiona la actividad de los miembros cuando conectemos los datos del bot." icon={<Users size={22}/>}/>
           ) : view === "faq" ? (
             <FaqPage query={faqQuery} setQuery={setFaqQuery} openFaq={openFaq} setOpenFaq={setOpenFaq} language={language}/>
           ) : view === "support" ? (
@@ -151,7 +151,7 @@ function App() {
           ) : (
             <SettingsPage authUser={authUser} language={language} setLanguage={setLanguage}/>
           )}
-          <footer className="footer"><span>© 2026 NEXUS CONTROL</span><span>Construido para comunidades. <b>Hecho con propósito.</b></span><span>v0.1.0 · Vista previa</span></footer>
+          <footer className="footer"><span>© 2026 NEXUS CONTROL</span><span>{({es:"Construido para comunidades.",en:"Built for communities.",fr:"Conçu pour les communautés.",de:"Für Communities entwickelt.",it:"Creato per le community.",pt:"Criado para comunidades."} as Record<string,string>)[language]} <b>{({es:"Hecho con propósito.",en:"Made with purpose.",fr:"Fait avec conviction.",de:"Mit Sinn entwickelt.",it:"Creato con uno scopo.",pt:"Feito com propósito."} as Record<string,string>)[language]}</b></span><span>v0.1.0 · Vista previa</span></footer>
         </div>
       </main>
     </div>
@@ -254,8 +254,19 @@ function PremiumPage({language}:{language:string}) {
   return <><PageHeading eyebrow={c[0]} title={c[1]} description={c[2]}/><div className="premium-plans"><section className="content-card plan-card"><span className="plan-kicker">FREE</span><h2>{c[3]}</h2><div className="plan-price">0 €</div><p>{c[4]}</p><ul><li>{c[5]}</li><li>{c[6]}</li><li>{c[7]}</li></ul></section><section className="content-card plan-card featured"><span className="plan-kicker">NEXUS BOT PREMIUM</span><h2>{c[8]}</h2><div className="plan-price">4,99 € <small>/ {language==="en"?"month":language==="fr"?"mois":language==="de"?"Monat":language==="it"?"mese":language==="pt"?"mês":"mes"}</small></div><p>{c[9]}</p><ul><li>{c[10]}</li><li>{c[11]}</li><li>{c[12]}</li></ul><span className="plan-note">{c[13]}</span></section></div></>;
 }
 
-function ComingSoonPage({title,description,icon}:{title:string;description:string;icon:ReactNode}) {
-  return <><PageHeading eyebrow="GESTIÓN DEL SERVIDOR" title={title} description={description}/><section className="content-card coming-page"><div className="coming-page-icon">{icon}</div><h3>Preparado para conectar</h3><p>Esta sección forma parte del diseño del panel. Su funcionamiento se activará cuando esté disponible la conexión segura con NEXUS BOT.</p><span className="soft-status">En desarrollo</span></section></>;
+function ComingSoonPage({title,description,icon,language,kind}:{title:string;description:string;icon:ReactNode;language:string;kind:"moderation"|"users"}) {
+  const copy:Record<string,string[]> = {
+    es:["GESTIÓN DEL SERVIDOR","Preparado para conectar","Esta sección forma parte del diseño del panel. Su funcionamiento se activará cuando esté disponible la conexión segura con NEXUS BOT.","En desarrollo"],
+    en:["SERVER MANAGEMENT","Ready to connect","This section is part of the dashboard design. It will become available when the secure connection to NEXUS BOT is ready.","In development"],
+    fr:["GESTION DU SERVEUR","Prêt à être connecté","Cette section fait partie du panneau. Elle sera activée lorsque la connexion sécurisée à NEXUS BOT sera disponible.","En développement"],
+    de:["SERVERVERWALTUNG","Bereit zur Verbindung","Dieser Bereich ist Teil des Dashboard-Designs. Er wird aktiviert, sobald die sichere Verbindung zu NEXUS BOT verfügbar ist.","In Entwicklung"],
+    it:["GESTIONE DEL SERVER","Pronto per la connessione","Questa sezione fa parte del pannello. Sarà attivata quando sarà disponibile la connessione sicura a NEXUS BOT.","In sviluppo"],
+    pt:["GESTÃO DO SERVIDOR","Pronto para ligar","Esta secção faz parte do painel. Será ativada quando a ligação segura ao NEXUS BOT estiver disponível.","Em desenvolvimento"]
+  };
+  const c=copy[language]??copy.es;
+  const heading=kind==="moderation"?({es:"Moderación",en:"Moderation",fr:"Modération",de:"Moderation",it:"Moderazione",pt:"Moderação"} as Record<string,string>)[language]:({es:"Usuarios",en:"Users",fr:"Utilisateurs",de:"Benutzer",it:"Utenti",pt:"Utilizadores"} as Record<string,string>)[language];
+  const desc=kind==="moderation"?({es:"El centro de moderación del servidor se integrará con las herramientas de NEXUS BOT.",en:"The server moderation center will be integrated with NEXUS BOT tools.",fr:"Le centre de modération du serveur sera intégré aux outils de NEXUS BOT.",de:"Das Moderationszentrum des Servers wird in die NEXUS-BOT-Tools integriert.",it:"Il centro di moderazione del server sarà integrato con gli strumenti di NEXUS BOT.",pt:"O centro de moderação do servidor será integrado nas ferramentas do NEXUS BOT."} as Record<string,string>)[language]:({es:"Consulta y gestiona la actividad de los miembros cuando conectemos los datos del bot.",en:"View and manage member activity once the bot data is connected.",fr:"Consultez et gérez l'activité des membres lorsque les données du bot seront connectées.",de:"Sieh und verwalte die Mitgliederaktivität, sobald die Bot-Daten verbunden sind.",it:"Consulta e gestisci l'attività dei membri quando saranno collegati i dati del bot.",pt:"Consulta e gere a atividade dos membros quando os dados do bot estiverem ligados."} as Record<string,string>)[language];
+  return <><PageHeading eyebrow={c[0]} title={heading||title} description={desc||description}/><section className="content-card coming-page"><div className="coming-page-icon">{icon}</div><h3>{c[1]}</h3><p>{c[2]}</p><span className="soft-status">{c[3]}</span></section></>;
 }
 
 function SupportPage({language}:{language:string}) {
