@@ -42,9 +42,9 @@ export async function verifySignedValue(signed, secret) {
   }
   const expected = await hmac(value, secret);
   if (signature.length !== expected.length) return null;
-  return crypto.subtle.timingSafeEqual
-    ? (crypto.subtle.timingSafeEqual(signature, expected) ? value : null)
-    : (base64Url(signature) === base64Url(expected) ? value : null);
+  let difference = 0;
+  for (let index = 0; index < expected.length; index += 1) difference |= signature[index] ^ expected[index];
+  return difference === 0 ? value : null;
 }
 
 export function cookie(request, name) {
