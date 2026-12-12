@@ -6,12 +6,12 @@ type Props = { onBack: () => void; language: NexusLanguage; guildId: string };
 type RoleOption = { name: string; id: string };
 
 const words: Record<string, string[]> = {
-  es:["Volver a módulos","CONFIGURACIÓN DEL SERVIDOR","Comunidad","Gestiona la entrada, los canales y la participación de los miembros.","CONFIGURACIÓN CONECTADA","Los ajustes de bienvenida, despedida y autoroles se guardan en NEXUS CONTROL. Los paneles de roles siguen en fase de vista previa.","Bienvenidas","Enviar un mensaje personalizado al entrar.","Despedidas","Enviar un mensaje al abandonar el servidor.","Autoroles","Asignar roles automáticamente al entrar.","Paneles de roles","Crea paneles para que los miembros elijan sus roles.","Tipo de panel","Botones","Menú desplegable","Selección","Un solo rol","Varios roles","Título del panel","Nombre del rol","ID del rol de Discord","Añadir rol","Todavía no has añadido roles.","Roles configurados","Vista previa del panel","Guardar configuración","Pendiente de conexión","Cada servidor tendrá su propia configuración independiente."],
-  en:["Back to modules","SERVER CONFIGURATION","Community","Manage onboarding, channels and member participation.","CONNECTED SETTINGS","Welcome, goodbye and auto-role settings are saved in NEXUS CONTROL. Role panels are still a preview.","Welcome messages","Send a custom message when a member joins.","Goodbye messages","Send a message when a member leaves.","Auto roles","Assign roles automatically on join.","Role panels","Create panels where members choose their roles.","Panel type","Buttons","Dropdown menu","Selection","Single role","Multiple roles","Panel title","Role name","Discord role ID","Add role","No roles added yet.","Configured roles","Panel preview","Save configuration","Connection pending","Each server will have its own independent configuration."],
-  fr:["Retour aux modules","CONFIGURATION DU SERVEUR","Communauté","Gérez l’arrivée, les salons et la participation des membres.","PARAMÈTRES CONNECTÉS","Les paramètres de bienvenue, de départ et de rôles sont enregistrés dans NEXUS CONTROL. Les panneaux de rôles restent en aperçu.","Messages de bienvenue","Envoyer un message personnalisé à l’arrivée.","Messages de départ","Envoyer un message lorsqu’un membre quitte le serveur.","Rôles automatiques","Attribuer des rôles à l’arrivée.","Panneaux de rôles","Créez des panneaux pour choisir les rôles.","Type de panneau","Boutons","Menu déroulant","Sélection","Un seul rôle","Plusieurs rôles","Titre du panneau","Nom du rôle","ID du rôle Discord","Ajouter un rôle","Aucun rôle ajouté.","Rôles configurés","Aperçu du panneau","Enregistrer","Connexion en attente","Chaque serveur aura sa propre configuration."],
-  de:["Zurück zu Modulen","SERVERKONFIGURATION","Community","Verwalte Beitritt, Kanäle und Mitgliederbeteiligung.","VERBUNDENE EINSTELLUNGEN","Willkommens-, Abschieds- und automatische Rolleneinstellungen werden in NEXUS CONTROL gespeichert. Rollen-Panels sind noch eine Vorschau.","Willkommensnachrichten","Persönliche Nachricht beim Beitritt senden.","Abschiedsnachrichten","Nachricht beim Verlassen senden.","Automatische Rollen","Rollen beim Beitritt automatisch zuweisen.","Rollen-Panels","Panels zur Selbstauswahl von Rollen erstellen.","Paneltyp","Schaltflächen","Dropdown-Menü","Auswahl","Eine Rolle","Mehrere Rollen","Paneltitel","Rollenname","Discord-Rollen-ID","Rolle hinzufügen","Noch keine Rollen hinzugefügt.","Konfigurierte Rollen","Panelvorschau","Konfiguration speichern","Verbindung ausstehend","Jeder Server erhält eine eigene Konfiguration."],
-  it:["Torna ai moduli","CONFIGURAZIONE DEL SERVER","Community","Gestisci ingresso, canali e partecipazione dei membri.","IMPOSTAZIONI COLLEGATE","Le impostazioni di benvenuto, uscita e ruoli automatici vengono salvate in NEXUS CONTROL. I pannelli dei ruoli sono ancora un’anteprima.","Messaggi di benvenuto","Invia un messaggio personalizzato all’ingresso.","Messaggi di uscita","Invia un messaggio quando un membro esce.","Ruoli automatici","Assegna ruoli automaticamente all’ingresso.","Pannelli dei ruoli","Crea pannelli per scegliere i ruoli.","Tipo di pannello","Pulsanti","Menu a discesa","Selezione","Un solo ruolo","Più ruoli","Titolo del pannello","Nome del ruolo","ID ruolo Discord","Aggiungi ruolo","Nessun ruolo aggiunto.","Ruoli configurati","Anteprima pannello","Salva configurazione","Connessione in attesa","Ogni server avrà una configurazione indipendente."],
-  pt:["Voltar aos módulos","CONFIGURAÇÃO DO SERVIDOR","Comunidade","Gere a entrada, os canais e a participação dos membros.","DEFINIÇÕES LIGADAS","As definições de boas-vindas, saída e cargos automáticos são guardadas no NEXUS CONTROL. Os painéis de cargos ainda são uma pré-visualização.","Mensagens de boas-vindas","Enviar mensagem personalizada quando alguém entra.","Mensagens de saída","Enviar mensagem quando alguém sai.","Cargos automáticos","Atribuir cargos automaticamente à entrada.","Painéis de cargos","Cria painéis para os membros escolherem cargos.","Tipo de painel","Botões","Menu suspenso","Seleção","Um cargo","Vários cargos","Título do painel","Nome do cargo","ID do cargo Discord","Adicionar cargo","Ainda não adicionaste cargos.","Cargos configurados","Pré-visualização do painel","Guardar configuração","Ligação pendente","Cada servidor terá uma configuração independente."]
+  es:["Volver a módulos","CONFIGURACIÓN DEL SERVIDOR","Comunidad","Gestiona la entrada, los canales y la participación de los miembros.","CONFIGURACIÓN CONECTADA","Los ajustes de bienvenida, despedida y autoroles se guardan en NEXUS CONTROL. Los paneles de roles se guardan aquí y NEXUS BOT los publica en Discord.","Bienvenidas","Enviar un mensaje personalizado al entrar.","Despedidas","Enviar un mensaje al abandonar el servidor.","Autoroles","Asignar roles automáticamente al entrar.","Paneles de roles","Crea paneles para que los miembros elijan sus roles.","Tipo de panel","Botones","Menú desplegable","Selección","Un solo rol","Varios roles","Título del panel","Nombre del rol","ID del rol de Discord","Añadir rol","Todavía no has añadido roles.","Roles configurados","Vista previa del panel","Guardar configuración","Pendiente de conexión","Cada servidor tendrá su propia configuración independiente.","Canal donde publicar el panel (ID)","Panel guardado. NEXUS BOT lo publicará o actualizará en Discord.","Publicar panel"],
+  en:["Back to modules","SERVER CONFIGURATION","Community","Manage onboarding, channels and member participation.","CONNECTED SETTINGS","Welcome, goodbye and auto-role settings are saved in NEXUS CONTROL. Role panels are saved here and NEXUS BOT publishes them in Discord.","Welcome messages","Send a custom message when a member joins.","Goodbye messages","Send a message when a member leaves.","Auto roles","Assign roles automatically on join.","Role panels","Create panels where members choose their roles.","Panel type","Buttons","Dropdown menu","Selection","Single role","Multiple roles","Panel title","Role name","Discord role ID","Add role","No roles added yet.","Configured roles","Panel preview","Save configuration","Connection pending","Each server will have its own independent configuration.","Channel to publish the panel (ID)","Panel saved. NEXUS BOT will publish or update it in Discord.","Publish panel"],
+  fr:["Retour aux modules","CONFIGURATION DU SERVEUR","Communauté","Gérez l’arrivée, les salons et la participation des membres.","PARAMÈTRES CONNECTÉS","Les paramètres de bienvenue, de départ et de rôles sont enregistrés dans NEXUS CONTROL. Les panneaux de rôles sont enregistrés ici et publiés sur Discord par NEXUS BOT.","Messages de bienvenue","Envoyer un message personnalisé à l’arrivée.","Messages de départ","Envoyer un message lorsqu’un membre quitte le serveur.","Rôles automatiques","Attribuer des rôles à l’arrivée.","Panneaux de rôles","Créez des panneaux pour choisir les rôles.","Type de panneau","Boutons","Menu déroulant","Sélection","Un seul rôle","Plusieurs rôles","Titre du panneau","Nom du rôle","ID du rôle Discord","Ajouter un rôle","Aucun rôle ajouté.","Rôles configurés","Aperçu du panneau","Enregistrer","Connexion en attente","Chaque serveur aura sa propre configuration.","Salon de publication du panneau (ID)","Panneau enregistré. NEXUS BOT le publiera ou le mettra à jour sur Discord.","Publier le panneau"],
+  de:["Zurück zu Modulen","SERVERKONFIGURATION","Community","Verwalte Beitritt, Kanäle und Mitgliederbeteiligung.","VERBUNDENE EINSTELLUNGEN","Willkommens-, Abschieds- und automatische Rolleneinstellungen werden in NEXUS CONTROL gespeichert. Rollen-Panels werden hier gespeichert und von NEXUS BOT in Discord veröffentlicht.","Willkommensnachrichten","Persönliche Nachricht beim Beitritt senden.","Abschiedsnachrichten","Nachricht beim Verlassen senden.","Automatische Rollen","Rollen beim Beitritt automatisch zuweisen.","Rollen-Panels","Panels zur Selbstauswahl von Rollen erstellen.","Paneltyp","Schaltflächen","Dropdown-Menü","Auswahl","Eine Rolle","Mehrere Rollen","Paneltitel","Rollenname","Discord-Rollen-ID","Rolle hinzufügen","Noch keine Rollen hinzugefügt.","Konfigurierte Rollen","Panelvorschau","Konfiguration speichern","Verbindung ausstehend","Jeder Server erhält eine eigene Konfiguration.","Kanal zum Veröffentlichen des Panels (ID)","Panel gespeichert. NEXUS BOT veröffentlicht oder aktualisiert es in Discord.","Panel veröffentlichen"],
+  it:["Torna ai moduli","CONFIGURAZIONE DEL SERVER","Community","Gestisci ingresso, canali e partecipazione dei membri.","IMPOSTAZIONI COLLEGATE","Le impostazioni di benvenuto, uscita e ruoli automatici vengono salvate in NEXUS CONTROL. I pannelli dei ruoli vengono salvati qui e pubblicati su Discord da NEXUS BOT.","Messaggi di benvenuto","Invia un messaggio personalizzato all’ingresso.","Messaggi di uscita","Invia un messaggio quando un membro esce.","Ruoli automatici","Assegna ruoli automaticamente all’ingresso.","Pannelli dei ruoli","Crea pannelli per scegliere i ruoli.","Tipo di pannello","Pulsanti","Menu a discesa","Selezione","Un solo ruolo","Più ruoli","Titolo del pannello","Nome del ruolo","ID ruolo Discord","Aggiungi ruolo","Nessun ruolo aggiunto.","Ruoli configurati","Anteprima pannello","Salva configurazione","Connessione in attesa","Ogni server avrà una configurazione indipendente.","Canale in cui pubblicare il pannello (ID)","Pannello salvato. NEXUS BOT lo pubblicherà o aggiornerà su Discord.","Pubblica pannello"],
+  pt:["Voltar aos módulos","CONFIGURAÇÃO DO SERVIDOR","Comunidade","Gere a entrada, os canais e a participação dos membros.","DEFINIÇÕES LIGADAS","As definições de boas-vindas, saída e cargos automáticos são guardadas no NEXUS CONTROL. Os painéis de cargos são guardados aqui e publicados no Discord pelo NEXUS BOT.","Mensagens de boas-vindas","Enviar mensagem personalizada quando alguém entra.","Mensagens de saída","Enviar mensagem quando alguém sai.","Cargos automáticos","Atribuir cargos automaticamente à entrada.","Painéis de cargos","Cria painéis para os membros escolherem cargos.","Tipo de painel","Botões","Menu suspenso","Seleção","Um cargo","Vários cargos","Título do painel","Nome do cargo","ID do cargo Discord","Adicionar cargo","Ainda não adicionaste cargos.","Cargos configurados","Pré-visualização do painel","Guardar configuração","Ligação pendente","Cada servidor terá uma configuração independente.","Canal para publicar o painel (ID)","Painel guardado. O NEXUS BOT irá publicá-lo ou atualizá-lo no Discord.","Publicar painel"]
 };
 
 export default function CommunityPage({ onBack, language, guildId }: Props) {
@@ -22,10 +22,45 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
   const [name, setName] = useState("");
   const [roleId, setRoleId] = useState("");
   const [roles, setRoles] = useState<RoleOption[]>([]);
+  const [channelId, setChannelId] = useState("");
+  const [panelSaving, setPanelSaving] = useState(false);
+  const [panelMessage, setPanelMessage] = useState("");
   const addRole = () => {
     if (!name.trim() || !roleId.trim() || roles.length >= 25 || roles.some(r => r.id === roleId.trim())) return;
     setRoles(current => [...current, { name: name.trim(), id: roleId.trim() }]);
     setName(""); setRoleId("");
+  };
+  const savePanel = async () => {
+    if (!/^\d{17,20}$/.test(channelId.trim()) || roles.length === 0 || panelSaving) {
+      setPanelMessage("Indica un ID de canal válido y añade al menos un rol.");
+      return;
+    }
+    setPanelSaving(true);
+    setPanelMessage("");
+    try {
+      const response = await fetch("/api/discord/guilds/" + guildId + "/community", {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          role_panel: {
+            enabled: true,
+            channel_id: channelId.trim(),
+            title: title.trim() || "Elige tus roles",
+            type,
+            selection_mode: selection,
+            role_options: roles.map((role) => ({ name: role.name, roleId: role.id }))
+          }
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "No se pudo guardar el panel.");
+      setPanelMessage(c[31]);
+    } catch (error) {
+      setPanelMessage(error instanceof Error ? error.message : "Error al guardar el panel.");
+    } finally {
+      setPanelSaving(false);
+    }
   };
   return <>
     <button className="back-link" onClick={onBack}>‹ {c[0]}</button>
@@ -44,7 +79,8 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
       </div>
       <div className="community-role-list"><h3>{c[25]}</h3>{roles.length===0?<p>{c[24]}</p>:roles.map(role=><div className="community-role-item" key={role.id}><span>{role.name}</span><code>{role.id}</code><button onClick={()=>setRoles(current=>current.filter(r=>r.id!==role.id))} aria-label="Remove role">×</button></div>)}</div>
       <div className="community-panel-preview"><span className="eyebrow">{c[26]}</span><h3>{title||c[20]}</h3>{roles.map(role=><span className="community-preview-role" key={role.id}>{role.name}</span>)}{roles.length===0&&<p>{c[24]}</p>}</div>
-      <div className="community-save-row"><span>{c[28]}</span><button className="primary-button" disabled>{c[27]}</button></div><p className="community-independent">{c[29]}</p>
+      <label>{c[30]}<input className="community-input" value={channelId} onChange={e=>setChannelId(e.target.value.trim())} placeholder="123456789012345678"/></label>
+      <div className="community-save-row"><span>{panelMessage}</span><button className="primary-button" onClick={savePanel} disabled={panelSaving || !channelId.trim() || roles.length===0}>{panelSaving ? "Guardando…" : c[32]}</button></div><p className="community-independent">{c[29]}</p>
     </section>
   </>;
 }
