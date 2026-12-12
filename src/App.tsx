@@ -43,6 +43,7 @@ function App() {
   const t = (key: string) => interfaceText[language]?.[key] ?? interfaceText.es[key] ?? key;
   useEffect(() => { window.localStorage.setItem("nexus-control-language", language); }, [language]);
   useEffect(() => { if (selectedGuildId) window.localStorage.setItem("nexus-control-selected-guild", selectedGuildId); }, [selectedGuildId]);
+  const [preferencesSyncReady, setPreferencesSyncReady] = useState(false);
   const [faqQuery, setFaqQuery] = useState("");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   type NexusNotification = { id: string; title: string; message: string; createdAt: number; read: boolean };
@@ -75,6 +76,44 @@ function App() {
     setActivity((items) => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, title, detail, createdAt: Date.now() }, ...items].slice(0, 8));
   };
   useEffect(() => { window.localStorage.setItem("nexus-control-activity", JSON.stringify(activity)); }, [activity]);
+  useEffect(() => {
+    if (!authUser?.id) {
+      setPreferencesSyncReady(false);
+      return;
+    }
+    let active = true;
+    setPreferencesSyncReady(false);
+    fetch("/api/account/preferences", { credentials: "same-origin", cache: "no-store" })
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("No se pudieron cargar las preferencias")))
+      .then((data) => {
+        if (!active) return;
+        const saved = data?.preferences;
+        if (saved) {
+          if (["es", "en", "fr", "de", "it", "pt"].includes(saved.language)) setLanguage(saved.language);
+          if (saved.theme === "nexus" || saved.theme === "light") setTheme(saved.theme);
+          if (typeof saved.notificationsEnabled === "boolean") setNotificationsEnabled(saved.notificationsEnabled);
+          if (Array.isArray(saved.activity)) setActivity(saved.activity.slice(0, 8));
+          if (Array.isArray(saved.notifications)) setNotifications(saved.notifications.slice(0, 50));
+        }
+        setPreferencesSyncReady(true);
+      })
+      .catch(() => { if (active) setPreferencesSyncReady(false); });
+    return () => { active = false; };
+  }, [authUser?.id]);
+
+  useEffect(() => {
+    if (!authUser?.id || !preferencesSyncReady) return;
+    const timeout = window.setTimeout(() => {
+      fetch("/api/account/preferences", {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ language, theme, notificationsEnabled, activity, notifications }),
+      }).catch(() => undefined);
+    }, 700);
+    return () => window.clearTimeout(timeout);
+  }, [authUser?.id, preferencesSyncReady, language, theme, notificationsEnabled, activity, notifications]);
+
 
 
   useEffect(() => {
