@@ -12,7 +12,8 @@ const ALLOWED_FIELDS = new Set([
   "goodbye_channel_id",
   "goodbye_message",
   "autorole_enabled",
-  "autorole_role_ids"
+  "autorole_role_ids",
+  "role_panel"
 ]);
 
 function validateConfig(input) {
