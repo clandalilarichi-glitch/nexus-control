@@ -75,7 +75,7 @@ export default function NewsPage({language}:{language:string}) {
           <span className={`news-status ${item.status}`}>{item.status==="published"?<CheckCircle2 size={13}/>:item.status==="recorded"?<GitCommit size={13}/>:<Clock3 size={13}/>} {item.status==="published"?c.published:item.status==="recorded"?c.recorded:c.progress}</span>
         </div>
         <h2>{localized(item.title,language)}</h2>
-        <p>{item.status==="recorded"?item.description:localized(item.description,language)}</p>
+        <p>{localized(item.description,language)}</p>
         <div className="news-card-footer"><span><Newspaper size={13}/>{item.date?new Date(item.date).toLocaleDateString(language==="es"?"es-ES":language):"—"}</span><span>{item.project==="control"?"NEXUS CONTROL":"NEXUS BOT"}</span></div>
         {item.url&&<a className="news-commit-link" href={item.url} target="_blank" rel="noreferrer">{c.commit}</a>}
       </article>)}
