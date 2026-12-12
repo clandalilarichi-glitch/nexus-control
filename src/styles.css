@@ -237,3 +237,19 @@
   .main-nav{flex:none}
   .sidebar-bottom{margin-top:22px;flex:none}
 }
+
+
+/* Tablet sidebar: allow the complete navigation and account area to scroll */
+@media(min-width:761px) and (max-width:1100px){
+  .sidebar{
+    height:100vh;
+    height:100dvh;
+    overflow-y:auto;
+    overflow-x:hidden;
+    overscroll-behavior-y:contain;
+    -webkit-overflow-scrolling:touch;
+    padding-bottom:24px;
+  }
+  .main-nav{flex:none}
+  .sidebar-bottom{margin-top:22px;flex:none}
+}
