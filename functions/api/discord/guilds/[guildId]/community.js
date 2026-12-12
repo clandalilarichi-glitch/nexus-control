@@ -77,8 +77,10 @@ export async function onRequestGet({ request, env, params }) {
   let access;
   try {
     access = await authorizeGuild(request, env, guildId);
-  } catch {
-    return json({ error: "No se pudieron verificar los permisos de Discord." }, 502);
+  } catch (error) {
+    console.error("[COMMUNITY] Error verificando acceso a Discord:", error);
+    const detail = error instanceof Error ? error.message : "Error desconocido";
+    return json({ error: "No se pudieron verificar los permisos de Discord. Detalle: " + detail }, 502);
   }
   if (access.error) return access.error;
   if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
@@ -115,8 +117,10 @@ export async function onRequestPut({ request, env, params }) {
   let access;
   try {
     access = await authorizeGuild(request, env, guildId);
-  } catch {
-    return json({ error: "No se pudieron verificar los permisos de Discord." }, 502);
+  } catch (error) {
+    console.error("[COMMUNITY] Error verificando acceso a Discord:", error);
+    const detail = error instanceof Error ? error.message : "Error desconocido";
+    return json({ error: "No se pudieron verificar los permisos de Discord. Detalle: " + detail }, 502);
   }
   if (access.error) return access.error;
   if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
