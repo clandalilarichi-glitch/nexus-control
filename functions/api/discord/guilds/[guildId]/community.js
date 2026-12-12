@@ -35,6 +35,20 @@ function validateConfig(input) {
     if (key === "autorole_role_ids" && (!Array.isArray(value) || value.length > 20 || value.some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id)))) {
       return "autorole_role_ids debe contener hasta 20 IDs de rol válidos.";
     }
+
+    if (key === "role_panel") {
+      if (!value || typeof value !== "object" || Array.isArray(value)) return "role_panel debe ser un objeto.";
+      if (value.enabled !== true) return "El panel debe estar activado para publicarse.";
+      if (typeof value.channel_id !== "string" || !/^\\d{17,20}$/.test(value.channel_id)) return "El canal del panel no es válido.";
+      if (typeof value.title !== "string" || !value.title.trim() || value.title.length > 80) return "El título del panel debe tener entre 1 y 80 caracteres.";
+      if (!["buttons", "menu"].includes(value.type)) return "El tipo de panel no es válido.";
+      if (!["single", "multiple"].includes(value.selection_mode)) return "El modo de selección no es válido.";
+      if (!Array.isArray(value.role_options) || value.role_options.length < 1 || value.role_options.length > 25) return "El panel debe incluir entre 1 y 25 roles.";
+      if (value.role_options.some((role) => !role || typeof role.name !== "string" || !role.name.trim() || role.name.length > 80 || typeof role.roleId !== "string" || !/^\\d{17,20}$/.test(role.roleId))) {
+        return "Revisa los nombres e IDs de los roles del panel.";
+      }
+      if (new Set(value.role_options.map((role) => role.roleId)).size !== value.role_options.length) return "No puedes repetir roles en el mismo panel.";
+    }
   }
 
   return null;
