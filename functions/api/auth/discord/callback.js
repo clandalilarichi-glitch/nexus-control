@@ -17,7 +17,7 @@ export async function onRequestGet({ request, env }) {
   }
 
   try {
-    const redirectUri = new URL("/api/auth/discord/callback", request.url).toString();
+    const redirectUri = (env.REDIRECT_URI || new URL("/api/auth/discord/callback", request.url).toString()).trim();
     const tokenResponse = await fetch("https://discord.com/api/v10/oauth2/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
