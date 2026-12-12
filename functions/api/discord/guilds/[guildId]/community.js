@@ -8,9 +8,11 @@ const ALLOWED_FIELDS = new Set([
   "welcome_enabled",
   "welcome_channel_id",
   "welcome_message",
+  "welcome_image_url",
   "goodbye_enabled",
   "goodbye_channel_id",
   "goodbye_message",
+  "goodbye_image_url",
   "autorole_enabled",
   "autorole_role_ids",
   "role_panel"
@@ -31,6 +33,15 @@ function validateConfig(input) {
     }
     if (["welcome_message", "goodbye_message"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
       return key + " debe ser texto de hasta 2000 caracteres.";
+    }
+    if (["welcome_image_url", "goodbye_image_url"].includes(key) && value !== null) {
+      if (typeof value !== "string" || value.length > 2048) return key + " debe ser una URL válida.";
+      try {
+        const imageUrl = new URL(value);
+        if (!["http:", "https:"].includes(imageUrl.protocol)) return key + " debe usar HTTP o HTTPS.";
+      } catch {
+        return key + " debe ser una URL válida.";
+      }
     }
     if (key === "autorole_role_ids" && (!Array.isArray(value) || value.length > 20 || value.some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id)))) {
       return "autorole_role_ids debe contener hasta 20 IDs de rol válidos.";
