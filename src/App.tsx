@@ -2,15 +2,16 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   Activity, Bell, Bot, ChevronDown, ChevronRight, CircleHelp, Command,
   Crown, Gauge, LayoutDashboard, LifeBuoy, Search, Settings2,
-  ShieldCheck, Users, X, Menu, ArrowUpRight, LockKeyhole, Server,
+  ShieldCheck, Users, X, Menu, ArrowUpRight, LockKeyhole, Server, Newspaper,
 } from "lucide-react";
 import { categories, modules, type NexusModule } from "./data/modules";
 import nexusControlLogo from "../file_0000000086988210a49af685cbc38cb1.webp";
 import nexusControlBanner from "../file_00000000332081f482562e400f38d6e9.webp";
 import { localizeCategory, localizeModules, type NexusLanguage } from "./data/moduleTranslations";
 import CommunityPage from "./CommunityPage";
+import NewsPage from "./NewsPage";
 
-type View = "overview" | "servers" | "modules" | "premium" | "moderation" | "users" | "settings" | "faq" | "support";
+type View = "overview" | "servers" | "modules" | "premium" | "moderation" | "users" | "settings" | "faq" | "support" | "news";
 
 
 const interfaceText: Record<string, Record<string, string>> = {
@@ -160,6 +161,7 @@ function App() {
     { id: "premium" as const, label: t("premium"), icon: Crown, group: "GESTIÓN" },
     { id: "moderation" as const, label: t("moderation"), icon: ShieldCheck, group: "GESTIÓN" },
     { id: "users" as const, label: t("users"), icon: Users, group: "GESTIÓN" },
+    { id: "news" as const, label: ({es:"Novedades",en:"What's new",fr:"Nouveautés",de:"Neuigkeiten",it:"Novità",pt:"Novidades"} as Record<string,string>)[language] || "Novedades", icon: Newspaper, group: "SISTEMA" },
     { id: "settings" as const, label: t("settings"), icon: Settings2, group: "SISTEMA" },
     { id: "faq" as const, label: t("faq"), icon: CircleHelp, group: "SISTEMA" },
     { id: "support" as const, label: t("support"), icon: LifeBuoy, group: "SISTEMA" },
@@ -229,6 +231,8 @@ function App() {
             <FaqPage query={faqQuery} setQuery={setFaqQuery} openFaq={openFaq} setOpenFaq={setOpenFaq} language={language}/>
           ) : view === "support" ? (
             <SupportPage language={language}/>
+          ) : view === "news" ? (
+            <NewsPage language={language}/>
           ) : (
             <SettingsPage authUser={authUser} language={language} setLanguage={(nextLanguage) => { setLanguage(nextLanguage); recordActivity("Idioma actualizado", ({es:"Idioma del panel cambiado",en:"Dashboard language changed",fr:"Langue du tableau de bord modifiée",de:"Dashboard-Sprache geändert",it:"Lingua della dashboard modificata",pt:"Idioma do painel alterado"} as Record<string,string>)[nextLanguage] || "Idioma cambiado"); }}/>
           )}
