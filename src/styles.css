@@ -153,3 +153,14 @@
 .security-detail-copy p{font-size:10px;line-height:1.55;color:#8495ad;margin:5px 0 0}
 .security-settings-card .settings-footer-note{margin-top:5px}
 @media(max-width:760px){.security-detail{align-items:flex-start;flex-wrap:wrap}.security-detail-copy{flex:1 1 calc(100% - 48px)}.security-detail>.soft-status{margin-left:46px}}
+
+
+/* Clear data provenance on global dashboard statistics */
+.global-stat-grid{align-items:stretch}
+.global-stat-card{min-height:174px;display:flex;flex-direction:column;align-items:flex-start}
+.global-stat-card .stat-note{margin-top:8px;line-height:1.5}
+.global-stat-status{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:5px 8px;border:1px solid #34445c;border-radius:20px;background:#111d2d;color:#a8bad2;font-size:8px;font-weight:800;letter-spacing:.07em}
+.global-stat-status i{width:6px;height:6px;border-radius:50%;background:#c59b5b;flex:none}
+.global-stat-status i.live{background:#56c99a;box-shadow:0 0 8px #56c99a66}
+.global-stat-status i.catalogue{background:#79aaff}
+@media(max-width:760px){.global-stat-card{min-height:165px}.global-stat-status{font-size:7px;padding:5px 7px}}
