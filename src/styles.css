@@ -255,50 +255,101 @@
 }
 
 
-/* User-selectable dashboard appearance presets */
-.app-shell[data-theme="midnight"]{
-  background:#050914;
-  color:#e4edff;
+/* User-selectable dashboard themes: NEXUS dark (default) and light */
+.app-shell[data-theme="light"]{
+  background:#edf2f8;
+  color:#18263a;
 }
-.app-shell[data-theme="midnight"] .sidebar,
-.app-shell[data-theme="midnight"] .topbar,
-.app-shell[data-theme="midnight"] .content-card,
-.app-shell[data-theme="midnight"] .stat-card,
-.app-shell[data-theme="midnight"] .notification-panel{
-  background-color:#080f1d;
-  border-color:#1b2c46;
+.app-shell[data-theme="light"] .sidebar{
+  background:#f8faff;
+  border-color:#d6dfeb;
+  color:#26364d;
 }
-.app-shell[data-theme="midnight"] .nav-item.active,
-.app-shell[data-theme="midnight"] .setting-row select{
-  background:#101f36;
-  border-color:#315b91;
+.app-shell[data-theme="light"] .topbar,
+.app-shell[data-theme="light"] .content-card,
+.app-shell[data-theme="light"] .stat-card,
+.app-shell[data-theme="light"] .settings-section,
+.app-shell[data-theme="light"] .notification-panel{
+  background:#ffffff;
+  border-color:#d8e1ed;
+  color:#26364d;
 }
-.app-shell[data-theme="contrast"]{
-  color:#ffffff;
+.app-shell[data-theme="light"] .brand-name,
+.app-shell[data-theme="light"] .card-heading h2,
+.app-shell[data-theme="light"] .card-heading h3,
+.app-shell[data-theme="light"] .setting-row b,
+.app-shell[data-theme="light"] .stat-value,
+.app-shell[data-theme="light"] .notification-panel-head b,
+.app-shell[data-theme="light"] .notification-item b,
+.app-shell[data-theme="light"] .recent-activity-item b,
+.app-shell[data-theme="light"] .news-card h2{
+  color:#17263b;
 }
-.app-shell[data-theme="contrast"] .sidebar,
-.app-shell[data-theme="contrast"] .topbar,
-.app-shell[data-theme="contrast"] .content-card,
-.app-shell[data-theme="contrast"] .stat-card,
-.app-shell[data-theme="contrast"] .settings-section,
-.app-shell[data-theme="contrast"] .notification-panel{
-  border-color:#7896bd;
+.app-shell[data-theme="light"] .brand-caption,
+.app-shell[data-theme="light"] .nav-label,
+.app-shell[data-theme="light"] .setting-row p,
+.app-shell[data-theme="light"] .card-heading p,
+.app-shell[data-theme="light"] .stat-label,
+.app-shell[data-theme="light"] .notification-panel-head span,
+.app-shell[data-theme="light"] .notification-item p,
+.app-shell[data-theme="light"] .recent-activity-item p,
+.app-shell[data-theme="light"] .news-card>p{
+  color:#64748b;
 }
-.app-shell[data-theme="contrast"] p,
-.app-shell[data-theme="contrast"] small,
-.app-shell[data-theme="contrast"] .setting-row p,
-.app-shell[data-theme="contrast"] .card-heading p{
-  color:#c0cee2;
+.app-shell[data-theme="light"] .nav-item{color:#53647b}
+.app-shell[data-theme="light"] .nav-item:hover,
+.app-shell[data-theme="light"] .nav-item.active{
+  color:#245da8;
+  background:#e8f1ff;
+  border-color:#c5d9f5;
 }
-.app-shell[data-theme="contrast"] button,
-.app-shell[data-theme="contrast"] select{
-  border-color:#7896bd;
+.app-shell[data-theme="light"] .server-switch,
+.app-shell[data-theme="light"] .setting-row select,
+.app-shell[data-theme="light"] .news-toolbar,
+.app-shell[data-theme="light"] .news-filter-buttons button,
+.app-shell[data-theme="light"] .activity-filter,
+.app-shell[data-theme="light"] .activity-clear-button{
+  background:#f4f7fb;
+  border-color:#d5dfeb;
+  color:#34465e;
 }
-.appearance-setting select{
-  min-width:150px;
-  max-width:48%;
+.app-shell[data-theme="light"] .notification-item{border-color:#e5ebf3}
+.app-shell[data-theme="light"] .notification-item.is-unread{background:#edf4ff}
+.app-shell[data-theme="light"] .notification-item-icon,
+.app-shell[data-theme="light"] .recent-activity-icon{
+  background:#e8f1ff;
+  border-color:#cbdcf3;
+  color:#2865b3;
 }
-@media(max-width:560px){
-  .appearance-setting{align-items:flex-start;flex-direction:column}
-  .appearance-setting select{max-width:100%;width:100%}
+.app-shell[data-theme="light"] .connection-status-card,
+.app-shell[data-theme="light"] .users-search-placeholder{
+  background:#f7f9fc;
+  border-color:#d8e1ed;
 }
+.app-shell[data-theme="light"] .connection-status-card b,
+.app-shell[data-theme="light"] .users-empty b,
+.app-shell[data-theme="light"] .moderation-empty b{
+  color:#24364e;
+}
+.app-shell[data-theme="light"] .connection-status-card small,
+.app-shell[data-theme="light"] .users-empty span,
+.app-shell[data-theme="light"] .moderation-empty span{
+  color:#64748b;
+}
+.app-shell[data-theme="light"] .global-stat-status{
+  background:#f2f6fb;
+  border-color:#d7e1ed;
+  color:#53647b;
+}
+.app-shell[data-theme="light"] .premium-card{
+  background:linear-gradient(135deg,#eaf2ff,#f1edff);
+  border-color:#d4def0;
+}
+.app-shell[data-theme="light"] .premium-card strong,
+.app-shell[data-theme="light"] .premium-card p{color:#34445c}
+.app-shell[data-theme="light"] .profile-text strong,
+.app-shell[data-theme="light"] .profile-account-name{color:#26364d}
+.app-shell[data-theme="light"] .environment{color:#64748b}
+.app-shell[data-theme="light"] .notification-panel{box-shadow:0 18px 55px #26364d22}
+.app-shell[data-theme="light"] .news-card-footer,
+.app-shell[data-theme="light"] .recent-activity-item small{color:#718096}
