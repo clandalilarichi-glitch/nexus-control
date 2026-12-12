@@ -231,7 +231,7 @@ function Overview({ onModules, onServers, authUser, selectedGuildId, guildCount,
   return <>
     <div className="nexus-hero-banner"><img src={nexusControlBanner} alt="Banner oficial de NEXUS CONTROL" /></div>
     <div className="legacy-welcome"><div className="legacy-welcome-copy"><span className="eyebrow">{c[0]}</span><h1>{c[1]} <span>NEXUS CONTROL</span></h1><p>{greeting}</p><button className="primary-button" onClick={onModules}>{c[4]} <ArrowUpRight size={16}/></button></div></div>
-    <div className="section-heading"><div><h2>{c[5]}</h2><p>{c[6]}</p></div><span className="preview-pill"><i/> {c[7]}</span></div>
+    <div className="section-heading"><div><h2>{c[5]}</h2><p>{c[6]}</p></div><span className={`preview-pill ${botGuildCount !== null ? "stats-connected" : ""}`}><i/> {botGuildCount !== null ? ({es:"ESTADÍSTICAS CONECTADAS",en:"STATS CONNECTED",fr:"STATISTIQUES CONNECTÉES",de:"STATISTIKEN VERBUNDEN",it:"STATISTICHE COLLEGATE",pt:"ESTATÍSTICAS LIGADAS"} as Record<string,string>)[language] || "ESTADÍSTICAS CONECTADAS" : c[7]}</span></div>
     <div className="stat-grid">
       <StatCard icon={<Server size={19}/>} label={c[8]} value={String(guildCount)} note={authUser ? c[9] : c[10]} tone="blue"/>
       <StatCard icon={<Bot size={19}/>} label={c[35]} value={botGuildCount === null ? "—" : String(botGuildCount)} note={botGuildCount === null ? c[36] : c[37]} tone="cyan"/>
