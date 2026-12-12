@@ -58,6 +58,18 @@ function App() {
   useEffect(() => { window.localStorage.setItem("nexus-control-notifications", JSON.stringify(notifications)); }, [notifications]);
   const markAllNotificationsRead = () => setNotifications((items) => items.map((item) => ({ ...item, read: true })));
   const markNotificationRead = (id: string) => setNotifications((items) => items.map((item) => item.id === id ? { ...item, read: true } : item));
+  type NexusActivity = { id: string; title: string; detail: string; createdAt: number };
+  const [activity, setActivity] = useState<NexusActivity[]>(() => {
+    try {
+      const saved = window.localStorage.getItem("nexus-control-activity");
+      if (saved) return (JSON.parse(saved) as NexusActivity[]).slice(0, 8);
+    } catch { /* start with an empty activity history */ }
+    return [];
+  });
+  const recordActivity = (title: string, detail: string) => {
+    setActivity((items) => [{ id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, title, detail, createdAt: Date.now() }, ...items].slice(0, 8));
+  };
+  useEffect(() => { window.localStorage.setItem("nexus-control-activity", JSON.stringify(activity)); }, [activity]);
 
 
   useEffect(() => {
@@ -173,7 +185,7 @@ function App() {
             <div className="nav-group" key={group}>
               <div className="nav-label">{group}</div>
               {nav.filter((item) => item.group === (["GENERAL", "GESTIÓN", "SISTEMA"][groupIndex])).map(({ id, label, icon: Icon }) => (
-                <button key={id} className={`nav-item ${view === id && !selected ? "active" : ""}`} onClick={() => { setView(id); setSelected(null); setMobileOpen(false); }}>
+                <button key={id} className={`nav-item ${view === id && !selected ? "active" : ""}`} onClick={() => { setView(id); setSelected(null); setMobileOpen(false); recordActivity(({es:"Sección abierta",en:"Section opened",fr:"Section ouverte",de:"Bereich geöffnet",it:"Sezione aperta",pt:"Secção aberta"} as Record<string,string>)[language] || "Sección abierta", label); }}>
                   <Icon size={18}/><span>{label}</span>{id === "modules" && <span className="nav-count">46</span>}
                 </button>
               ))}
@@ -202,9 +214,9 @@ function App() {
           {selected ? (
             <ModuleDetail module={selected} onBack={openModules} language={language} guildId={selectedGuildId}/>
           ) : view === "overview" ? (
-            <Overview onModules={openModules} onServers={() => setView("servers")} authUser={authUser} selectedGuildId={selectedGuildId} guildCount={guilds.length} botGuildCount={botGuildCount} estimatedUserCount={estimatedUserCount} apiStatus={apiStatus} language={language}/>
+            <Overview onModules={() => { recordActivity("Módulos", "Acceso al catálogo de módulos"); openModules(); }} onServers={() => { recordActivity("Mis servidores", "Acceso a la lista de servidores"); setView("servers"); }} activity={activity} authUser={authUser} selectedGuildId={selectedGuildId} guildCount={guilds.length} botGuildCount={botGuildCount} estimatedUserCount={estimatedUserCount} apiStatus={apiStatus} language={language}/>
           ) : view === "servers" ? (
-            <ServersPage guilds={guilds} selectedGuildId={selectedGuildId} onSelect={setSelectedGuildId} loading={guildsLoading} connected={!!authUser} onConnect={startDiscordLogin} language={language}/>
+            <ServersPage guilds={guilds} selectedGuildId={selectedGuildId} onSelect={(id) => { setSelectedGuildId(id); const name = guilds.find((guild) => guild.id === id)?.name || "Servidor"; recordActivity("Servidor seleccionado", name); }} loading={guildsLoading} connected={!!authUser} onConnect={startDiscordLogin} language={language}/>
           ) : view === "modules" ? (
             <ModulesPage items={filteredModules} query={query} setQuery={setQuery} category={category} setCategory={setCategory} onSelect={setSelected} language={language}/>
           ) : view === "premium" ? (
@@ -218,7 +230,7 @@ function App() {
           ) : view === "support" ? (
             <SupportPage language={language}/>
           ) : (
-            <SettingsPage authUser={authUser} language={language} setLanguage={setLanguage}/>
+            <SettingsPage authUser={authUser} language={language} setLanguage={(nextLanguage) => { setLanguage(nextLanguage); recordActivity("Idioma actualizado", ({es:"Idioma del panel cambiado",en:"Dashboard language changed",fr:"Langue du tableau de bord modifiée",de:"Dashboard-Sprache geändert",it:"Lingua della dashboard modificata",pt:"Idioma do painel alterado"} as Record<string,string>)[nextLanguage] || "Idioma cambiado"); }}/>
           )}
           <footer className="footer"><span>© 2026 NEXUS CONTROL</span><span>{({es:"Construido para comunidades.",en:"Built for communities.",fr:"Conçu pour les communautés.",de:"Für Communities entwickelt.",it:"Creato per le community.",pt:"Criado para comunidades."} as Record<string,string>)[language]} <b>{({es:"Hecho con propósito.",en:"Made with purpose.",fr:"Fait avec conviction.",de:"Mit Sinn entwickelt.",it:"Creato con uno scopo.",pt:"Feito com propósito."} as Record<string,string>)[language]}</b></span><span>v1.0</span></footer>
         </div>
@@ -231,7 +243,7 @@ function PageHeading({ eyebrow, title, description, action }: { eyebrow: string;
   return <div className="page-heading"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
 }
 
-function Overview({ onModules, onServers, authUser, selectedGuildId, guildCount, botGuildCount, estimatedUserCount, apiStatus, language }: { onModules: () => void; onServers: () => void; authUser: { username: string; globalName?: string | null } | null; selectedGuildId: string; guildCount: number; botGuildCount: number | null; estimatedUserCount: number | null; apiStatus: "checking" | "online" | "offline"; language: string }) {
+function Overview({ onModules, onServers, activity, authUser, selectedGuildId, guildCount, botGuildCount, estimatedUserCount, apiStatus, language }: { onModules: () => void; onServers: () => void; activity: { id: string; title: string; detail: string; createdAt: number }[]; authUser: { username: string; globalName?: string | null } | null; selectedGuildId: string; guildCount: number; botGuildCount: number | null; estimatedUserCount: number | null; apiStatus: "checking" | "online" | "offline"; language: string }) {
   const copy: Record<string, string[]> = {
     es:["CENTRO DE CONTROL","Bienvenido a","Gestiona tus comunidades desde un solo lugar.","Conecta tu cuenta de Discord y administra todas tus comunidades desde un solo lugar.","Gestionar módulos","Resumen general","Estado actual de tu espacio de trabajo · Últimos 30 días","PREPARADO PARA CONECTAR","Servidores","Comunidades administrables","Conecta Discord","Módulos disponibles","Catálogo completo","Estado de la API","Comprobación pendiente","Suscripción","Consulta los planes Premium","Empieza por aquí","Completa estos pasos para poner en marcha tu panel.","Conecta tu cuenta de Discord","Inicia sesión de forma segura con Discord OAuth2.","Selecciona tu servidor","Elige un servidor donde tengas permisos de administración.","Configura tus módulos","Personaliza cada herramienta según tu comunidad.","Pendiente","Acceso rápido","Atajos a las herramientas principales.","Explora las 46 herramientas","Mis servidores de Discord","Selecciona la comunidad que quieres gestionar","Permisos y roles","Disponible al conectar Discord","Ajustes del servidor","Disponible al seleccionar servidor","Servidores usando NEXUS BOT","Recuento global del bot · Conexión con la API pendiente","Servidores usando NEXUS BOT","Recuento global del bot · Conexión con la API pendiente","Recuento global actualizado","Configuración de protección","Ajustes personalizables por servidor cuando conectemos el bot.","Filtro anti-spam","Activar detección automática","Límite de mensajes","Ventana de detección","Acción al detectar spam","Protección anti-raid","Activar protección de entradas","Entradas máximas","Intervalo de tiempo","Acción ante una oleada","Sanciones progresivas","Aplicar escalado automático","Avisar al equipo de moderación","Configuración bloqueada hasta conectar NEXUS BOT"],
     en:["CONTROL CENTER","Welcome to","Manage your communities from one place.","Connect your Discord account and manage all your communities from one place.","Manage modules","Overview","Current workspace status · Last 30 days","READY TO CONNECT","Servers","Manageable communities","Connect Discord","Available modules","Full catalogue","API status","Check pending","Subscription","Explore Premium plans","Get started","Complete these steps to set up your dashboard.","Connect your Discord account","Sign in securely with Discord OAuth2.","Select your server","Choose a server where you have administration permissions.","Configure your modules","Customize each tool for your community.","Pending","Quick access","Shortcuts to the main tools.","Explore all 46 tools","My Discord servers","Select the community you want to manage","Permissions and roles","Available after connecting Discord","Server settings","Available after selecting a server","Servers using NEXUS BOT","Global bot count · API connection pending","Servers using NEXUS BOT","Global bot count · API connection pending","Global count updated","Protection settings","Settings you can customize per server once the bot is connected.","Anti-spam filter","Enable automatic detection","Message limit","Detection window","Action when spam is detected","Anti-raid protection","Enable join protection","Maximum joins","Time interval","Action during a raid","Progressive sanctions","Apply automatic escalation","Notify the moderation team","Settings locked until NEXUS BOT is connected"],
@@ -275,6 +287,10 @@ function Overview({ onModules, onServers, authUser, selectedGuildId, guildCount,
       </div>
     </section>
     <div className="lower-grid"><section className="content-card"><div className="card-heading"><div><h3>{c[17]}</h3><p>{c[18]}</p></div><span className="step-count">{completedSteps}/3</span></div><div className="setup-list"><SetupStep number="01" title={c[19]} description={c[20]} status={authUser ? doneLabel : c[25]}/><SetupStep number="02" title={c[21]} description={c[22]} status={selectedGuildId ? doneLabel : c[25]}/><SetupStep number="03" title={c[23]} description={c[24]} status={c[25]}/></div></section><section className="content-card quick-card"><div className="card-heading"><div><h3>{c[26]}</h3><p>{c[27]}</p></div><div className="quick-icon"><Gauge size={18}/></div></div><button className="quick-link" onClick={onModules}><span className="quick-link-icon"><Command size={17}/></span><span><b>{c[4]}</b><small>{c[28]}</small></span><ChevronRight size={17}/></button><button className="quick-link" onClick={onServers}><span className="quick-link-icon"><Server size={17}/></span><span><b>{c[29]}</b><small>{c[30]}</small></span><ChevronRight size={17}/></button><div className="quick-link disabled"><span className="quick-link-icon"><LockKeyhole size={17}/></span><span><b>{c[31]}</b><small>{c[32]}</small></span><LockKeyhole size={14}/></div><div className="quick-link disabled"><span className="quick-link-icon"><Settings2 size={17}/></span><span><b>{c[33]}</b><small>{c[34]}</small></span><LockKeyhole size={14}/></div></section></div>
+    <section className="content-card recent-activity-card">
+      <div className="card-heading"><div><h3>{({es:"Actividad reciente",en:"Recent activity",fr:"Activité récente",de:"Letzte Aktivitäten",it:"Attività recente",pt:"Atividade recente"} as Record<string,string>)[language] || "Actividad reciente"}</h3><p>{({es:"Últimas acciones realizadas en este panel.",en:"Latest actions performed in this dashboard.",fr:"Dernières actions effectuées dans ce panneau.",de:"Zuletzt in diesem Dashboard ausgeführte Aktionen.",it:"Ultime azioni eseguite in questo pannello.",pt:"Últimas ações realizadas neste painel."} as Record<string,string>)[language] || "Últimas acciones realizadas en este panel."}</p></div><Activity size={18}/></div>
+      {activity.length ? <div className="recent-activity-list">{activity.map((item) => <article className="recent-activity-item" key={item.id}><span className="recent-activity-icon"><Activity size={15}/></span><div><b>{item.title}</b><p>{item.detail}</p><small>{new Date(item.createdAt).toLocaleString(language, { dateStyle: "short", timeStyle: "short" })}</small></div></article>)}</div> : <div className="recent-activity-empty"><Activity size={22}/><b>{({es:"Todavía no hay actividad registrada",en:"No activity recorded yet",fr:"Aucune activité enregistrée",de:"Noch keine Aktivitäten erfasst",it:"Nessuna attività registrata",pt:"Ainda não há atividade registada"} as Record<string,string>)[language] || "Todavía no hay actividad registrada"}</b><span>{({es:"Las acciones que realices en NEXUS CONTROL aparecerán aquí. No se muestran datos de ejemplo.",en:"Actions you perform in NEXUS CONTROL will appear here. No sample data is shown.",fr:"Les actions effectuées dans NEXUS CONTROL apparaîtront ici. Aucune donnée fictive n'est affichée.",de:"Deine Aktionen in NEXUS CONTROL erscheinen hier. Es werden keine Beispieldaten angezeigt.",it:"Le azioni eseguite in NEXUS CONTROL appariranno qui. Non vengono mostrati dati di esempio.",pt:"As ações realizadas no NEXUS CONTROL aparecerão aqui. Não são apresentados dados de exemplo."} as Record<string,string>)[language] || "Las acciones que realices en NEXUS CONTROL aparecerán aquí."}</span></div>}
+    </section>
   </>;
 }
 function StatCard({ icon, label, value, note, tone }: { icon: ReactNode; label: string; value: string; note: string; tone: string }) {
