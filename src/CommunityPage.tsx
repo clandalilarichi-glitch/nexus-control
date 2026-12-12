@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { NexusLanguage } from "./data/moduleTranslations";
+import CommunitySettingsForm from "./CommunitySettingsForm";
 
-type Props = { onBack: () => void; language: NexusLanguage };
+type Props = { onBack: () => void; language: NexusLanguage; guildId: string };
 type RoleOption = { name: string; id: string };
 
 const words: Record<string, string[]> = {
@@ -13,7 +14,7 @@ const words: Record<string, string[]> = {
   pt:["Voltar aos módulos","CONFIGURAÇÃO DO SERVIDOR","Comunidade","Gere a entrada, os canais e a participação dos membros.","PRÉ-VISUALIZAÇÃO","Estas definições são um protótipo. Guardar será ligado à API segura do NEXUS BOT.","Mensagens de boas-vindas","Enviar mensagem personalizada quando alguém entra.","Mensagens de saída","Enviar mensagem quando alguém sai.","Cargos automáticos","Atribuir cargos automaticamente à entrada.","Painéis de cargos","Cria painéis para os membros escolherem cargos.","Tipo de painel","Botões","Menu suspenso","Seleção","Um cargo","Vários cargos","Título do painel","Nome do cargo","ID do cargo Discord","Adicionar cargo","Ainda não adicionaste cargos.","Cargos configurados","Pré-visualização do painel","Guardar configuração","Ligação pendente","Cada servidor terá uma configuração independente."]
 };
 
-export default function CommunityPage({ onBack, language }: Props) {
+export default function CommunityPage({ onBack, language, guildId }: Props) {
   const c = words[language] ?? words.es;
   const [welcome, setWelcome] = useState(true);
   const [goodbye, setGoodbye] = useState(false);
@@ -33,9 +34,7 @@ export default function CommunityPage({ onBack, language }: Props) {
     <button className="back-link" onClick={onBack}>‹ {c[0]}</button>
     <div className="page-heading"><div><div className="eyebrow">{c[1]}</div><h1>{c[2]}</h1><p>{c[3]}</p></div></div>
     <div className="community-preview-note"><span className="preview-pill"><i/> {c[4]}</span><p>{c[5]}</p></div>
-    <div className="community-settings-grid">
-      {[[c[6],c[7],welcome,setWelcome],[c[8],c[9],goodbye,setGoodbye],[c[10],c[11],autoroles,setAutoroles]].map(([heading,desc,on,setter]) => <section className="content-card community-feature-card" key={String(heading)}><div><h3>{heading as string}</h3><p>{desc as string}</p></div><button className={"toggle "+(on ? "toggle-on":"")} onClick={() => (setter as (v:boolean)=>void)(!on)} aria-label={heading as string}><span/></button></section>)}
-    </div>
+    <CommunitySettingsForm guildId={guildId} language={language}/>
     <section className="content-card community-role-card">
       <div className="card-heading"><div><h3>{c[12]}</h3><p>{c[13]}</p></div><span className="step-count">{roles.length}/25</span></div>
       <div className="community-form-grid">
