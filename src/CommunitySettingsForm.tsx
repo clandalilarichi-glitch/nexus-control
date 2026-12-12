@@ -1,0 +1,108 @@
+import { useEffect, useState } from "react";
+import type { NexusLanguage } from "./data/moduleTranslations";
+
+type Props = { guildId: string; language: NexusLanguage };
+type Config = {
+  welcome_enabled: boolean;
+  welcome_channel_id: string | null;
+  welcome_message: string;
+  goodbye_enabled: boolean;
+  goodbye_channel_id: string | null;
+  goodbye_message: string;
+  autorole_enabled: boolean;
+  autorole_role_ids: string[];
+};
+
+const labels: Record<string, string[]> = {
+  es: ["Ajustes automáticos", "Bienvenidas", "Despedidas", "Autoroles", "Canal de bienvenida (ID)", "Mensaje de bienvenida", "Canal de despedida (ID)", "Mensaje de despedida", "IDs de roles automáticos (separados por comas)", "Guardar configuración", "Guardando…", "Configuración guardada. NEXUS BOT la sincronizará en breve.", "Selecciona un servidor para configurar Comunidad.", "Cargando configuración…"],
+  en: ["Automatic settings", "Welcome messages", "Goodbye messages", "Auto roles", "Welcome channel (ID)", "Welcome message", "Goodbye channel (ID)", "Goodbye message", "Auto-role IDs (comma-separated)", "Save settings", "Saving…", "Settings saved. NEXUS BOT will sync them shortly.", "Select a server to configure Community.", "Loading settings…"],
+  fr: ["Paramètres automatiques", "Messages de bienvenue", "Messages de départ", "Rôles automatiques", "Salon de bienvenue (ID)", "Message de bienvenue", "Salon de départ (ID)", "Message de départ", "IDs des rôles automatiques (séparés par des virgules)", "Enregistrer", "Enregistrement…", "Paramètres enregistrés. NEXUS BOT les synchronisera bientôt.", "Sélectionnez un serveur pour configurer la communauté.", "Chargement…"],
+  de: ["Automatische Einstellungen", "Willkommensnachrichten", "Abschiedsnachrichten", "Automatische Rollen", "Willkommenskanal (ID)", "Willkommensnachricht", "Abschiedskanal (ID)", "Abschiedsnachricht", "IDs automatischer Rollen (kommagetrennt)", "Einstellungen speichern", "Speichern…", "Einstellungen gespeichert. NEXUS BOT synchronisiert sie in Kürze.", "Wähle einen Server für die Community-Konfiguration.", "Einstellungen werden geladen…"],
+  it: ["Impostazioni automatiche", "Messaggi di benvenuto", "Messaggi di uscita", "Ruoli automatici", "Canale di benvenuto (ID)", "Messaggio di benvenuto", "Canale di uscita (ID)", "Messaggio di uscita", "ID ruoli automatici (separati da virgole)", "Salva impostazioni", "Salvataggio…", "Impostazioni salvate. NEXUS BOT le sincronizzerà a breve.", "Seleziona un server per configurare la community.", "Caricamento…"],
+  pt: ["Definições automáticas", "Mensagens de boas-vindas", "Mensagens de saída", "Cargos automáticos", "Canal de boas-vindas (ID)", "Mensagem de boas-vindas", "Canal de saída (ID)", "Mensagem de saída", "IDs de cargos automáticos (separados por vírgulas)", "Guardar definições", "A guardar…", "Definições guardadas. O NEXUS BOT irá sincronizá-las em breve.", "Seleciona um servidor para configurar a comunidade.", "A carregar definições…"]
+};
+
+const defaults: Config = {
+  welcome_enabled: false, welcome_channel_id: null, welcome_message: "¡Bienvenido/a {user} a {server}!",
+  goodbye_enabled: false, goodbye_channel_id: null, goodbye_message: "¡{username} ha salido de {server}.",
+  autorole_enabled: false, autorole_role_ids: []
+};
+
+export default function CommunitySettingsForm({ guildId, language }: Props) {
+  const t = labels[language] || labels.es;
+  const [config, setConfig] = useState<Config>(defaults);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (!guildId) return;
+    let active = true;
+    setLoading(true);
+    fetch("/api/discord/guilds/" + guildId + "/community", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "No se pudo cargar la configuración.");
+        return data.config || defaults;
+      })
+      .then((value) => { if (active) setConfig({ ...defaults, ...value }); })
+      .catch((error) => { if (active) setMessage(error.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [guildId]);
+
+  const update = (key: keyof Config, value: boolean | string | string[] | null) => {
+    setConfig((current) => ({ ...current, [key]: value }));
+    setMessage("");
+  };
+
+  const save = async () => {
+    if (!guildId || saving) return;
+    const ids = config.autorole_role_ids;
+    if (ids.length > 20 || ids.some((id) => !/^\d{17,20}$/.test(id))) {
+      setMessage("Revisa los IDs de rol: deben ser IDs de Discord separados por comas (máximo 20).");
+      return;
+    }
+    setSaving(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/discord/guilds/" + guildId + "/community", {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(config)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "No se pudo guardar la configuración.");
+      setMessage(t[11]);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Error al guardar.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!guildId) return <section className="content-card"><p>{t[12]}</p></section>;
+
+  return (
+    <section className="content-card community-role-card">
+      <div className="card-heading"><div><h3>{t[0]}</h3><p>{loading ? t[13] : "Cada servidor mantiene sus propios ajustes."}</p></div></div>
+      <div className="community-settings-grid">
+        {([[t[1], "welcome_enabled"], [t[2], "goodbye_enabled"], [t[3], "autorole_enabled"]] as const).map(([label, key]) => (
+          <div className="community-feature-card" key={key}>
+            <div><h3>{label}</h3></div>
+            <button type="button" className={"toggle " + (config[key] ? "toggle-on" : "")} onClick={() => update(key, !config[key])} aria-label={label}><span /></button>
+          </div>
+        ))}
+      </div>
+      <div className="community-form-grid">
+        <label>{t[4]}<input className="community-input" value={config.welcome_channel_id || ""} onChange={(e) => update("welcome_channel_id", e.target.value.trim() || null)} placeholder="ID del canal"/></label>
+        <label>{t[5]}<textarea className="community-input" value={config.welcome_message} onChange={(e) => update("welcome_message", e.target.value)} maxLength={2000}/></label>
+        <label>{t[6]}<input className="community-input" value={config.goodbye_channel_id || ""} onChange={(e) => update("goodbye_channel_id", e.target.value.trim() || null)} placeholder="ID del canal"/></label>
+        <label>{t[7]}<textarea className="community-input" value={config.goodbye_message} onChange={(e) => update("goodbye_message", e.target.value)} maxLength={2000}/></label>
+        <label>{t[8]}<input className="community-input" value={config.autorole_role_ids.join(", ")} onChange={(e) => update("autorole_role_ids", e.target.value.split(",").map((id) => id.trim()).filter(Boolean))} placeholder="ID1, ID2, ID3"/></label>
+      </div>
+      <div className="community-save-row"><span>{message}</span><button type="button" className="primary-button" onClick={save} disabled={loading || saving}>{saving ? t[10] : t[9]}</button></div>
+    </section>
+  );
+}
