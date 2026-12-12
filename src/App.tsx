@@ -197,7 +197,8 @@ function Overview({ onModules, onServers, authUser, guildCount, botGuildCount, e
   const c = copy[language] ?? copy.es;
   const greeting = authUser ? (language==="es" ? `Hola, ${authUser.globalName || authUser.username}. ` : `${language==="fr"?"Bonjour":language==="de"?"Hallo":language==="it"?"Ciao":"Olá"}, ${authUser.globalName || authUser.username}. `) + c[2] : c[3];
   return <>
-    <div className="legacy-welcome"><div className="legacy-welcome-copy"><span className="eyebrow">{c[0]}</span><h1>{c[1]} <span>NEXUS CONTROL</span></h1><p>{greeting}</p><button className="primary-button" onClick={onModules}>{c[4]} <ArrowUpRight size={16}/></button></div><div className="legacy-welcome-art"><img src={nexusControlBanner} alt="Banner oficial de NEXUS CONTROL" /></div></div>
+    <div className="nexus-hero-banner"><img src={nexusControlBanner} alt="Banner oficial de NEXUS CONTROL" /></div>
+    <div className="legacy-welcome"><div className="legacy-welcome-copy"><span className="eyebrow">{c[0]}</span><h1>{c[1]} <span>NEXUS CONTROL</span></h1><p>{greeting}</p><button className="primary-button" onClick={onModules}>{c[4]} <ArrowUpRight size={16}/></button></div></div>
     <div className="section-heading"><div><h2>{c[5]}</h2><p>{c[6]}</p></div><span className="preview-pill"><i/> {c[7]}</span></div>
     <div className="stat-grid">
       <StatCard icon={<Server size={19}/>} label={c[8]} value={String(guildCount)} note={authUser ? c[9] : c[10]} tone="blue"/>
