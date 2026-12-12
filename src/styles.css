@@ -164,3 +164,17 @@
 .global-stat-status i.live{background:#56c99a;box-shadow:0 0 8px #56c99a66}
 .global-stat-status i.catalogue{background:#79aaff}
 @media(max-width:760px){.global-stat-card{min-height:165px}.global-stat-status{font-size:7px;padding:5px 7px}}
+
+
+/* Dashboard connection and service status overview */
+.connection-overview{margin:0 0 22px}
+.connection-status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.connection-status-card{min-width:0;min-height:72px;display:flex;align-items:center;gap:11px;padding:13px 14px;border:1px solid #263a55;border-radius:11px;background:linear-gradient(115deg,#111e30,#0d1726)}
+.connection-status-card>div{flex:1;min-width:0}
+.connection-status-card b{display:block;color:#dce7f7;font-size:10px;font-weight:700}
+.connection-status-card small{display:block;margin-top:5px;color:#8194ad;font-size:9px;line-height:1.45;overflow-wrap:anywhere}
+.connection-status-dot{width:8px;height:8px;flex:none;border-radius:50%;background:#c59b5b;box-shadow:0 0 8px #c59b5b44}
+.connection-status-dot.is-live{background:#56c99a;box-shadow:0 0 9px #56c99a77}
+.connection-status-label{flex:none;padding:5px 8px;border:1px solid #51412b;border-radius:20px;background:#302719;color:#d8b77c;font-size:7px;font-weight:800;letter-spacing:.06em;white-space:nowrap}
+.connection-status-label.is-live{border-color:#315c4d;background:#10271f;color:#80cbaa}
+@media(max-width:760px){.connection-status-grid{grid-template-columns:1fr}.connection-status-card{min-height:66px}.connection-status-label{font-size:7px}}
