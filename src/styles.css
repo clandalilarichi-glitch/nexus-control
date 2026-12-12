@@ -178,3 +178,19 @@
 .connection-status-label{flex:none;padding:5px 8px;border:1px solid #51412b;border-radius:20px;background:#302719;color:#d8b77c;font-size:7px;font-weight:800;letter-spacing:.06em;white-space:nowrap}
 .connection-status-label.is-live{border-color:#315c4d;background:#10271f;color:#80cbaa}
 @media(max-width:760px){.connection-status-grid{grid-template-columns:1fr}.connection-status-card{min-height:66px}.connection-status-label{font-size:7px}}
+
+
+/* Dashboard recent activity */
+.recent-activity-card{margin-top:16px}
+.recent-activity-card .card-heading>svg{color:#82b2f6}
+.recent-activity-list{display:grid;gap:0}
+.recent-activity-item{display:flex;align-items:flex-start;gap:11px;padding:13px 2px;border-top:1px solid #213047}
+.recent-activity-icon{width:30px;height:30px;flex:none;display:grid;place-items:center;border:1px solid #29466c;border-radius:9px;background:#172b46;color:#8ab7ff}
+.recent-activity-item>div{min-width:0;flex:1}
+.recent-activity-item b{display:block;color:#dce7f7;font-size:10px}
+.recent-activity-item p{margin:4px 0;color:#91a2ba;font-size:9px;line-height:1.45;overflow-wrap:anywhere}
+.recent-activity-item small{font-size:8px;color:#687b96}
+.recent-activity-empty{display:grid;justify-items:center;gap:8px;padding:27px 14px;text-align:center;color:#7892b5}
+.recent-activity-empty>svg{color:#7099cf}
+.recent-activity-empty b{font-size:11px;color:#dce7f7}
+.recent-activity-empty span{max-width:440px;color:#8495ad;font-size:9px;line-height:1.6}
