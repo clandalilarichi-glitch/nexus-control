@@ -40,6 +40,22 @@ function App() {
   useEffect(() => { if (selectedGuildId) window.localStorage.setItem("nexus-control-selected-guild", selectedGuildId); }, [selectedGuildId]);
   const [faqQuery, setFaqQuery] = useState("");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  type NexusNotification = { id: string; title: string; message: string; createdAt: number; read: boolean };
+  const [notifications, setNotifications] = useState<NexusNotification[]>(() => {
+    try {
+      const saved = window.localStorage.getItem("nexus-control-notifications");
+      if (saved) return JSON.parse(saved) as NexusNotification[];
+    } catch { /* recover with the initial system notices */ }
+    return [
+      { id: "notification-center-ready", title: "Centro de notificaciones activado", message: "Aquí aparecerán los avisos importantes de NEXUS CONTROL.", createdAt: Date.now(), read: false },
+      { id: "bot-connection-pending", title: "Conexión con NEXUS BOT pendiente", message: "Los avisos de actividad del bot estarán disponibles cuando completemos la conexión segura.", createdAt: Date.now() - 60000, read: false }
+    ];
+  });
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const unreadNotifications = notifications.filter((item) => !item.read).length;
+  useEffect(() => { window.localStorage.setItem("nexus-control-notifications", JSON.stringify(notifications)); }, [notifications]);
+  const markAllNotificationsRead = () => setNotifications((items) => items.map((item) => ({ ...item, read: true })));
+
 
   useEffect(() => {
     fetch("/api/auth/me", { credentials: "same-origin" })
@@ -150,7 +166,7 @@ function App() {
         <header className="topbar">
           <button className="icon-button mobile-menu" onClick={() => setMobileOpen(true)} aria-label={t("close")}><Menu size={20}/></button>
           <div className="breadcrumb">NEXUS CONTROL <ChevronRight size={14}/><span>{selected ? selected.name : nav.find(n => n.id === view)?.label ?? "Módulos"}</span></div>
-          <div className="top-actions"><span className="environment"><i/> {authUser ? t("discordConnected") : t("preview")}</span><button className="icon-button notification-button" aria-label="Notificaciones"><Bell size={18}/></button>{authUser ? <span className="discord-user">{authUser.globalName || authUser.username}</span> : <button className="discord-login-button" onClick={startDiscordLogin}><span className="discord-mark">◉</span> {t("connectButton")}</button>}</div>
+          <div className="top-actions"><span className="environment"><i/> {authUser ? t("discordConnected") : t("preview")}</span><div className="notification-wrap"><button className={`icon-button notification-button ${notificationsOpen ? "notification-active" : ""}`} aria-label="Notificaciones" aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen((open) => !open)}><Bell size={18}/>{unreadNotifications > 0 && <span className="notification-count">{unreadNotifications > 9 ? "9+" : unreadNotifications}</span>}</button>{notificationsOpen && <section className="notification-panel" aria-label="Centro de notificaciones"><div className="notification-panel-head"><div><b>{({es:"Notificaciones",en:"Notifications",fr:"Notifications",de:"Benachrichtigungen",it:"Notifiche",pt:"Notificações"} as Record<string,string>)[language]}</b><span>{unreadNotifications} {({es:"sin leer",en:"unread",fr:"non lues",de:"ungelesen",it:"da leggere",pt:"por ler"} as Record<string,string>)[language]}</span></div><button onClick={markAllNotificationsRead} disabled={unreadNotifications === 0}>{({es:"Marcar todas como leídas",en:"Mark all as read",fr:"Tout marquer comme lu",de:"Alle als gelesen markieren",it:"Segna tutte come lette",pt:"Marcar todas como lidas"} as Record<string,string>)[language]}</button></div><div className="notification-list">{notifications.length ? notifications.map((item) => <article className={`notification-item ${item.read ? "is-read" : "is-unread"}`} key={item.id}><span className="notification-item-icon"><Bell size={15}/></span><div><b>{item.title}</b><p>{item.message}</p><small>{new Date(item.createdAt).toLocaleString(language === "es" ? "es-ES" : language)}</small></div>{!item.read && <i aria-label="Sin leer"/>}</article>) : <div className="notification-empty">{({es:"No tienes notificaciones.",en:"You have no notifications.",fr:"Vous n’avez aucune notification.",de:"Du hast keine Benachrichtigungen.",it:"Non hai notifiche.",pt:"Não tens notificações."} as Record<string,string>)[language]}</div>}</div></section>}</div>{authUser ? <span className="discord-user">{authUser.globalName || authUser.username}</span> : <button className="discord-login-button" onClick={startDiscordLogin}><span className="discord-mark">◉</span> {t("connectButton")}</button>}</div>
         </header>
 
         <div className="page-content">
