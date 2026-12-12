@@ -361,7 +361,7 @@ function SettingsPage({ authUser, language, setLanguage }: { authUser: { usernam
     </section>
     <section className="content-card settings-section security-settings-card"><div className="card-heading"><div><h3>{c[29]}</h3><p>{c[30]}</p></div><ShieldCheck size={18}/></div>
       <div className="security-detail"><div className="security-detail-icon"><LockKeyhole size={16}/></div><div className="security-detail-copy"><b>{c[31]}</b><p>{c[32]}</p></div><span className="soft-status">{c[33]}</span></div>
-      <div className="security-detail"><div className="security-detail-icon"><Database size={16}/></div><div className="security-detail-copy"><b>{c[35]}</b><p>{c[36]}</p></div><span className="soft-status">{c[37]}</span></div>
+      <div className="security-detail"><div className="security-detail-icon"><Server size={16}/></div><div className="security-detail-copy"><b>{c[35]}</b><p>{c[36]}</p></div><span className="soft-status">{c[37]}</span></div>
       <div className="settings-footer-note"><LockKeyhole size={14}/><span>{c[34]}</span></div>
     </section>
   </div></>;
