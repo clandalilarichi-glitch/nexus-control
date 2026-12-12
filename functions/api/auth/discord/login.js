@@ -6,7 +6,7 @@ export async function onRequestGet({ request, env }) {
 
   const state = randomToken(24);
   const signedState = await signedValue(state, env.SESSION_SECRET);
-  const callback = new URL("/api/auth/discord/callback", request.url).toString();
+  const callback = (env.REDIRECT_URI || new URL("/api/auth/discord/callback", request.url).toString()).trim();
   const authorize = new URL("https://discord.com/oauth2/authorize");
   authorize.searchParams.set("client_id", env.DISCORD_CLIENT_ID);
   authorize.searchParams.set("response_type", "code");
