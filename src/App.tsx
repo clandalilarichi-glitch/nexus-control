@@ -350,7 +350,7 @@ function SettingsPage({ authUser, language, setLanguage }: { authUser: { usernam
       <div className="setting-row"><div><b>{c[5]}</b><p>{authUser ? (language==="es"?`Sesión iniciada como ${accountName}.`: `${language==="fr"?"Session ouverte en tant que":language==="de"?"Angemeldet als":language==="it"?"Accesso effettuato come":language==="pt"?"Sessão iniciada como":"Signed in as"} ${accountName}.`) : c[6]}</p></div><span className="soft-status">{authUser ? c[7] : c[8]}</span></div>
       <div className="setting-row language-setting"><div><b>{c[9]}</b><p>Español · English · Français · Deutsch · Italiano · Português</p></div><select aria-label={c[9]} value={language} onChange={(event) => setLanguage(event.target.value as NexusLanguage)}><option value="es">Español</option><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="pt">Português</option></select></div>
     </section>
-    <section className="content-card settings-section"><div className="card-heading"><div><h3>{c[21]}</h3><p>{c[22]}</p></div><SlidersHorizontal size={18}/></div>
+    <section className="content-card settings-section"><div className="card-heading"><div><h3>{c[21]}</h3><p>{c[22]}</p></div><Settings2 size={18}/></div>
       <div className="setting-row"><div><b>{c[23]}</b><p>{c[24]}</p></div><span className="soft-status">{c[25]}</span></div>
       <div className="setting-row"><div><b>{c[26]}</b><p>{c[27]}</p></div><span className="soft-status">{c[28]}</span></div>
     </section>
