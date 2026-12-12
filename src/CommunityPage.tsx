@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { NexusLanguage } from "./data/moduleTranslations";
 import CommunitySettingsForm from "./CommunitySettingsForm";
 
@@ -25,6 +25,26 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
   const [channelId, setChannelId] = useState("");
   const [panelSaving, setPanelSaving] = useState(false);
   const [panelMessage, setPanelMessage] = useState("");
+  useEffect(() => {
+    if (!guildId) return;
+    let active = true;
+    fetch("/api/discord/guilds/" + guildId + "/community", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "No se pudo cargar el panel.");
+        return data.config?.role_panel;
+      })
+      .then((panel) => {
+        if (!active || !panel) return;
+        setChannelId(panel.channel_id || "");
+        setTitle(panel.title || "Elige tus roles");
+        setType(panel.type === "menu" ? "menu" : "buttons");
+        setSelection(panel.selection_mode === "multiple" ? "multiple" : "single");
+        setRoles(Array.isArray(panel.role_options) ? panel.role_options.map((role: {name:string; roleId:string}) => ({ name: role.name, id: role.roleId })) : []);
+      })
+      .catch((error) => { if (active) setPanelMessage(error.message); });
+    return () => { active = false; };
+  }, [guildId]);
   const addRole = () => {
     if (!name.trim() || !roleId.trim() || roles.length >= 25 || roles.some(r => r.id === roleId.trim())) return;
     setRoles(current => [...current, { name: name.trim(), id: roleId.trim() }]);
