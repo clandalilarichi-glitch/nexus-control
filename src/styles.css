@@ -353,3 +353,37 @@
 .app-shell[data-theme="light"] .notification-panel{box-shadow:0 18px 55px #26364d22}
 .app-shell[data-theme="light"] .news-card-footer,
 .app-shell[data-theme="light"] .recent-activity-item small{color:#718096}
+
+
+/* Community module cards aligned with the standard control-panel sizing */
+.community-role-card{
+  min-width:0;
+  padding:20px;
+  border-radius:12px;
+}
+.community-settings-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin-bottom:14px;
+}
+.community-feature-card{
+  min-width:0;
+  min-height:72px;
+  padding:13px 15px;
+  border:1px solid #263a55;
+  border-radius:10px;
+  background:#101b2c;
+}
+.community-feature-card h3{margin:0;font-size:11px;line-height:1.4}
+.community-form-grid{gap:13px;margin-top:16px}
+.community-form-grid label{min-width:0;line-height:1.45}
+.community-role-list,.community-panel-preview{min-width:0}
+.community-role-item{min-width:0;flex-wrap:wrap}
+.community-role-item code{overflow-wrap:anywhere}
+.community-save-row{flex-wrap:wrap}
+.community-save-row>span{min-width:0;flex:1}
+@media(max-width:850px){
+  .community-settings-grid{grid-template-columns:1fr}
+  .community-role-card{padding:16px}
+  .community-form-grid{grid-template-columns:1fr}
+}
