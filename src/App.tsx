@@ -8,6 +8,7 @@ import { categories, modules, type NexusModule } from "./data/modules";
 import nexusControlLogo from "../file_0000000086988210a49af685cbc38cb1.webp";
 import nexusControlBanner from "../file_00000000332081f482562e400f38d6e9.webp";
 import { localizeCategory, localizeModules, type NexusLanguage } from "./data/moduleTranslations";
+import CommunityPage from "./CommunityPage";
 
 type View = "overview" | "servers" | "modules" | "premium" | "moderation" | "users" | "settings" | "faq" | "support";
 
@@ -243,6 +244,7 @@ function ModuleGlyph({ id }: { id: string }) {
 }
 
 function ModuleDetail({ module, onBack, language }: { module: NexusModule; onBack: () => void; language: NexusLanguage }) {
+  if (module.id === "comunidad") return <CommunityPage onBack={onBack} language={language}/>;
   const [enabled, setEnabled] = useState(false);
   const copy:Record<string,string[]> = {
     es:["Volver a módulos","CONFIGURACIÓN","Estado del módulo","Activa o desactiva esta herramienta en el servidor seleccionado.","Activar módulo","Vista previa de configuración","Los cambios todavía no se guardan ni se envían a NEXUS BOT. Primero conectaremos Discord y la API segura.","Opciones específicas","Este módulo tendrá sus propios ajustes, permisos, canales y automatizaciones. Los campos se implementarán según las funciones reales del módulo.","Configuración avanzada","Próximamente","Categoría","Plan","Premium previsto","Por definir","Guardado","No conectado"],
