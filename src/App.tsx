@@ -411,21 +411,6 @@ function UsersPreviewPage({language}:{language:string}) {
   </div></>;
 }
 
-function ComingSoonPage({title,description,icon,language,kind}:{title:string;description:string;icon:ReactNode;language:string;kind:"moderation"|"users"}) {
-  const copy:Record<string,string[]> = {
-    es:["GESTIÓN DEL SERVIDOR","Preparado para conectar","Esta sección forma parte del diseño del panel. Su funcionamiento se activará cuando esté disponible la conexión segura con NEXUS BOT.","En desarrollo"],
-    en:["SERVER MANAGEMENT","Ready to connect","This section is part of the dashboard design. It will become available when the secure connection to NEXUS BOT is ready.","In development"],
-    fr:["GESTION DU SERVEUR","Prêt à être connecté","Cette section fait partie du panneau. Elle sera activée lorsque la connexion sécurisée à NEXUS BOT sera disponible.","En développement"],
-    de:["SERVERVERWALTUNG","Bereit zur Verbindung","Dieser Bereich ist Teil des Dashboard-Designs. Er wird aktiviert, sobald die sichere Verbindung zu NEXUS BOT verfügbar ist.","In Entwicklung"],
-    it:["GESTIONE DEL SERVER","Pronto per la connessione","Questa sezione fa parte del pannello. Sarà attivata quando sarà disponibile la connessione sicura a NEXUS BOT.","In sviluppo"],
-    pt:["GESTÃO DO SERVIDOR","Pronto para ligar","Esta secção faz parte do painel. Será ativada quando a ligação segura ao NEXUS BOT estiver disponível.","Em desenvolvimento"]
-  };
-  const c=copy[language]??copy.es;
-  const heading=kind==="moderation"?({es:"Moderación",en:"Moderation",fr:"Modération",de:"Moderation",it:"Moderazione",pt:"Moderação"} as Record<string,string>)[language]:({es:"Usuarios",en:"Users",fr:"Utilisateurs",de:"Benutzer",it:"Utenti",pt:"Utilizadores"} as Record<string,string>)[language];
-  const desc=kind==="moderation"?({es:"El centro de moderación del servidor se integrará con las herramientas de NEXUS BOT.",en:"The server moderation center will be integrated with NEXUS BOT tools.",fr:"Le centre de modération du serveur sera intégré aux outils de NEXUS BOT.",de:"Das Moderationszentrum des Servers wird in die NEXUS-BOT-Tools integriert.",it:"Il centro di moderazione del server sarà integrato con gli strumenti di NEXUS BOT.",pt:"O centro de moderação do servidor será integrado nas ferramentas do NEXUS BOT."} as Record<string,string>)[language]:({es:"Consulta y gestiona la actividad de los miembros cuando conectemos los datos del bot.",en:"View and manage member activity once the bot data is connected.",fr:"Consultez et gérez l'activité des membres lorsque les données du bot seront connectées.",de:"Sieh und verwalte die Mitgliederaktivität, sobald die Bot-Daten verbunden sind.",it:"Consulta e gestisci l'attività dei membri quando saranno collegati i dati del bot.",pt:"Consulta e gere a atividade dos membros quando os dados do bot estiverem ligados."} as Record<string,string>)[language];
-  return <><PageHeading eyebrow={c[0]} title={heading||title} description={desc||description}/><section className="content-card coming-page"><div className="coming-page-icon">{icon}</div><h3>{c[1]}</h3><p>{c[2]}</p><span className="soft-status">{c[3]}</span></section></>;
-}
-
 function SupportPage({language}:{language:string}) {
   const copy:Record<string,string[]> = {
     es:["CENTRO DE AYUDA","Soporte","¿Necesitas ayuda con NEXUS CONTROL o NEXUS BOT? Estamos aquí para orientarte.","Contacta con soporte","Para consultas, incidencias o ayuda con tu cuenta, escribe al equipo de NEXUS."],
