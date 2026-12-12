@@ -228,3 +228,12 @@
 .activity-clear-button:hover:not(:disabled){border-color:#a45a6b;background:#321d28;color:#ffdce2}
 .activity-clear-button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:560px){.recent-activity-controls{align-items:flex-start}.recent-activity-filters{width:100%}.activity-filter{flex:1;padding:8px 7px}.activity-clear-button{width:100%}}
+
+
+/* Mobile sidebar: keep every navigation section reachable by scrolling */
+@media(max-width:760px){
+  .sidebar{height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding-bottom:24px}
+  .sidebar-open{transform:translateX(0)}
+  .main-nav{flex:none}
+  .sidebar-bottom{margin-top:22px;flex:none}
+}
