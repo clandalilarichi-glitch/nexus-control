@@ -61,7 +61,7 @@ export default function CommunitySettingsForm({ guildId, language }: Props) {
   const save = async () => {
     if (!guildId || saving) return;
     const ids = config.autorole_role_ids;
-    if (ids.length > 20 || ids.some((id) => !/^\\d{17,20}$/.test(id))) {
+    if (ids.length > 20 || ids.some((id) => !/^\d{17,20}$/.test(id))) {
       setMessage("Revisa los IDs de rol: deben ser IDs de Discord separados por comas (máximo 20).");
       return;
     }
