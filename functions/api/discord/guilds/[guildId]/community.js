@@ -1,0 +1,136 @@
+import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
+
+const PREFIX = "community:config:";
+const ADMINISTRATOR = 0x8n;
+const MANAGE_GUILD = 0x20n;
+const ALLOWED_FIELDS = new Set([
+  "enabled",
+  "welcome_enabled",
+  "welcome_channel_id",
+  "welcome_message",
+  "goodbye_enabled",
+  "goodbye_channel_id",
+  "goodbye_message",
+  "autorole_enabled",
+  "autorole_role_ids"
+]);
+
+function validateConfig(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return "La configuración debe ser un objeto JSON.";
+  }
+
+  for (const [key, value] of Object.entries(input)) {
+    if (!ALLOWED_FIELDS.has(key)) return "Campo no permitido: " + key;
+    if (["enabled", "welcome_enabled", "goodbye_enabled", "autorole_enabled"].includes(key) && typeof value !== "boolean") {
+      return key + " debe ser booleano.";
+    }
+    if (["welcome_channel_id", "goodbye_channel_id"].includes(key) && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
+      return key + " no es un ID de Discord válido.";
+    }
+    if (["welcome_message", "goodbye_message"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
+      return key + " debe ser texto de hasta 2000 caracteres.";
+    }
+    if (key === "autorole_role_ids" && (!Array.isArray(value) || value.length > 20 || value.some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id)))) {
+      return "autorole_role_ids debe contener hasta 20 IDs de rol válidos.";
+    }
+  }
+
+  return null;
+}
+
+async function authorizeGuild(request, env, guildId) {
+  const session = await getSession(request, env);
+  if (!session) return { error: json({ error: "Inicia sesión con Discord para continuar." }, 401) };
+
+  const guilds = await discordFetch("/users/@me/guilds", session.accessToken);
+  const guild = guilds.find((item) => item.id === guildId);
+  if (!guild) return { error: json({ error: "No tienes acceso a este servidor." }, 403) };
+
+  const permissions = BigInt(guild.permissions || "0");
+  if (!guild.owner && (permissions & ADMINISTRATOR) !== ADMINISTRATOR && (permissions & MANAGE_GUILD) !== MANAGE_GUILD) {
+    return { error: json({ error: "Necesitas permisos para gestionar el servidor." }, 403) };
+  }
+
+  return { session, guild };
+}
+
+export async function onRequestGet({ request, env, params }) {
+  const guildId = params.guildId;
+  if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
+
+  let access;
+  try {
+    access = await authorizeGuild(request, env, guildId);
+  } catch {
+    return json({ error: "No se pudieron verificar los permisos de Discord." }, 502);
+  }
+  if (access.error) return access.error;
+  if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
+
+  const raw = await env.AUTH_SESSIONS.get(PREFIX + guildId);
+  if (!raw) {
+    return json({
+      config: {
+        enabled: false,
+        welcome_enabled: false,
+        welcome_channel_id: null,
+        welcome_message: "¡Bienvenido/a {user} a {server}!",
+        goodbye_enabled: false,
+        goodbye_channel_id: null,
+        goodbye_message: "¡{username} ha salido de {server}.",
+        autorole_enabled: false,
+        autorole_role_ids: []
+      },
+      updatedAt: null
+    });
+  }
+
+  try {
+    return json(JSON.parse(raw));
+  } catch {
+    return json({ error: "La configuración guardada no es válida." }, 500);
+  }
+}
+
+export async function onRequestPut({ request, env, params }) {
+  const guildId = params.guildId;
+  if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
+
+  let access;
+  try {
+    access = await authorizeGuild(request, env, guildId);
+  } catch {
+    return json({ error: "No se pudieron verificar los permisos de Discord." }, 502);
+  }
+  if (access.error) return access.error;
+  if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "El cuerpo debe ser JSON válido." }, 400);
+  }
+
+  const validationError = validateConfig(body);
+  if (validationError) return json({ error: validationError }, 400);
+
+  const key = PREFIX + guildId;
+  let current = {};
+  const raw = await env.AUTH_SESSIONS.get(key);
+  if (raw) {
+    try { current = JSON.parse(raw); } catch { current = {}; }
+  }
+
+  const config = {
+    ...current.config,
+    ...body,
+    enabled: Boolean(body.welcome_enabled ?? current.config?.welcome_enabled) ||
+      Boolean(body.goodbye_enabled ?? current.config?.goodbye_enabled) ||
+      Boolean(body.autorole_enabled ?? current.config?.autorole_enabled)
+  };
+  const saved = { guildId, config, updatedAt: new Date().toISOString() };
+  await env.AUTH_SESSIONS.put(key, JSON.stringify(saved));
+  return json({ success: true, ...saved });
+}
