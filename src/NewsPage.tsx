@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { Bot, CheckCircle2, Clock3, Filter, Monitor, Newspaper, Wrench } from "lucide-react";
-import PageHeading from "./PageHeading";
 
 type NewsProject = "control" | "bot";
 type NewsStatus = "published" | "progress";
@@ -28,7 +27,7 @@ export default function NewsPage({language}:{language:string}) {
   const c=copy[language] ?? copy.es;
   const visible=useMemo(()=>items.filter(item=>filter==="all"||item.project===filter),[filter]);
   return <div className="news-page">
-    <PageHeading eyebrow={c.eyebrow} title={c.title} description={c.desc}/>
+    <div className="page-heading"><div><div className="eyebrow">{c.eyebrow}</div><h1>{c.title}</h1><p>{c.desc}</p></div></div>
     <div className="news-toolbar" role="group" aria-label={c.title}>
       <span className="news-filter-label"><Filter size={15}/>{c.all}</span>
       <div className="news-filter-buttons">
