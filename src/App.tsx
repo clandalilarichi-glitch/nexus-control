@@ -110,7 +110,7 @@ function App() {
       {mobileOpen && <button className="mobile-scrim" aria-label={t("close")} onClick={() => setMobileOpen(false)} />}
       <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
         <div className="brand">
-          <div className="brand-mark"><Bot size={23} strokeWidth={2.2} /></div>
+          <div className="brand-mark"><img src="/file_0000000086988210a49af685cbc38cb1.webp" alt="NEXUS CONTROL" /></div>
           <div><div className="brand-name">NEXUS<span> CONTROL</span></div><div className="brand-caption">{({es:"CENTRO DE CONTROL",en:"COMMAND CENTER",fr:"CENTRE DE COMMANDE",de:"KONTROLLZENTRUM",it:"CENTRO DI CONTROL",pt:"CENTRO DE COMANDO"} as Record<string,string>)[language] || "CENTRO DE CONTROL"}</div></div>
           <button className="icon-button mobile-close" onClick={() => setMobileOpen(false)} aria-label={t("close")}><X size={18}/></button>
         </div>
@@ -195,7 +195,7 @@ function Overview({ onModules, onServers, authUser, guildCount, botGuildCount, e
   const c = copy[language] ?? copy.es;
   const greeting = authUser ? (language==="es" ? `Hola, ${authUser.globalName || authUser.username}. ` : `${language==="fr"?"Bonjour":language==="de"?"Hallo":language==="it"?"Ciao":"Olá"}, ${authUser.globalName || authUser.username}. `) + c[2] : c[3];
   return <>
-    <div className="legacy-welcome"><div className="legacy-welcome-copy"><span className="eyebrow">{c[0]}</span><h1>{c[1]} <span>NEXUS CONTROL</span></h1><p>{greeting}</p><button className="primary-button" onClick={onModules}>{c[4]} <ArrowUpRight size={16}/></button></div><div className="legacy-welcome-orb"><div className="legacy-orb-core"><Bot size={48}/><b>NEXUS</b></div><span className="legacy-orbit-dot one"/><span className="legacy-orbit-dot two"/></div></div>
+    <div className="legacy-welcome"><div className="legacy-welcome-copy"><span className="eyebrow">{c[0]}</span><h1>{c[1]} <span>NEXUS CONTROL</span></h1><p>{greeting}</p><button className="primary-button" onClick={onModules}>{c[4]} <ArrowUpRight size={16}/></button></div><div className="legacy-welcome-art"><img src="/file_00000000332081f482562e400f38d6e9.webp" alt="Banner oficial de NEXUS CONTROL" /></div></div>
     <div className="section-heading"><div><h2>{c[5]}</h2><p>{c[6]}</p></div><span className="preview-pill"><i/> {c[7]}</span></div>
     <div className="stat-grid">
       <StatCard icon={<Server size={19}/>} label={c[8]} value={String(guildCount)} note={authUser ? c[9] : c[10]} tone="blue"/>
