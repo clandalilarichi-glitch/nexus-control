@@ -1,10 +1,15 @@
+import { getSession, json } from "../../_lib/auth.js";
+
 const OWNER = "clandalilarichi-glitch";
 const REPOSITORIES = [
   { key: "control", name: "NEXUS CONTROL", repo: "nexus-control" },
   { key: "bot", name: "NEXUS BOT", repo: "nexus-bot" }
 ];
 
-export async function onRequestGet({ env }) {
+export async function onRequestGet({ request, env }) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "unauthorized" }, 401);
+
   const token = env.GITHUB_READ_TOKEN;
   const results = await Promise.all(REPOSITORIES.map(async (project) => {
     const headers = {
@@ -52,15 +57,9 @@ export async function onRequestGet({ env }) {
   const items = results.flatMap((result) => result.items)
     .sort((a, b) => Date.parse(b.date || 0) - Date.parse(a.date || 0));
 
-  return new Response(JSON.stringify({
+  return json({
     items,
     sources: results.map(({ project, available, reason }) => ({ project, available, reason })),
     updatedAt: new Date().toISOString()
-  }), {
-    status: 200,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "public, max-age=120"
-    }
-  });
+  }, 200, { "Cache-Control": "private, no-store" });
 }
