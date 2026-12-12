@@ -38,7 +38,7 @@ function App() {
   const [estimatedUserCount, setEstimatedUserCount] = useState<number | null>(null);
   const [apiStatus, setApiStatus] = useState<"checking" | "online" | "offline">("checking");
   const [language, setLanguage] = useState<NexusLanguage>(() => { const saved = window.localStorage.getItem("nexus-control-language"); return saved && ["es","en","fr","de","it","pt"].includes(saved) ? saved as NexusLanguage : "es"; });
-  const [theme, setTheme] = useState<"nexus" | "midnight" | "contrast">(() => { const saved = window.localStorage.getItem("nexus-control-theme"); return saved === "midnight" || saved === "contrast" ? saved : "nexus"; });
+  const [theme, setTheme] = useState<"nexus" | "light">(() => window.localStorage.getItem("nexus-control-theme") === "light" ? "light" : "nexus");
   useEffect(() => { window.localStorage.setItem("nexus-control-theme", theme); }, [theme]);
   const t = (key: string) => interfaceText[language]?.[key] ?? interfaceText.es[key] ?? key;
   useEffect(() => { window.localStorage.setItem("nexus-control-language", language); }, [language]);
@@ -416,7 +416,7 @@ function SettingsPage({ authUser, language, setLanguage, theme, setTheme }: { au
       <div className="setting-row language-setting"><div><b>{c[9]}</b><p>Español · English · Français · Deutsch · Italiano · Português</p></div><select aria-label={c[9]} value={language} onChange={(event) => setLanguage(event.target.value as NexusLanguage)}><option value="es">Español</option><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="pt">Português</option></select></div>
     </section>
     <section className="content-card settings-section"><div className="card-heading"><div><h3>{c[21]}</h3><p>{c[22]}</p></div><Settings2 size={18}/></div>
-      <div className="setting-row appearance-setting"><div><b>{c[23]}</b><p>{c[24]}</p></div><select aria-label={c[23]} value={theme} onChange={(event) => setTheme(event.target.value as "nexus" | "midnight" | "contrast")}><option value="nexus">{({es:"NEXUS clásico",en:"NEXUS classic",fr:"NEXUS classique",de:"NEXUS klassisch",it:"NEXUS classico",pt:"NEXUS clássico"} as Record<string,string>)[language]}</option><option value="midnight">{({es:"Medianoche",en:"Midnight",fr:"Minuit",de:"Mitternacht",it:"Mezzanotte",pt:"Meia-noite"} as Record<string,string>)[language]}</option><option value="contrast">{({es:"Alto contraste",en:"High contrast",fr:"Contraste élevé",de:"Hoher Kontrast",it:"Alto contrasto",pt:"Alto contraste"} as Record<string,string>)[language]}</option></select></div>
+      <div className="setting-row appearance-setting"><div><b>{c[23]}</b><p>{c[24]}</p></div><select aria-label={c[23]} value={theme} onChange={(event) => setTheme(event.target.value as "nexus" | "light")}><option value="nexus">{({es:"Oscuro NEXUS",en:"NEXUS dark",fr:"NEXUS sombre",de:"NEXUS dunkel",it:"NEXUS scuro",pt:"NEXUS escuro"} as Record<string,string>)[language]}</option><option value="light">{({es:"Claro",en:"Light",fr:"Clair",de:"Hell",it:"Chiaro",pt:"Claro"} as Record<string,string>)[language]}</option></select></div>
       <div className="setting-row"><div><b>{c[26]}</b><p>{c[27]}</p></div><span className="soft-status">{c[28]}</span></div>
     </section>
     <section className="content-card settings-section"><div className="card-heading"><div><h3>{c[10]}</h3><p>{c[11]}</p></div><Activity size={18}/></div>
