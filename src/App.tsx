@@ -408,16 +408,16 @@ function OwnerPremiumCard({ guildId, language }: { guildId: string; language: st
     setLoading(true);
     fetch("/api/owner/premium?guildId=" + encodeURIComponent(guildId), { credentials: "same-origin", cache: "no-store" })
       .then(async (response) => {
-        if (response.status === 403) return null;
-        if (!response.ok) throw new Error("load");
-        return response.json();
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || c[7]);
+        return data;
       })
       .then((data) => {
         if (!active || !data) return;
         setIsOwner(true);
         setEnabled(data.premiumPermanent === true);
       })
-      .catch(() => { if (active) setError(c[7]); })
+      .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : c[7]); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [guildId]);
