@@ -253,3 +253,52 @@
   .main-nav{flex:none}
   .sidebar-bottom{margin-top:22px;flex:none}
 }
+
+
+/* User-selectable dashboard appearance presets */
+.app-shell[data-theme="midnight"]{
+  background:#050914;
+  color:#e4edff;
+}
+.app-shell[data-theme="midnight"] .sidebar,
+.app-shell[data-theme="midnight"] .topbar,
+.app-shell[data-theme="midnight"] .content-card,
+.app-shell[data-theme="midnight"] .stat-card,
+.app-shell[data-theme="midnight"] .notification-panel{
+  background-color:#080f1d;
+  border-color:#1b2c46;
+}
+.app-shell[data-theme="midnight"] .nav-item.active,
+.app-shell[data-theme="midnight"] .setting-row select{
+  background:#101f36;
+  border-color:#315b91;
+}
+.app-shell[data-theme="contrast"]{
+  color:#ffffff;
+}
+.app-shell[data-theme="contrast"] .sidebar,
+.app-shell[data-theme="contrast"] .topbar,
+.app-shell[data-theme="contrast"] .content-card,
+.app-shell[data-theme="contrast"] .stat-card,
+.app-shell[data-theme="contrast"] .settings-section,
+.app-shell[data-theme="contrast"] .notification-panel{
+  border-color:#7896bd;
+}
+.app-shell[data-theme="contrast"] p,
+.app-shell[data-theme="contrast"] small,
+.app-shell[data-theme="contrast"] .setting-row p,
+.app-shell[data-theme="contrast"] .card-heading p{
+  color:#c0cee2;
+}
+.app-shell[data-theme="contrast"] button,
+.app-shell[data-theme="contrast"] select{
+  border-color:#7896bd;
+}
+.appearance-setting select{
+  min-width:150px;
+  max-width:48%;
+}
+@media(max-width:560px){
+  .appearance-setting{align-items:flex-start;flex-direction:column}
+  .appearance-setting select{max-width:100%;width:100%}
+}
