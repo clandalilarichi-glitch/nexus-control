@@ -381,7 +381,72 @@ function ServersPage({ guilds, selectedGuildId, onSelect, loading, connected, on
   };
   const c=copy[language]??copy.es;
   const filteredGuilds=guilds.filter(guild=>guild.name.toLocaleLowerCase().includes(serverQuery.trim().toLocaleLowerCase()));
-  return <><PageHeading eyebrow={c[0]} title={c[1]} description={c[2]}/><div className="legacy-server-panel content-card"><div className="card-heading"><div><h3>{c[3]}</h3><p>{c[4]}</p></div><span className="soft-status">{guilds.length} {c[5]}</span></div>{!connected ? <div className="empty-state"><Server size={28}/><b>{c[6]}</b><span>{c[7]}</span><button className="primary-button" onClick={onConnect}>{c[8]} <ArrowUpRight size={15}/></button></div> : loading ? <div className="empty-state">{c[9]}</div> : guilds.length === 0 ? <div className="empty-state">{c[10]}</div> : <><label className="search-box server-search"><Search size={16}/><input value={serverQuery} onChange={event=>setServerQuery(event.target.value)} placeholder={c[14]} aria-label={c[14]}/>{serverQuery && <button type="button" aria-label="Clear search" onClick={()=>setServerQuery("")}><X size={15}/></button>}</label>{filteredGuilds.length===0 ? <div className="empty-state">{c[15]}</div> : <div className="guild-grid">{filteredGuilds.map(guild=><button key={guild.id} className={selectedGuildId===guild.id?"guild-card selected":"guild-card"} onClick={()=>onSelect(guild.id)}><span className="guild-avatar">{guild.icon ? <img src={"https://cdn.discordapp.com/icons/"+guild.id+"/"+guild.icon+".png?size=96"} alt=""/> : guild.name.slice(0,2).toUpperCase()}</span><span><b>{guild.name}</b><small>{guild.owner?c[11]:c[12]}</small></span><span className="guild-check">{selectedGuildId===guild.id?"✓":c[13]}</span></button>)}</div>}</>}</div></>;
+  return <><PageHeading eyebrow={c[0]} title={c[1]} description={c[2]}/><div className="legacy-server-panel content-card"><div className="card-heading"><div><h3>{c[3]}</h3><p>{c[4]}</p></div><span className="soft-status">{guilds.length} {c[5]}</span></div>{!connected ? <div className="empty-state"><Server size={28}/><b>{c[6]}</b><span>{c[7]}</span><button className="primary-button" onClick={onConnect}>{c[8]} <ArrowUpRight size={15}/></button></div> : loading ? <div className="empty-state">{c[9]}</div> : guilds.length === 0 ? <div className="empty-state">{c[10]}</div> : <><label className="search-box server-search"><Search size={16}/><input value={serverQuery} onChange={event=>setServerQuery(event.target.value)} placeholder={c[14]} aria-label={c[14]}/>{serverQuery && <button type="button" aria-label="Clear search" onClick={()=>setServerQuery("")}><X size={15}/></button>}</label>{filteredGuilds.length===0 ? <div className="empty-state">{c[15]}</div> : <div className="guild-grid">{filteredGuilds.map(guild=><button key={guild.id} className={selectedGuildId===guild.id?"guild-card selected":"guild-card"} onClick={()=>onSelect(guild.id)}><span className="guild-avatar">{guild.icon ? <img src={"https://cdn.discordapp.com/icons/"+guild.id+"/"+guild.icon+".png?size=96"} alt=""/> : guild.name.slice(0,2).toUpperCase()}</span><span><b>{guild.name}</b><small>{guild.owner?c[11]:c[12]}</small></span><span className="guild-check">{selectedGuildId===guild.id?"✓":c[13]}</span></button>)}</div>}</>}</div><OwnerPremiumCard guildId={selectedGuildId} language={language}/></>;
+}
+
+
+function OwnerPremiumCard({ guildId, language }: { guildId: string; language: string }) {
+  const [isOwner, setIsOwner] = useState(false);
+  const [enabled, setEnabled] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const labels: Record<string, string[]> = {
+    es: ["GESTIÓN EXCLUSIVA","Premium permanente","Concede o retira el acceso Premium permanente para el servidor seleccionado.","Activar Premium permanente","Retirar Premium permanente","Guardando…","Estado actualizado.","No se pudo actualizar. Inténtalo de nuevo."],
+    en: ["OWNER CONTROLS","Permanent Premium","Grant or revoke permanent Premium for the selected server.","Enable permanent Premium","Revoke permanent Premium","Saving…","Status updated.","Could not update. Please try again."],
+    fr: ["GESTION PROPRIÉTAIRE","Premium permanent","Accordez ou retirez le Premium permanent du serveur sélectionné.","Activer le Premium permanent","Retirer le Premium permanent","Enregistrement…","Statut mis à jour.","Échec de la mise à jour. Réessayez."],
+    de: ["INHABERSTEUERUNG","Dauerhaftes Premium","Dauerhaftes Premium für den ausgewählten Server aktivieren oder entziehen.","Dauerhaftes Premium aktivieren","Dauerhaftes Premium entziehen","Wird gespeichert…","Status aktualisiert.","Aktualisierung fehlgeschlagen. Bitte erneut versuchen."],
+    it: ["GESTIONE PROPRIETARIO","Premium permanente","Attiva o revoca il Premium permanente per il server selezionato.","Attiva Premium permanente","Revoca Premium permanente","Salvataggio…","Stato aggiornato.","Impossibile aggiornare. Riprova."],
+    pt: ["GESTÃO DO PROPRIETÁRIO","Premium permanente","Concede ou remove o Premium permanente do servidor selecionado.","Ativar Premium permanente","Remover Premium permanente","A guardar…","Estado atualizado.","Não foi possível atualizar. Tenta novamente."]
+  };
+  const c = labels[language] ?? labels.es;
+  useEffect(() => {
+    let active = true;
+    setIsOwner(false);
+    setError("");
+    if (!guildId) return () => { active = false; };
+    setLoading(true);
+    fetch("/api/owner/premium?guildId=" + encodeURIComponent(guildId), { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        if (response.status === 403) return null;
+        if (!response.ok) throw new Error("load");
+        return response.json();
+      })
+      .then((data) => {
+        if (!active || !data) return;
+        setIsOwner(true);
+        setEnabled(data.premiumPermanent === true);
+      })
+      .catch(() => { if (active) setError(c[7]); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [guildId]);
+  const toggle = async () => {
+    if (!guildId || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch("/api/owner/premium", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ guildId, enabled: !enabled })
+      });
+      if (!response.ok) throw new Error("save");
+      const data = await response.json();
+      setEnabled(data.status === "premium_permanent");
+    } catch {
+      setError(c[7]);
+    } finally {
+      setSaving(false);
+    }
+  };
+  if (!guildId || (!isOwner && !loading && !error)) return null;
+  return <section className="content-card settings-section" style={{ marginTop: 18 }}>
+    <div className="card-heading"><div><div className="eyebrow">{c[0]}</div><h3>{c[1]}</h3><p>{c[2]}</p></div><Crown size={19}/></div>
+    {loading ? <div className="empty-state">Cargando…</div> : isOwner ? <div className="setting-row"><div><b>{enabled ? "PREMIUM PERMANENTE ACTIVO" : "FREE"}</b><p>{enabled ? "Este servidor tiene acceso Premium sin fecha de caducidad." : "Este servidor utiliza el acceso gratuito."}</p></div><button className={enabled ? "secondary-button" : "primary-button"} onClick={toggle} disabled={saving}>{saving ? c[5] : enabled ? c[4] : c[3]}</button></div> : null}
+    {error && <p className="form-error">{error}</p>}
+  </section>;
 }
 
 function PremiumPage({language}:{language:string}) {
