@@ -6,25 +6,27 @@ type Config = {
   welcome_enabled: boolean;
   welcome_channel_id: string | null;
   welcome_message: string;
+  welcome_image_url: string | null;
   goodbye_enabled: boolean;
   goodbye_channel_id: string | null;
   goodbye_message: string;
+  goodbye_image_url: string | null;
   autorole_enabled: boolean;
   autorole_role_ids: string[];
 };
 
 const labels: Record<string, string[]> = {
-  es: ["Ajustes automáticos", "Bienvenidas", "Despedidas", "Autoroles", "Canal de bienvenida (ID)", "Mensaje de bienvenida", "Canal de despedida (ID)", "Mensaje de despedida", "IDs de roles automáticos (separados por comas)", "Guardar configuración", "Guardando…", "Configuración guardada. NEXUS BOT la sincronizará en breve.", "Selecciona un servidor para configurar Comunidad.", "Cargando configuración…"],
-  en: ["Automatic settings", "Welcome messages", "Goodbye messages", "Auto roles", "Welcome channel (ID)", "Welcome message", "Goodbye channel (ID)", "Goodbye message", "Auto-role IDs (comma-separated)", "Save settings", "Saving…", "Settings saved. NEXUS BOT will sync them shortly.", "Select a server to configure Community.", "Loading settings…"],
-  fr: ["Paramètres automatiques", "Messages de bienvenue", "Messages de départ", "Rôles automatiques", "Salon de bienvenue (ID)", "Message de bienvenue", "Salon de départ (ID)", "Message de départ", "IDs des rôles automatiques (séparés par des virgules)", "Enregistrer", "Enregistrement…", "Paramètres enregistrés. NEXUS BOT les synchronisera bientôt.", "Sélectionnez un serveur pour configurer la communauté.", "Chargement…"],
-  de: ["Automatische Einstellungen", "Willkommensnachrichten", "Abschiedsnachrichten", "Automatische Rollen", "Willkommenskanal (ID)", "Willkommensnachricht", "Abschiedskanal (ID)", "Abschiedsnachricht", "IDs automatischer Rollen (kommagetrennt)", "Einstellungen speichern", "Speichern…", "Einstellungen gespeichert. NEXUS BOT synchronisiert sie in Kürze.", "Wähle einen Server für die Community-Konfiguration.", "Einstellungen werden geladen…"],
-  it: ["Impostazioni automatiche", "Messaggi di benvenuto", "Messaggi di uscita", "Ruoli automatici", "Canale di benvenuto (ID)", "Messaggio di benvenuto", "Canale di uscita (ID)", "Messaggio di uscita", "ID ruoli automatici (separati da virgole)", "Salva impostazioni", "Salvataggio…", "Impostazioni salvate. NEXUS BOT le sincronizzerà a breve.", "Seleziona un server per configurare la community.", "Caricamento…"],
-  pt: ["Definições automáticas", "Mensagens de boas-vindas", "Mensagens de saída", "Cargos automáticos", "Canal de boas-vindas (ID)", "Mensagem de boas-vindas", "Canal de saída (ID)", "Mensagem de saída", "IDs de cargos automáticos (separados por vírgulas)", "Guardar definições", "A guardar…", "Definições guardadas. O NEXUS BOT irá sincronizá-las em breve.", "Seleciona um servidor para configurar a comunidade.", "A carregar definições…"]
+  es: ["Ajustes automáticos", "Bienvenidas", "Despedidas", "Autoroles", "Canal de bienvenida (ID)", "Mensaje de bienvenida", "Canal de despedida (ID)", "Mensaje de despedida", "IDs de roles automáticos (separados por comas)", "Guardar configuración", "Guardando…", "Configuración guardada. NEXUS BOT la sincronizará en breve.", "Selecciona un servidor para configurar Comunidad.", "Cargando configuración…", "URL de imagen de bienvenida (opcional)", "URL de imagen de despedida (opcional)"],
+  en: ["Automatic settings", "Welcome messages", "Goodbye messages", "Auto roles", "Welcome channel (ID)", "Welcome message", "Goodbye channel (ID)", "Goodbye message", "Auto-role IDs (comma-separated)", "Save settings", "Saving…", "Settings saved. NEXUS BOT will sync them shortly.", "Select a server to configure Community.", "Loading settings…", "Welcome image URL (optional)", "Goodbye image URL (optional)"],
+  fr: ["Paramètres automatiques", "Messages de bienvenue", "Messages de départ", "Rôles automatiques", "Salon de bienvenue (ID)", "Message de bienvenue", "Salon de départ (ID)", "Message de départ", "IDs des rôles automatiques (séparés par des virgules)", "Enregistrer", "Enregistrement…", "Paramètres enregistrés. NEXUS BOT les synchronisera bientôt.", "Sélectionnez un serveur pour configurer la communauté.", "Chargement…", "URL de l’image de bienvenue (facultatif)", "URL de l’image de départ (facultatif)"],
+  de: ["Automatische Einstellungen", "Willkommensnachrichten", "Abschiedsnachrichten", "Automatische Rollen", "Willkommenskanal (ID)", "Willkommensnachricht", "Abschiedskanal (ID)", "Abschiedsnachricht", "IDs automatischer Rollen (kommagetrennt)", "Einstellungen speichern", "Speichern…", "Einstellungen gespeichert. NEXUS BOT synchronisiert sie in Kürze.", "Wähle einen Server für die Community-Konfiguration.", "Einstellungen werden geladen…", "Willkommensbild-URL (optional)", "Abschiedsbild-URL (optional)"],
+  it: ["Impostazioni automatiche", "Messaggi di benvenuto", "Messaggi di uscita", "Ruoli automatici", "Canale di benvenuto (ID)", "Messaggio di benvenuto", "Canale di uscita (ID)", "Messaggio di uscita", "ID ruoli automatici (separati da virgole)", "Salva impostazioni", "Salvataggio…", "Impostazioni salvate. NEXUS BOT le sincronizzerà a breve.", "Seleziona un server per configurare la community.", "Caricamento…", "URL immagine di benvenuto (facoltativo)", "URL immagine di uscita (facoltativo)"],
+  pt: ["Definições automáticas", "Mensagens de boas-vindas", "Mensagens de saída", "Cargos automáticos", "Canal de boas-vindas (ID)", "Mensagem de boas-vindas", "Canal de saída (ID)", "Mensagem de saída", "IDs de cargos automáticos (separados por vírgulas)", "Guardar definições", "A guardar…", "Definições guardadas. O NEXUS BOT irá sincronizá-las em breve.", "Seleciona um servidor para configurar a comunidade.", "A carregar definições…", "URL da imagem de boas-vindas (opcional)", "URL da imagem de despedida (opcional)"]
 };
 
 const defaults: Config = {
-  welcome_enabled: false, welcome_channel_id: null, welcome_message: "¡Bienvenido/a {user} a {server}!",
-  goodbye_enabled: false, goodbye_channel_id: null, goodbye_message: "¡{username} ha salido de {server}.",
+  welcome_enabled: false, welcome_channel_id: null, welcome_message: "¡Bienvenido/a {user} a {server}!", welcome_image_url: null,
+  goodbye_enabled: false, goodbye_channel_id: null, goodbye_message: "¡{username} ha salido de {server}.", goodbye_image_url: null,
   autorole_enabled: false, autorole_role_ids: []
 };
 
@@ -98,8 +100,10 @@ export default function CommunitySettingsForm({ guildId, language }: Props) {
       <div className="community-form-grid">
         <label>{t[4]}<input className="community-input" value={config.welcome_channel_id || ""} onChange={(e) => update("welcome_channel_id", e.target.value.trim() || null)} placeholder="ID del canal"/></label>
         <label>{t[5]}<textarea className="community-input" value={config.welcome_message} onChange={(e) => update("welcome_message", e.target.value)} maxLength={2000}/></label>
+        <label>{t[14]}<input className="community-input" type="url" value={config.welcome_image_url || ""} onChange={(e) => update("welcome_image_url", e.target.value.trim() || null)} placeholder="https://…"/></label>
         <label>{t[6]}<input className="community-input" value={config.goodbye_channel_id || ""} onChange={(e) => update("goodbye_channel_id", e.target.value.trim() || null)} placeholder="ID del canal"/></label>
         <label>{t[7]}<textarea className="community-input" value={config.goodbye_message} onChange={(e) => update("goodbye_message", e.target.value)} maxLength={2000}/></label>
+        <label>{t[15]}<input className="community-input" type="url" value={config.goodbye_image_url || ""} onChange={(e) => update("goodbye_image_url", e.target.value.trim() || null)} placeholder="https://…"/></label>
         <label>{t[8]}<input className="community-input" value={config.autorole_role_ids.join(", ")} onChange={(e) => update("autorole_role_ids", e.target.value.split(",").map((id) => id.trim()).filter(Boolean))} placeholder="ID1, ID2, ID3"/></label>
       </div>
       <div className="community-save-row"><span>{message}</span><button type="button" className="primary-button" onClick={save} disabled={loading || saving}>{saving ? t[10] : t[9]}</button></div>
