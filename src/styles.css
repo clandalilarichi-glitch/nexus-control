@@ -507,3 +507,24 @@
   .community-presentation-card{padding:16px}
   .community-presentation-card .community-form-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+
+/* Etiqueta de imagen de Anuncios: forzar su presentación visible */
+.community-form-grid>label.community-image-field{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  gap:8px !important;
+  color:#9eacc1 !important;
+  font-size:10px !important;
+  font-weight:700 !important;
+  line-height:1.45 !important;
+}
+.community-form-grid>label.community-image-field>.community-image-label{
+  display:block !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  color:#9eacc1 !important;
+  font-size:10px !important;
+  line-height:1.45 !important;
+}
