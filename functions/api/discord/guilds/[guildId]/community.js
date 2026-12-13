@@ -53,7 +53,8 @@ function validateConfig(input) {
 
     if (key === "role_panel") {
       if (!value || typeof value !== "object" || Array.isArray(value)) return "role_panel debe ser un objeto.";
-      if (value.enabled !== true) return "El panel debe estar activado para publicarse.";
+      if (value.enabled === false) continue;
+      if (value.enabled !== true) return "El estado del panel no es válido.";
       if (typeof value.channel_id !== "string" || !/^\d{17,20}$/.test(value.channel_id)) return "El canal del panel no es válido.";
       if (typeof value.title !== "string" || !value.title.trim() || value.title.length > 80) return "El título del panel debe tener entre 1 y 80 caracteres.";
       if (!["buttons", "menu"].includes(value.type)) return "El tipo de panel no es válido.";
