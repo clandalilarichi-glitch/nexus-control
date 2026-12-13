@@ -116,8 +116,8 @@ function validateConfig(input) {
   }
 
   if (input.daily_questions_frequency !== undefined && !["daily", "weekly"].includes(input.daily_questions_frequency)) return "La frecuencia debe ser diaria o semanal.";
-  if (input.daily_questions_time !== undefined && (typeof input.daily_questions_time !== "string" || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(input.daily_questions_time))) return "La hora debe tener formato HH:MM.";
-  if (input.daily_questions_enabled === true && (typeof input.daily_questions_channel_id !== "string" || !/^\\d{17,20}$/.test(input.daily_questions_channel_id))) return "Para activar las preguntas diarias, selecciona un canal válido.";
+  if (input.daily_questions_time !== undefined && (typeof input.daily_questions_time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.daily_questions_time))) return "La hora debe tener formato HH:MM.";
+  if (input.daily_questions_enabled === true && (typeof input.daily_questions_channel_id !== "string" || !/^\d{17,20}$/.test(input.daily_questions_channel_id))) return "Para activar las preguntas diarias, selecciona un canal válido.";
 
   return null;
 }
