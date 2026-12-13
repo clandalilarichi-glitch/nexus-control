@@ -60,6 +60,9 @@ function validateConfig(input) {
     if (key === "featured_channel_ids" && (!Array.isArray(value) || value.length > 20 || value.some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id)) || new Set(value).size !== value.length)) {
       return "featured_channel_ids debe contener hasta 20 canales válidos y sin duplicados.";
     }
+    if (key === "announcement_publish_requested_at" && value !== null && (typeof value !== "string" || Number.isNaN(Date.parse(value)))) {
+      return "announcement_publish_requested_at debe ser una fecha válida.";
+    }
     if (key === "announcements_channel_id" && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
       return "announcements_channel_id no es un ID de canal válido.";
     }
