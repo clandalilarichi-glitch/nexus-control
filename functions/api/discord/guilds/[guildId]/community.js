@@ -54,6 +54,15 @@ function validateConfig(input) {
     if (key === "autorole_role_ids" && (!Array.isArray(value) || value.length > 20 || value.some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id)))) {
       return "autorole_role_ids debe contener hasta 20 IDs de rol válidos.";
     }
+    if (key === "featured_channel_ids" && (!Array.isArray(value) || value.length > 20 || value.some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id)) || new Set(value).size !== value.length)) {
+      return "featured_channel_ids debe contener hasta 20 canales válidos y sin duplicados.";
+    }
+    if (key === "announcements_channel_id" && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
+      return "announcements_channel_id no es un ID de canal válido.";
+    }
+    if (key === "community_links" && (!Array.isArray(value) || value.length > 10 || value.some((item) => !item || typeof item.label !== "string" || !item.label.trim() || item.label.length > 60 || typeof item.url !== "string" || item.url.length > 2048 || !/^https?:\/\//i.test(item.url)))) {
+      return "community_links debe contener hasta 10 enlaces HTTP o HTTPS válidos.";
+    }
 
     if (key === "role_panel") {
       if (!value || typeof value !== "object" || Array.isArray(value)) return "role_panel debe ser un objeto.";
@@ -141,7 +150,8 @@ export async function onRequestGet({ request, env, params }) {
         presentation_enabled: false,
         presentation_channel_id: null,
         presentation_prompt: "¡Demos la bienvenida a {username}! Cuando quieras, cuéntanos algo sobre ti.",
-        presentation_questions: "¿Cómo te llamas?\n¿Qué juegos o aficiones tienes?\n¿Qué te gustaría encontrar en esta comunidad?"
+        presentation_questions: "¿Cómo te llamas?\n¿Qué juegos o aficiones tienes?\n¿Qué te gustaría encontrar en esta comunidad?",
+        community_description: "", community_links: [], featured_channel_ids: [], announcements_channel_id: null
       },
       updatedAt: null
     });
