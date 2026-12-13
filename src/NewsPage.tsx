@@ -1,43 +1,54 @@
-import { useState } from "react";
-import { Bot, CheckCircle2, Filter, Monitor, Newspaper, Wrench } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Bot, CheckCircle2, ExternalLink, Filter, Monitor, Newspaper, Wrench } from "lucide-react";
 
 type NewsProject = "control" | "bot";
-type NewsStatus = "published";
 type NewsItem = {
   id: string;
   project: NewsProject;
-  status: NewsStatus;
-  date: string;
-  title: Record<string,string> | string;
-  description: Record<string,string> | string;
+  status: "recorded";
+  date: string | null;
+  title: string;
+  description: string;
   url?: string;
 };
-
-const manualItems: NewsItem[] = [
-  { id:"control-activity", project:"control", status:"published", date:"2026-12-12", title:{es:"Actividad reciente en el Dashboard",en:"Recent activity on the dashboard",fr:"Activité récente sur le tableau de bord",de:"Letzte Aktivitäten im Dashboard",it:"Attività recenti nella dashboard",pt:"Atividade recente no painel"}, description:{es:"El panel registra acciones reales, como abrir secciones y seleccionar servidores, y las muestra en el Dashboard.",en:"The panel records real actions, such as opening sections and selecting servers, and displays them on the dashboard.",fr:"Le panneau enregistre les actions réelles, comme l’ouverture de sections et la sélection de serveurs, et les affiche sur le tableau de bord.",de:"Das Panel erfasst tatsächliche Aktionen, etwa das Öffnen von Bereichen und die Serverauswahl, und zeigt sie im Dashboard an.",it:"Il pannello registra azioni reali, come l’apertura delle sezioni e la selezione dei server, e le mostra nella dashboard.",pt:"O painel regista ações reais, como abrir secções e selecionar servidores, e apresenta-as no painel inicial."}},
-  { id:"control-api", project:"control", status:"published", date:"2026-12-12", title:{es:"Estado de la API en tiempo real",en:"Live API status",fr:"État de l’API en temps réel",de:"API-Status in Echtzeit",it:"Stato API in tempo reale",pt:"Estado da API em tempo real"}, description:{es:"El Dashboard consulta el endpoint de salud de NEXUS CONTROL y muestra si la API responde correctamente.",en:"The dashboard checks the NEXUS CONTROL health endpoint and shows whether the API is responding.",fr:"Le tableau de bord vérifie le point de contrôle de santé de NEXUS CONTROL et indique si l’API répond correctement.",de:"Das Dashboard prüft den Health-Endpunkt von NEXUS CONTROL und zeigt an, ob die API korrekt antwortet.",it:"La dashboard controlla l’endpoint di stato di NEXUS CONTROL e mostra se l’API risponde correttamente.",pt:"O painel verifica o endpoint de saúde do NEXUS CONTROL e indica se a API está a responder corretamente."}},
-  { id:"control-dashboard-data", project:"control", status:"published", date:"2026-12-12", title:{es:"Estados claros para las estadísticas globales",en:"Clear status labels for global statistics",fr:"Statuts clairs pour les statistiques globales",de:"Klare Statusangaben für globale Statistiken",it:"Stati chiari per le statistiche globali",pt:"Estados claros para as estatísticas globais"}, description:{es:"Las tarjetas distinguen los datos reales, los datos pendientes de conexión y los valores que pertenecen al catálogo.",en:"Cards distinguish live data, data awaiting connection, and catalogue values.",fr:"Les cartes distinguent les données réelles, celles en attente de connexion et les valeurs du catalogue.",de:"Die Karten unterscheiden Live-Daten, ausstehende Verbindungsdaten und Katalogwerte.",it:"Le schede distinguono i dati reali, quelli in attesa di connessione e i valori del catalogo.",pt:"Os cartões distinguem dados reais, dados à espera de ligação e valores do catálogo."}},
-  { id:"control-notifications", project:"control", status:"published", date:"2026-12-12", title:{es:"Centro de notificaciones mejorado",en:"Improved notification center",fr:"Centre de notifications amélioré",de:"Verbessertes Benachrichtigungszentrum",it:"Centro notifiche migliorato",pt:"Centro de notificações melhorado"}, description:{es:"Ahora se pueden marcar individualmente las notificaciones como leídas, además de marcar todas como leídas.",en:"Notifications can now be marked as read individually, as well as all at once.",fr:"Les notifications peuvent désormais être marquées comme lues individuellement ou toutes à la fois.",de:"Benachrichtigungen können jetzt einzeln oder alle auf einmal als gelesen markiert werden.",it:"Ora è possibile contrassegnare le notifiche come lette singolarmente o tutte insieme.",pt:"Agora é possível marcar notificações como lidas individualmente ou todas de uma vez."}}
-];
+type UpdatesResponse = { items?: NewsItem[]; sources?: { project: NewsProject; available: boolean }[] };
 
 const copy: Record<string, Record<string,string>> = {
- es:{eyebrow:"CENTRO DE ACTUALIZACIONES",title:"Novedades",desc:"Mejoras y avances de NEXUS CONTROL y NEXUS BOT, en un solo lugar.",all:"Todos",control:"NEXUS CONTROL",bot:"NEXUS BOT",published:"Publicado",empty:"No hay novedades en esta categoría.",controlTag:"Panel web",botTag:"Bot de Discord"},
- en:{eyebrow:"UPDATE CENTER",title:"What's new",desc:"Improvements and progress from NEXUS CONTROL and NEXUS BOT in one place.",all:"All",control:"NEXUS CONTROL",bot:"NEXUS BOT",published:"Published",empty:"There are no updates in this category.",controlTag:"Web panel",botTag:"Discord bot"},
- fr:{eyebrow:"CENTRE DES MISES À JOUR",title:"Nouveautés",desc:"Améliorations et avancées de NEXUS CONTROL et NEXUS BOT au même endroit.",all:"Tout",control:"NEXUS CONTROL",bot:"NEXUS BOT",published:"Publié",empty:"Aucune nouveauté dans cette catégorie.",controlTag:"Panneau web",botTag:"Bot Discord"},
- de:{eyebrow:"UPDATE-CENTER",title:"Neuigkeiten",desc:"Verbesserungen und Fortschritte von NEXUS CONTROL und NEXUS BOT an einem Ort.",all:"Alle",control:"NEXUS CONTROL",bot:"NEXUS BOT",published:"Veröffentlicht",empty:"Keine Neuigkeiten in dieser Kategorie.",controlTag:"Webpanel",botTag:"Discord-Bot"},
- it:{eyebrow:"CENTRO AGGIORNAMENTI",title:"Novità",desc:"Miglioramenti e progressi di NEXUS CONTROL e NEXUS BOT in un unico posto.",all:"Tutte",control:"NEXUS CONTROL",bot:"NEXUS BOT",published:"Pubblicato",empty:"Nessuna novità in questa categoria.",controlTag:"Pannello web",botTag:"Bot Discord"},
- pt:{eyebrow:"CENTRO DE ATUALIZAÇÕES",title:"Novidades",desc:"Melhorias e avanços do NEXUS CONTROL e do NEXUS BOT num só lugar.",all:"Todas",control:"NEXUS CONTROL",bot:"NEXUS BOT",published:"Publicado",empty:"Não há novidades nesta categoria.",controlTag:"Painel web",botTag:"Bot Discord"}
+ es:{eyebrow:"CENTRO DE ACTUALIZACIONES",title:"Novedades",desc:"Mejoras y avances de NEXUS CONTROL y NEXUS BOT, en un solo lugar.",all:"Todos",control:"NEXUS CONTROL",bot:"NEXUS BOT",published:"Registrado en GitHub",empty:"Todavía no hay novedades en esta categoría.",controlTag:"Panel web",botTag:"Bot de Discord",loading:"Cargando novedades…",error:"No se pudieron cargar las novedades. Inténtalo de nuevo.",retry:"Reintentar",sourceWarning:"No se han podido consultar todos los repositorios.",open:"Ver cambio en GitHub"},
+ en:{eyebrow:"UPDATE CENTER",title:"What's new",desc:"Improvements and progress from NEXUS CONTROL and NEXUS BOT in one place.",all:"All",control:"NEXUS CONTROL",bot:"NEXUS BOT",published:"Recorded on GitHub",empty:"There are no updates in this category yet.",controlTag:"Web panel",botTag:"Discord bot",loading:"Loading updates…",error:"Updates could not be loaded. Try again.",retry:"Retry",sourceWarning:"Not all repositories could be reached.",open:"View change on GitHub"},
+ fr:{eyebrow:"CENTRE DES MISES À JOUR",title:"Nouveautés",desc:"Améliorations et avancées de NEXUS CONTROL et NEXUS BOT au même endroit.",all:"Tout",control:"NEXUS CONTROL",bot:"NEXUS BOT",published:"Enregistré sur GitHub",empty:"Aucune nouveauté pour le moment.",controlTag:"Panneau web",botTag:"Bot Discord",loading:"Chargement…",error:"Impossible de charger les nouveautés.",retry:"Réessayer",sourceWarning:"Tous les dépôts n'ont pas pu être consultés.",open:"Voir sur GitHub"},
+ de:{eyebrow:"UPDATE-CENTER",title:"Neuigkeiten",desc:"Verbesserungen und Fortschritte von NEXUS CONTROL und NEXUS BOT an einem Ort.",all:"Alle",control:"NEXUS CONTROL",bot:"NEXUS BOT",published:"Auf GitHub erfasst",empty:"Noch keine Neuigkeiten in dieser Kategorie.",controlTag:"Webpanel",botTag:"Discord-Bot",loading:"Updates werden geladen…",error:"Updates konnten nicht geladen werden.",retry:"Erneut versuchen",sourceWarning:"Nicht alle Repositorys konnten abgerufen werden.",open:"Auf GitHub ansehen"},
+ it:{eyebrow:"CENTRO AGGIORNAMENTI",title:"Novità",desc:"Miglioramenti e progressi di NEXUS CONTROL e NEXUS BOT in un unico posto.",all:"Tutte",control:"NEXUS CONTROL",bot:"NEXUS BOT",published:"Registrato su GitHub",empty:"Nessuna novità in questa categoria.",controlTag:"Pannello web",botTag:"Bot Discord",loading:"Caricamento…",error:"Impossibile caricare le novità.",retry:"Riprova",sourceWarning:"Non è stato possibile consultare tutti i repository.",open:"Visualizza su GitHub"},
+ pt:{eyebrow:"CENTRO DE ATUALIZAÇÕES",title:"Novidades",desc:"Melhorias e avanços do NEXUS CONTROL e do NEXUS BOT num só lugar.",all:"Todas",control:"NEXUS CONTROL",bot:"NEXUS BOT",published:"Registado no GitHub",empty:"Ainda não há novidades nesta categoria.",controlTag:"Painel web",botTag:"Bot Discord",loading:"A carregar novidades…",error:"Não foi possível carregar as novidades.",retry:"Tentar novamente",sourceWarning:"Não foi possível consultar todos os repositórios.",open:"Ver alteração no GitHub"}
 };
-
-function localized(value: NewsItem["title"], language: string) {
-  return typeof value === "string" ? value : value[language] ?? value.es;
-}
 
 export default function NewsPage({language}:{language:string}) {
   const [filter,setFilter] = useState<"all"|NewsProject>("all");
+  const [items,setItems] = useState<NewsItem[]>([]);
+  const [loading,setLoading] = useState(true);
+  const [failed,setFailed] = useState(false);
+  const [partial,setPartial] = useState(false);
   const c=copy[language] ?? copy.es;
 
-  const visible=manualItems.filter(item=>filter==="all"||item.project===filter);
+  const loadUpdates = () => {
+    setLoading(true);
+    setFailed(false);
+    fetch("/api/public/updates", { credentials:"same-origin", cache:"no-store" })
+      .then(async response => {
+        if (!response.ok) throw new Error("updates_unavailable");
+        return await response.json() as UpdatesResponse;
+      })
+      .then(data => {
+        setItems(Array.isArray(data.items) ? data.items : []);
+        setPartial(Array.isArray(data.sources) && data.sources.some(source => !source.available));
+      })
+      .catch(() => setFailed(true))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => { loadUpdates(); }, []);
+
+  const visible=items.filter(item=>filter==="all"||item.project===filter);
 
   return <div className="news-page">
     <div className="page-heading"><div><div className="eyebrow">{c.eyebrow}</div><h1>{c.title}</h1><p>{c.desc}</p></div></div>
@@ -47,17 +58,21 @@ export default function NewsPage({language}:{language:string}) {
         {(["all","control","bot"] as const).map(key=><button key={key} className={filter===key?"active":""} onClick={()=>setFilter(key)}>{key==="all"?c.all:key==="control"?c.control:c.bot}</button>)}
       </div>
     </div>
-    <div className="news-list">
+    {partial&&<p className="news-source-warning">{c.sourceWarning}</p>}
+    {loading&&<div className="content-card news-empty">{c.loading}</div>}
+    {failed&&!loading&&<div className="content-card news-empty"><Wrench size={24}/><b>{c.error}</b><button onClick={loadUpdates}>{c.retry}</button></div>}
+    {!loading&&!failed&&<div className="news-list">
       {visible.map(item=><article className="content-card news-card" key={item.id}>
         <div className="news-card-top">
           <span className={`news-project-tag ${item.project}`}>{item.project==="control"?<Monitor size={13}/>:<Bot size={13}/>} {item.project==="control"?c.controlTag:c.botTag}</span>
-          <span className={`news-status ${item.status}`}>{item.status==="published"?<CheckCircle2 size={13}/>:null} {c.published}</span>
+          <span className="news-status published"><CheckCircle2 size={13}/> {c.published}</span>
         </div>
-        <h2>{localized(item.title,language)}</h2>
-        <p>{localized(item.description,language)}</p>
+        <h2>{item.title}</h2>
+        <p>{item.description}</p>
         <div className="news-card-footer"><span><Newspaper size={13}/>{item.date?new Date(item.date).toLocaleDateString(language==="es"?"es-ES":language):"—"}</span><span>{item.project==="control"?"NEXUS CONTROL":"NEXUS BOT"}</span></div>
+        {item.url&&<a className="news-commit-link" href={item.url} target="_blank" rel="noreferrer">{c.open} <ExternalLink size={13}/></a>}
       </article>)}
       {!visible.length&&<div className="content-card news-empty"><Wrench size={24}/><b>{c.empty}</b></div>}
-    </div>
+    </div>}
   </div>;
 }
