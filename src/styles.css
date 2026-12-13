@@ -462,3 +462,10 @@
   line-height:1.4;
 }
 
+
+/* Separación entre la vista previa y el campo del canal de publicación */
+.community-panel-preview+label{
+  display:grid;
+  gap:8px;
+  margin-top:18px;
+}
