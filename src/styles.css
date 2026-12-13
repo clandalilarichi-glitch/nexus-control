@@ -432,3 +432,26 @@
   .community-form-grid{grid-template-columns:minmax(0,1fr)}
 }
 
+/* Vista previa «Elige tus roles»: compacta y proporcionada al resto de tarjetas */
+.community-panel-preview{
+  width:100%;
+  min-width:0;
+  min-height:0;
+  margin-top:14px;
+  padding:13px 15px;
+  border-radius:10px;
+}
+.community-panel-preview h3{
+  margin:7px 0 9px;
+  font-size:12px;
+}
+.community-panel-preview .community-preview-role{
+  margin:0 6px 6px 0;
+  padding:6px 9px;
+  font-size:9px;
+}
+.community-panel-preview>p{
+  margin:5px 0 0;
+  line-height:1.5;
+}
+
