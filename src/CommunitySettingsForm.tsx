@@ -37,7 +37,7 @@ const labels: Record<string, string[]> = {
 const defaults: Config = {
   welcome_enabled: false, welcome_channel_id: null, welcome_message: "¡Bienvenido/a {user} a {server}!", welcome_image_url: null,
   goodbye_enabled: false, goodbye_channel_id: null, goodbye_message: "¡{username} ha salido de {server}.", goodbye_image_url: null,
-  autorole_enabled: false, autorole_role_ids: [],
+  autorole_enabled: false, autorole_role_ids: [, "Anúncios", "Escolhe o canal e escreve os comunicados da tua comunidade.", "Ativar anúncios", "Canal de anúncios", "Conteúdo do anúncio", "Publicar anúncio", "Anúncio na fila. O NEXUS BOT irá publicá-lo na próxima sincronização."],
   presentation_enabled: false, presentation_channel_id: null,
   presentation_prompt: "¡Demos la bienvenida a {username}! Cuando quieras, cuéntanos algo sobre ti.",
   presentation_questions: "¿Cómo te llamas?\n¿Qué juegos o aficiones tienes?\n¿Qué te gustaría encontrar en esta comunidad?",
