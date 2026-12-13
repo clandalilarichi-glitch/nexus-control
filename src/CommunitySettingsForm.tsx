@@ -147,7 +147,7 @@ export default function CommunitySettingsForm({ guildId, language }: Props) {
       <div className="community-form-grid">
         <label>{t[30]}<textarea className="community-input" value={config.community_description} onChange={(e) => update("community_description", e.target.value)} maxLength={1000}/></label>
       </div>
-      <div className="community-save-row"><span>{message}</span><button type="button" className="primary-button" onClick={save} disabled={loading || saving}>{saving ? t[10] : t[9]}</button></div>
+      <div className="community-save-row"><span>{message}</span><button type="button" className="primary-button" onClick={() => void save()} disabled={loading || saving}>{saving ? t[10] : t[9]}</button></div>
     </section>
     <section className="content-card community-role-card">
       <div className="card-heading"><div><h3>{t[33]}</h3><p>{t[34]}</p></div>
