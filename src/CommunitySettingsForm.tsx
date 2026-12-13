@@ -154,7 +154,7 @@ export default function CommunitySettingsForm({ guildId, language }: Props) {
         <label>{t[36]}<DiscordChannelSelect guildId={guildId} language={language} value={config.announcements_channel_id || ""} onChange={(value) => update("announcements_channel_id", value || null)} className="community-input"/></label>
         <label>{t[37]}<textarea className="community-input" value={config.announcement_message} onChange={(e) => update("announcement_message", e.target.value)} maxLength={2000} placeholder="Escribe aquí el comunicado…"/></label>
       </div>
-      <div className="community-save-row"><span>{message}</span><button type="button" className="primary-button" onClick={() => save()} disabled={loading || saving}>{saving ? t[10] : t[9]}</button></div>
+      <div className="community-save-row"><span>{message}</span><button type="button" className="primary-button" onClick={() => void save()} disabled={loading || saving}>{saving ? t[10] : t[9]}</button></div>
       <div className="community-save-row"><button type="button" className="primary-button" onClick={() => {
         if (!config.announcements_enabled) { setMessage("Activa los anuncios antes de publicar."); return; }
         if (!config.announcements_channel_id || !config.announcement_message.trim()) { setMessage("Selecciona un canal y escribe el anuncio antes de publicarlo."); return; }
