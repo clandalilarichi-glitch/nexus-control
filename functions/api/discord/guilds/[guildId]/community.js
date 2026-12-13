@@ -208,7 +208,8 @@ export async function onRequestPut({ request, env, params }) {
     enabled: Boolean(body.welcome_enabled ?? current.config?.welcome_enabled) ||
       Boolean(body.goodbye_enabled ?? current.config?.goodbye_enabled) ||
       Boolean(body.autorole_enabled ?? current.config?.autorole_enabled) ||
-      Boolean(body.presentation_enabled ?? current.config?.presentation_enabled)
+      Boolean(body.presentation_enabled ?? current.config?.presentation_enabled) ||
+      Boolean(body.announcements_enabled ?? current.config?.announcements_enabled)
   };
   const saved = { guildId, config, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(key, JSON.stringify(saved));
