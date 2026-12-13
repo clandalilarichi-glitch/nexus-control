@@ -171,7 +171,7 @@ export default function CommunitySettingsForm({ guildId, language, rolePanel }: 
       <div className="community-form-grid">
         <label>{t[36]}<DiscordChannelSelect guildId={guildId} language={language} value={config.announcements_channel_id || ""} onChange={(value) => update("announcements_channel_id", value || null)} className="community-input"/></label>
         <label>{t[37]}<textarea className="community-input" value={config.announcement_message} onChange={(e) => update("announcement_message", e.target.value)} maxLength={2000} placeholder="Escribe aquí el comunicado…"/></label>
-        <label className="community-image-field"><span className="community-image-label">{t[65]}</span><input className="community-input" type="url" value={config.announcement_image_url || ""} onChange={(e) => update("announcement_image_url", e.target.value.trim() || null)} placeholder="https://…"/></label>
+        <div className="community-image-field"><div className="community-image-label">{t[65]}</div><input aria-label={t[65]} className="community-input" type="url" value={config.announcement_image_url || ""} onChange={(e) => update("announcement_image_url", e.target.value.trim() || null)} placeholder="https://…"/></div>
       </div>
       <div className="community-save-row"><span>{message}</span><button type="button" className="primary-button" onClick={() => void save()} disabled={loading || saving}>{saving ? t[10] : t[9]}</button></div>
       <div className="community-save-row"><button type="button" className="primary-button" onClick={() => {
