@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import type { NexusLanguage } from "./data/moduleTranslations";
+import DiscordChannelSelect from "./DiscordChannelSelect";
 
 type Props = { guildId: string; language: NexusLanguage };
-type CommunityChannel = { id: string; name: string; type: number; position: number };
 type Config = {
   welcome_enabled: boolean;
   welcome_channel_id: string | null;
@@ -44,9 +44,6 @@ export default function CommunitySettingsForm({ guildId, language }: Props) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const [channels, setChannels] = useState<CommunityChannel[]>([]);
-  const [channelsLoading, setChannelsLoading] = useState(false);
-  const [channelsError, setChannelsError] = useState("");
 
   useEffect(() => {
     if (!guildId) return;
@@ -64,28 +61,6 @@ export default function CommunitySettingsForm({ guildId, language }: Props) {
     return () => { active = false; };
   }, [guildId]);
 
-  useEffect(() => {
-    if (!guildId) {
-      setChannels([]);
-      return;
-    }
-    let active = true;
-    setChannelsLoading(true);
-    setChannelsError("");
-    fetch("/api/discord/guilds/" + guildId + "/community-channels", {
-      credentials: "same-origin",
-      cache: "no-store"
-    })
-      .then(async (response) => {
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || "No se pudieron cargar los canales.");
-        return Array.isArray(data.channels) ? data.channels : [];
-      })
-      .then((items) => { if (active) setChannels(items); })
-      .catch((error) => { if (active) setChannelsError(error.message); })
-      .finally(() => { if (active) setChannelsLoading(false); });
-    return () => { active = false; };
-  }, [guildId]);
 
   const update = (key: keyof Config, value: boolean | string | string[] | null) => {
     setConfig((current) => ({ ...current, [key]: value }));
@@ -132,10 +107,10 @@ export default function CommunitySettingsForm({ guildId, language }: Props) {
         ))}
       </div>
       <div className="community-form-grid">
-        <label>{t[4]}<input className="community-input" value={config.welcome_channel_id || ""} onChange={(e) => update("welcome_channel_id", e.target.value.trim() || null)} placeholder="ID del canal"/></label>
+        <label>{t[4]}<DiscordChannelSelect guildId={guildId} language={language} value={config.welcome_channel_id || ""} onChange={(value) => update("welcome_channel_id", value || null)} className="community-input"/></label>
         <label>{t[5]}<textarea className="community-input" value={config.welcome_message} onChange={(e) => update("welcome_message", e.target.value)} maxLength={2000}/></label>
         <label>{t[14]}<input className="community-input" type="url" value={config.welcome_image_url || ""} onChange={(e) => update("welcome_image_url", e.target.value.trim() || null)} placeholder="https://…"/></label>
-        <label>{t[6]}<input className="community-input" value={config.goodbye_channel_id || ""} onChange={(e) => update("goodbye_channel_id", e.target.value.trim() || null)} placeholder="ID del canal"/></label>
+        <label>{t[6]}<DiscordChannelSelect guildId={guildId} language={language} value={config.goodbye_channel_id || ""} onChange={(value) => update("goodbye_channel_id", value || null)} className="community-input"/></label>
         <label>{t[7]}<textarea className="community-input" value={config.goodbye_message} onChange={(e) => update("goodbye_message", e.target.value)} maxLength={2000}/></label>
         <label>{t[15]}<input className="community-input" type="url" value={config.goodbye_image_url || ""} onChange={(e) => update("goodbye_image_url", e.target.value.trim() || null)} placeholder="https://…"/></label>
       </div>
@@ -154,7 +129,7 @@ export default function CommunitySettingsForm({ guildId, language }: Props) {
         <button type="button" className={"toggle " + (config.presentation_enabled ? "toggle-on" : "")} onClick={() => update("presentation_enabled", !config.presentation_enabled)} aria-label={t[19]}><span /></button>
       </div>
       <div className="community-form-grid">
-        <label>{t[20]}<select className="community-input" value={config.presentation_channel_id || ""} onChange={(e) => update("presentation_channel_id", e.target.value || null)}><option value="">{channelsLoading ? t[25] : t[26]}</option>{channels.map((channel) => <option key={channel.id} value={channel.id}># {channel.name}</option>)}</select>{channelsError && <span className="field-hint">{channelsError}</span>}{!channelsLoading && !channelsError && channels.length === 0 && <span className="field-hint">{t[27]}</span>}</label>
+        <label>{t[20]}<DiscordChannelSelect guildId={guildId} language={language} value={config.presentation_channel_id || ""} onChange={(value) => update("presentation_channel_id", value || null)} className="community-input"/></label>
         <label>{t[21]}<textarea className="community-input" value={config.presentation_prompt} onChange={(e) => update("presentation_prompt", e.target.value)} maxLength={1000}/></label>
         <label>{t[22]}<textarea className="community-input" value={config.presentation_questions} onChange={(e) => update("presentation_questions", e.target.value)} maxLength={1000} placeholder={t[24]}/></label>
       </div>
