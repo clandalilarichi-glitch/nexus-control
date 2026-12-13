@@ -25,6 +25,7 @@ const ALLOWED_FIELDS = new Set([
   "announcements_enabled",
   "announcements_channel_id",
   "announcement_message",
+  "announcement_publish_requested_at",
   "role_panel"
 ]);
 
