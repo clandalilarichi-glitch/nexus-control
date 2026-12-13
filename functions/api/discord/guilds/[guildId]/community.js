@@ -66,6 +66,13 @@ function validateConfig(input) {
     }
   }
 
+  if (input.presentation_enabled === true) {
+    const channelId = input.presentation_channel_id;
+    if (typeof channelId !== "string" || !/^\\d{17,20}$/.test(channelId)) {
+      return "Para activar las presentaciones, introduce un ID de canal de Discord válido.";
+    }
+  }
+
   return null;
 }
 
