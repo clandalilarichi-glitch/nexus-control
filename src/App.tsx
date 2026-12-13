@@ -9,6 +9,7 @@ import nexusControlLogo from "../file_0000000086988210a49af685cbc38cb1.webp";
 import nexusControlBanner from "../file_00000000332081f482562e400f38d6e9.webp";
 import { localizeCategory, localizeModules, type NexusLanguage } from "./data/moduleTranslations";
 import CommunityPage from "./CommunityPage";
+import ModerationPage from "./ModerationPage";
 import NewsPage from "./NewsPage";
 
 type View = "overview" | "servers" | "modules" | "premium" | "moderation" | "users" | "settings" | "faq" | "support" | "news";
@@ -267,7 +268,7 @@ function App() {
           ) : view === "premium" ? (
             <PremiumPage language={language}/>
           ) : view === "moderation" ? (
-            <ModerationPreviewPage language={language}/>
+            <ModerationPage guildId={selectedGuildId} language={language}/>
           ) : view === "users" ? (
             <UsersPreviewPage language={language}/>
           ) : view === "faq" ? (
