@@ -98,9 +98,21 @@ export async function getSession(request, env) {
 }
 
 export async function discordFetch(path, accessToken) {
-  const response = await fetch(`https://discord.com/api/v10${path}`, {
+  const request = () => fetch(`https://discord.com/api/v10${path}`, {
     headers: { Authorization: `Bearer ${accessToken}`, "User-Agent": "NEXUS-CONTROL/1.0" },
   });
+  let response = await request();
+  // Discord puede limitar peticiones simultáneas. Respeta Retry-After y reintenta una vez.
+  if (response.status === 429) {
+    let retryAfter = Number(response.headers.get("Retry-After") || 0);
+    if (!retryAfter) {
+      const limited = await response.clone().json().catch(() => ({}));
+      retryAfter = Number(limited.retry_after || 1);
+    }
+    const waitMs = Math.min(Math.max(retryAfter * 1000, 250), 5000);
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
+    response = await request();
+  }
   if (!response.ok) throw new Error(`Discord API respondió ${response.status}`);
   return response.json();
 }
