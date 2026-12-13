@@ -231,6 +231,7 @@ export async function onRequestPut({ request, env, params }) {
       Boolean(body.autorole_enabled ?? current.config?.autorole_enabled) ||
       Boolean(body.presentation_enabled ?? current.config?.presentation_enabled) ||
       Boolean(body.announcements_enabled ?? current.config?.announcements_enabled) ||
+      Boolean(body.rules_enabled ?? current.config?.rules_enabled) ||
       Boolean(body.guide_enabled ?? current.config?.guide_enabled)
   };
   const saved = { guildId, config, updatedAt: new Date().toISOString() };
