@@ -22,7 +22,9 @@ const ALLOWED_FIELDS = new Set([
   "community_description",
   "community_links",
   "featured_channel_ids",
+  "announcements_enabled",
   "announcements_channel_id",
+  "announcement_message",
   "role_panel"
 ]);
 
@@ -33,13 +35,13 @@ function validateConfig(input) {
 
   for (const [key, value] of Object.entries(input)) {
     if (!ALLOWED_FIELDS.has(key)) return "Campo no permitido: " + key;
-    if (["enabled", "welcome_enabled", "goodbye_enabled", "autorole_enabled", "presentation_enabled"].includes(key) && typeof value !== "boolean") {
+    if (["enabled", "welcome_enabled", "goodbye_enabled", "autorole_enabled", "presentation_enabled", "announcements_enabled"].includes(key) && typeof value !== "boolean") {
       return key + " debe ser booleano.";
     }
-    if (["welcome_channel_id", "goodbye_channel_id", "presentation_channel_id"].includes(key) && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
+    if (["welcome_channel_id", "goodbye_channel_id", "presentation_channel_id", "announcements_channel_id"].includes(key) && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
       return key + " no es un ID de Discord válido.";
     }
-    if (["welcome_message", "goodbye_message", "presentation_prompt", "presentation_questions", "community_description"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
+    if (["welcome_message", "goodbye_message", "presentation_prompt", "presentation_questions", "community_description", "announcement_message"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
       return key + " debe ser texto de hasta 2000 caracteres.";
     }
     if (["welcome_image_url", "goodbye_image_url"].includes(key) && value !== null) {
@@ -151,7 +153,7 @@ export async function onRequestGet({ request, env, params }) {
         presentation_channel_id: null,
         presentation_prompt: "¡Demos la bienvenida a {username}! Cuando quieras, cuéntanos algo sobre ti.",
         presentation_questions: "¿Cómo te llamas?\n¿Qué juegos o aficiones tienes?\n¿Qué te gustaría encontrar en esta comunidad?",
-        community_description: "", community_links: [], featured_channel_ids: [], announcements_channel_id: null
+        community_description: "", community_links: [], featured_channel_ids: [], announcements_enabled: false, announcements_channel_id: null, announcement_message: ""
       },
       updatedAt: null
     });
