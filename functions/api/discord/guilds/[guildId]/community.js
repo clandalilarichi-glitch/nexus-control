@@ -26,6 +26,10 @@ const ALLOWED_FIELDS = new Set([
   "announcements_channel_id",
   "announcement_message",
   "announcement_publish_requested_at",
+  "rules_enabled",
+  "rules_channel_id",
+  "rules_content",
+  "rules_publish_requested_at",
   "role_panel"
 ]);
 
@@ -36,13 +40,13 @@ function validateConfig(input) {
 
   for (const [key, value] of Object.entries(input)) {
     if (!ALLOWED_FIELDS.has(key)) return "Campo no permitido: " + key;
-    if (["enabled", "welcome_enabled", "goodbye_enabled", "autorole_enabled", "presentation_enabled", "announcements_enabled"].includes(key) && typeof value !== "boolean") {
+    if (["enabled", "welcome_enabled", "goodbye_enabled", "autorole_enabled", "presentation_enabled", "announcements_enabled", "rules_enabled"].includes(key) && typeof value !== "boolean") {
       return key + " debe ser booleano.";
     }
-    if (["welcome_channel_id", "goodbye_channel_id", "presentation_channel_id", "announcements_channel_id"].includes(key) && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
+    if (["welcome_channel_id", "goodbye_channel_id", "presentation_channel_id", "announcements_channel_id", "rules_channel_id"].includes(key) && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
       return key + " no es un ID de Discord válido.";
     }
-    if (["welcome_message", "goodbye_message", "presentation_prompt", "presentation_questions", "community_description", "announcement_message"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
+    if (["welcome_message", "goodbye_message", "presentation_prompt", "presentation_questions", "community_description", "announcement_message", "rules_content"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
       return key + " debe ser texto de hasta 2000 caracteres.";
     }
     if (["welcome_image_url", "goodbye_image_url"].includes(key) && value !== null) {
@@ -60,7 +64,7 @@ function validateConfig(input) {
     if (key === "featured_channel_ids" && (!Array.isArray(value) || value.length > 20 || value.some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id)) || new Set(value).size !== value.length)) {
       return "featured_channel_ids debe contener hasta 20 canales válidos y sin duplicados.";
     }
-    if (key === "announcement_publish_requested_at" && value !== null && (typeof value !== "string" || Number.isNaN(Date.parse(value)))) {
+    if (["announcement_publish_requested_at", "rules_publish_requested_at"].includes(key) && value !== null && (typeof value !== "string" || Number.isNaN(Date.parse(value)))) {
       return "announcement_publish_requested_at debe ser una fecha válida.";
     }
     if (key === "announcements_channel_id" && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
@@ -157,7 +161,7 @@ export async function onRequestGet({ request, env, params }) {
         presentation_channel_id: null,
         presentation_prompt: "¡Demos la bienvenida a {username}! Cuando quieras, cuéntanos algo sobre ti.",
         presentation_questions: "¿Cómo te llamas?\n¿Qué juegos o aficiones tienes?\n¿Qué te gustaría encontrar en esta comunidad?",
-        community_description: "", community_links: [], featured_channel_ids: [], announcements_enabled: false, announcements_channel_id: null, announcement_message: ""
+        community_description: "", community_links: [], featured_channel_ids: [], announcements_enabled: false, announcements_channel_id: null, announcement_message: "", rules_enabled: false, rules_channel_id: null, rules_content: ""
       },
       updatedAt: null
     });
