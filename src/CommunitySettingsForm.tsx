@@ -112,6 +112,20 @@ export default function CommunitySettingsForm({ guildId, language, rolePanel }: 
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "No se pudo guardar la configuración.");
+
+      // Comprueba la persistencia leyendo de nuevo la configuración desde la API.
+      const verificationResponse = await fetch("/api/discord/guilds/" + guildId + "/community", {
+        credentials: "same-origin",
+        cache: "no-store"
+      });
+      const verification = await verificationResponse.json().catch(() => ({}));
+      if (!verificationResponse.ok) {
+        throw new Error(verification.error || "Se envió la configuración, pero no se pudo comprobar que quedara guardada.");
+      }
+      if (!verification.config || JSON.stringify(verification.config) !== JSON.stringify(data.config)) {
+        throw new Error("La API recibió la configuración, pero al volver a leerla los datos no coinciden. No se ha podido confirmar el guardado.");
+      }
+      setConfig({ ...defaults, ...verification.config });
       setMessage(successMessage || t[11]);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Error al guardar.");
