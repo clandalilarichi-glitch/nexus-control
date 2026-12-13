@@ -104,11 +104,7 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
       setPanelMessage(error instanceof Error ? error.message : "Error al desactivar el panel.");
     } finally { setPanelSaving(false); }
   };
-  return <>
-    <button className="back-link" onClick={onBack}>‹ {c[0]}</button>
-    <div className="page-heading"><div><div className="eyebrow">{c[1]}</div><h1>{c[2]}</h1><p>{c[3]}</p></div></div>
-    <div className="community-preview-note"><span className="preview-pill"><i/> {c[4]}</span><p>{c[5]}</p></div>
-    <CommunitySettingsForm guildId={guildId} language={language}/>
+  const rolePanel = (
     <section className="content-card community-role-card">
       <div className="card-heading"><div><h3>{c[12]}</h3><p>{c[13]}</p></div><span className="step-count">{roles.length}/25</span></div>
       <div className="community-form-grid">
@@ -124,5 +120,11 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
       <label>{c[30]}<DiscordChannelSelect guildId={guildId} language={language} value={channelId} onChange={setChannelId} className="community-input"/></label>
       <div className="community-save-row"><span>{panelMessage}</span><div className="community-choice-row"><button className="primary-button" onClick={savePanel} disabled={panelSaving || !channelId.trim() || roles.length===0}>{panelSaving ? "Guardando…" : c[32]}</button>{panelEnabled && <button className="filter-chip" onClick={disablePanel} disabled={panelSaving}>{c[33]}</button>}</div></div><p className="community-independent">{c[29]}</p>
     </section>
-  </>;
+  );
+  return <>
+    <button className="back-link" onClick={onBack}>‹ {c[0]}</button>
+    <div className="page-heading"><div><div className="eyebrow">{c[1]}</div><h1>{c[2]}</h1><p>{c[3]}</p></div></div>
+    <div className="community-preview-note"><span className="preview-pill"><i/> {c[4]}</span><p>{c[5]}</p></div>
+    <CommunitySettingsForm guildId={guildId} language={language} rolePanel={rolePanel}/>
+    </>;
 }
