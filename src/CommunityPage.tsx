@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { NexusLanguage } from "./data/moduleTranslations";
 import CommunitySettingsForm from "./CommunitySettingsForm";
+import DiscordChannelSelect from "./DiscordChannelSelect";
 
 type Props = { onBack: () => void; language: NexusLanguage; guildId: string };
 type RoleOption = { name: string; id: string };
@@ -99,7 +100,7 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
       </div>
       <div className="community-role-list"><h3>{c[25]}</h3>{roles.length===0?<p>{c[24]}</p>:roles.map(role=><div className="community-role-item" key={role.id}><span>{role.name}</span><code>{role.id}</code><button onClick={()=>setRoles(current=>current.filter(r=>r.id!==role.id))} aria-label="Remove role">×</button></div>)}</div>
       <div className="community-panel-preview"><span className="eyebrow">{c[26]}</span><h3>{title||c[20]}</h3>{roles.map(role=><span className="community-preview-role" key={role.id}>{role.name}</span>)}{roles.length===0&&<p>{c[24]}</p>}</div>
-      <label>{c[30]}<input className="community-input" value={channelId} onChange={e=>setChannelId(e.target.value.trim())} placeholder="123456789012345678"/></label>
+      <label>{c[30]}<DiscordChannelSelect guildId={guildId} language={language} value={channelId} onChange={setChannelId} className="community-input"/></label>
       <div className="community-save-row"><span>{panelMessage}</span><button className="primary-button" onClick={savePanel} disabled={panelSaving || !channelId.trim() || roles.length===0}>{panelSaving ? "Guardando…" : c[32]}</button></div><p className="community-independent">{c[29]}</p>
     </section>
   </>;
