@@ -211,7 +211,7 @@ export default function CommunitySettingsForm({ guildId, language, rolePanel }: 
       }} disabled={loading || saving}>{t[53]}</button></div>
     </section>
     <section className="content-card community-role-card">
-      <div className="card-heading"><div><h3>{t[55]}</h3><p>{t[56]}</p></div>
+      <div className="card-heading"><div><h3>{t[55]} <span className="eyebrow">FREE</span></h3><p>{t[56]}</p></div>
         <button type="button" className={"toggle " + (config.daily_questions_enabled ? "toggle-on" : "")} onClick={() => update("daily_questions_enabled", !config.daily_questions_enabled)} aria-label={t[57]}><span /></button>
       </div>
       <div className="community-form-grid">
