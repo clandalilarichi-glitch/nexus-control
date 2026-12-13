@@ -171,7 +171,7 @@ export default function CommunitySettingsForm({ guildId, language, rolePanel }: 
       <div className="community-form-grid">
         <label>{t[36]}<DiscordChannelSelect guildId={guildId} language={language} value={config.announcements_channel_id || ""} onChange={(value) => update("announcements_channel_id", value || null)} className="community-input"/></label>
         <label>{t[37]}<textarea className="community-input" value={config.announcement_message} onChange={(e) => update("announcement_message", e.target.value)} maxLength={2000} placeholder="Escribe aquí el comunicado…"/></label>
-        <label>{t[65]}<input className="community-input" type="url" value={config.announcement_image_url || ""} onChange={(e) => update("announcement_image_url", e.target.value.trim() || null)} placeholder="https://…"/></label>
+        <label><span>{t[65]}</span><input className="community-input" type="url" value={config.announcement_image_url || ""} onChange={(e) => update("announcement_image_url", e.target.value.trim() || null)} placeholder="https://…"/></label>
       </div>
       <div className="community-save-row"><span>{message}</span><button type="button" className="primary-button" onClick={() => void save()} disabled={loading || saving}>{saving ? t[10] : t[9]}</button></div>
       <div className="community-save-row"><button type="button" className="primary-button" onClick={() => {
@@ -188,7 +188,7 @@ export default function CommunitySettingsForm({ guildId, language, rolePanel }: 
       <div className="community-form-grid">
         <label>{t[43]}<DiscordChannelSelect guildId={guildId} language={language} value={config.rules_channel_id || ""} onChange={(value) => update("rules_channel_id", value || null)} className="community-input"/></label>
         <label>{t[44]}<textarea className="community-input" value={config.rules_content} onChange={(e) => update("rules_content", e.target.value)} maxLength={2000} placeholder="1. Respeta a los demás…"/></label>
-        <label>{t[65]}<input className="community-input" type="url" value={config.rules_image_url || ""} onChange={(e) => update("rules_image_url", e.target.value.trim() || null)} placeholder="https://…"/></label>
+        <label><span>{t[65]}</span><input className="community-input" type="url" value={config.rules_image_url || ""} onChange={(e) => update("rules_image_url", e.target.value.trim() || null)} placeholder="https://…"/></label>
       </div>
       <div className="community-save-row"><span>{message}</span><button type="button" className="primary-button" onClick={() => void save()} disabled={loading || saving}>{saving ? t[10] : t[9]}</button></div>
       <div className="community-save-row"><button type="button" className="primary-button" onClick={() => {
@@ -204,7 +204,7 @@ export default function CommunitySettingsForm({ guildId, language, rolePanel }: 
       <div className="community-form-grid">
         <label>{t[51]}<DiscordChannelSelect guildId={guildId} language={language} value={config.guide_channel_id || ""} onChange={(value) => update("guide_channel_id", value || null)} className="community-input"/></label>
         <label>{t[52]}<textarea className="community-input" value={config.guide_content} onChange={(e) => update("guide_content", e.target.value)} maxLength={2000} placeholder="👋 ¡Bienvenido/a! Aquí encontrarás una explicación de los canales y cómo participar…"/></label>
-        <label>{t[65]}<input className="community-input" type="url" value={config.guide_image_url || ""} onChange={(e) => update("guide_image_url", e.target.value.trim() || null)} placeholder="https://…"/></label>
+        <label><span>{t[65]}</span><input className="community-input" type="url" value={config.guide_image_url || ""} onChange={(e) => update("guide_image_url", e.target.value.trim() || null)} placeholder="https://…"/></label>
       </div>
       <div className="community-save-row"><span>{message}</span><button type="button" className="primary-button" onClick={() => void save()} disabled={loading || saving}>{saving ? t[10] : t[9]}</button></div>
       <div className="community-save-row"><button type="button" className="primary-button" onClick={() => {
@@ -222,7 +222,7 @@ export default function CommunitySettingsForm({ guildId, language, rolePanel }: 
         <label>{t[59]}<select className="community-input" value={config.daily_questions_frequency} onChange={(e) => update("daily_questions_frequency", e.target.value)}><option value="daily">{t[60]}</option><option value="weekly">{t[61]}</option></select></label>
         <label>{t[62]}<input className="community-input" type="time" value={config.daily_questions_time} onChange={(e) => update("daily_questions_time", e.target.value)}/></label>
         <label>{t[63]}<textarea className="community-input" value={config.daily_questions_custom} onChange={(e) => update("daily_questions_custom", e.target.value)} maxLength={2000} placeholder={t[64]}/></label>
-        <label>{t[65]}<input className="community-input" type="url" value={config.daily_questions_image_url || ""} onChange={(e) => update("daily_questions_image_url", e.target.value.trim() || null)} placeholder="https://…"/></label>
+        <label><span>{t[65]}</span><input className="community-input" type="url" value={config.daily_questions_image_url || ""} onChange={(e) => update("daily_questions_image_url", e.target.value.trim() || null)} placeholder="https://…"/></label>
       </div>
       <div className="community-save-row"><span>{message}</span><button type="button" className="primary-button" onClick={() => void save()} disabled={loading || saving}>{saving ? t[10] : t[9]}</button></div>
     </section>
