@@ -15,6 +15,9 @@ const ALLOWED_FIELDS = new Set([
   "goodbye_image_url",
   "autorole_enabled",
   "autorole_role_ids",
+  "presentation_enabled",
+  "presentation_channel_id",
+  "presentation_prompt",
   "role_panel"
 ]);
 
@@ -25,13 +28,13 @@ function validateConfig(input) {
 
   for (const [key, value] of Object.entries(input)) {
     if (!ALLOWED_FIELDS.has(key)) return "Campo no permitido: " + key;
-    if (["enabled", "welcome_enabled", "goodbye_enabled", "autorole_enabled"].includes(key) && typeof value !== "boolean") {
+    if (["enabled", "welcome_enabled", "goodbye_enabled", "autorole_enabled", "presentation_enabled"].includes(key) && typeof value !== "boolean") {
       return key + " debe ser booleano.";
     }
-    if (["welcome_channel_id", "goodbye_channel_id"].includes(key) && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
+    if (["welcome_channel_id", "goodbye_channel_id", "presentation_channel_id"].includes(key) && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
       return key + " no es un ID de Discord válido.";
     }
-    if (["welcome_message", "goodbye_message"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
+    if (["welcome_message", "goodbye_message", "presentation_prompt"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
       return key + " debe ser texto de hasta 2000 caracteres.";
     }
     if (["welcome_image_url", "goodbye_image_url"].includes(key) && value !== null) {
@@ -108,7 +111,10 @@ export async function onRequestGet({ request, env, params }) {
         goodbye_channel_id: null,
         goodbye_message: "¡{username} ha salido de {server}.",
         autorole_enabled: false,
-        autorole_role_ids: []
+        autorole_role_ids: [],
+        presentation_enabled: false,
+        presentation_channel_id: null,
+        presentation_prompt: "¡Demos la bienvenida a {username}! Cuando quieras, cuéntanos algo sobre ti."
       },
       updatedAt: null
     });
@@ -158,7 +164,8 @@ export async function onRequestPut({ request, env, params }) {
     ...body,
     enabled: Boolean(body.welcome_enabled ?? current.config?.welcome_enabled) ||
       Boolean(body.goodbye_enabled ?? current.config?.goodbye_enabled) ||
-      Boolean(body.autorole_enabled ?? current.config?.autorole_enabled)
+      Boolean(body.autorole_enabled ?? current.config?.autorole_enabled) ||
+      Boolean(body.presentation_enabled ?? current.config?.presentation_enabled)
   };
   const saved = { guildId, config, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(key, JSON.stringify(saved));
