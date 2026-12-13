@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { NexusLanguage } from "./data/moduleTranslations";
 
 type Props = { guildId: string; language: NexusLanguage };
+type CommunityChannel = { id: string; name: string; type: number; position: number };
 type Config = {
   welcome_enabled: boolean;
   welcome_channel_id: string | null;
@@ -20,18 +21,18 @@ type Config = {
 };
 
 const labels: Record<string, string[]> = {
-  es: ["Bienvenidas y despedidas", "Bienvenidas", "Despedidas", "Autoroles", "Canal de bienvenida (ID)", "Mensaje de bienvenida", "Canal de despedida (ID)", "Mensaje de despedida", "IDs de roles automáticos (separados por comas)", "Guardar configuración", "Guardando…", "Configuración guardada. NEXUS BOT la sincronizará en breve.", "Selecciona un servidor para configurar Comunidad.", "Cargando configuración…", "URL de imagen de bienvenida (opcional)", "URL de imagen de despedida (opcional)", "Asignar estos roles automáticamente cuando alguien entre al servidor.", "Presentaciones de nuevos miembros", "Publicar una presentación automática en el canal elegido.", "Activar presentaciones", "Canal de presentaciones (ID)", "Mensaje de presentación", "Plantilla de presentación", "", "Escribe aquí la plantilla que deberán seguir los nuevos miembros."],
-  en: ["Welcome and goodbye", "Welcome messages", "Goodbye messages", "Auto roles", "Welcome channel (ID)", "Welcome message", "Goodbye channel (ID)", "Goodbye message", "Auto-role IDs (comma-separated)", "Save settings", "Saving…", "Settings saved. NEXUS BOT will sync them shortly.", "Select a server to configure Community.", "Loading settings…", "Welcome image URL (optional)", "Goodbye image URL (optional)", "Automatically assign these roles when someone joins the server.", "New member introductions", "Automatically post an introduction in the selected channel.", "Enable introductions", "Introduction channel (ID)", "Introduction message", "Introduction template", "", "Write here the template new members should follow."],
-  fr: ["Bienvenue et départ", "Messages de bienvenue", "Messages de départ", "Rôles automatiques", "Salon de bienvenue (ID)", "Message de bienvenue", "Salon de départ (ID)", "Message de départ", "IDs des rôles automatiques (séparés par des virgules)", "Enregistrer", "Enregistrement…", "Paramètres enregistrés. NEXUS BOT les synchronisera bientôt.", "Sélectionnez un serveur pour configurer la communauté.", "Chargement…", "URL de l’image de bienvenue (facultatif)", "URL de l’image de départ (facultatif)", "Attribuer automatiquement ces rôles à l’arrivée d’un membre.", "Présentations des nouveaux membres", "Publier automatiquement une présentation dans le salon choisi.", "Activer les présentations", "Salon de présentation (ID)", "Message de présentation", "Modèle de présentation", "", "Écrivez ici le modèle que les nouveaux membres devront suivre."],
-  de: ["Willkommen und Abschied", "Willkommensnachrichten", "Abschiedsnachrichten", "Automatische Rollen", "Willkommenskanal (ID)", "Willkommensnachricht", "Abschiedskanal (ID)", "Abschiedsnachricht", "IDs automatischer Rollen (kommagetrennt)", "Einstellungen speichern", "Speichern…", "Einstellungen gespeichert. NEXUS BOT synchronisiert sie in Kürze.", "Wähle einen Server für die Community-Konfiguration.", "Einstellungen werden geladen…", "Willkommensbild-URL (optional)", "Abschiedsbild-URL (optional)", "Diese Rollen beim Beitritt automatisch zuweisen.", "Vorstellungen neuer Mitglieder", "Automatische Vorstellung im ausgewählten Kanal veröffentlichen.", "Vorstellungen aktivieren", "Vorstellungskanal (ID)", "Vorstellungstext", "Vorstellungsvorlage", "", "Schreibe hier die Vorlage, an der sich neue Mitglieder orientieren sollen."],
-  it: ["Benvenuto e uscita", "Messaggi di benvenuto", "Messaggi di uscita", "Ruoli automatici", "Canale di benvenuto (ID)", "Messaggio di benvenuto", "Canale di uscita (ID)", "Messaggio di uscita", "ID ruoli automatici (separati da virgole)", "Salva impostazioni", "Salvataggio…", "Impostazioni salvate. NEXUS BOT le sincronizzerà a breve.", "Seleziona un server per configurare la community.", "Caricamento…", "URL immagine di benvenuto (facoltativo)", "URL immagine di uscita (facoltativo)", "Assegna automaticamente questi ruoli quando un membro entra.", "Presentazioni dei nuovi membri", "Pubblicare automaticamente una presentazione nel canale scelto.", "Attiva presentazioni", "Canale presentazioni (ID)", "Messaggio di presentazione", "Modello di presentazione", "", "Scrivi qui il modello che i nuovi membri dovranno seguire."],
+  es: ["Bienvenidas y despedidas", "Bienvenidas", "Despedidas", "Autoroles", "Canal de bienvenida (ID)", "Mensaje de bienvenida", "Canal de despedida (ID)", "Mensaje de despedida", "IDs de roles automáticos (separados por comas)", "Guardar configuración", "Guardando…", "Configuración guardada. NEXUS BOT la sincronizará en breve.", "Selecciona un servidor para configurar Comunidad.", "Cargando configuración…", "URL de imagen de bienvenida (opcional)", "URL de imagen de despedida (opcional)", "Asignar estos roles automáticamente cuando alguien entre al servidor.", "Presentaciones de nuevos miembros", "Publicar una presentación automática en el canal elegido.", "Activar presentaciones", "Canal de presentaciones (ID)", "Mensaje de presentación", "Plantilla de presentación", "", "Escribe aquí la plantilla que deberán seguir los nuevos miembros.", "Cargando canales…", "Selecciona un canal", "Aún no hay canales disponibles. El bot debe estar conectado para sincronizarlos."],
+  en: ["Welcome and goodbye", "Welcome messages", "Goodbye messages", "Auto roles", "Welcome channel (ID)", "Welcome message", "Goodbye channel (ID)", "Goodbye message", "Auto-role IDs (comma-separated)", "Save settings", "Saving…", "Settings saved. NEXUS BOT will sync them shortly.", "Select a server to configure Community.", "Loading settings…", "Welcome image URL (optional)", "Goodbye image URL (optional)", "Automatically assign these roles when someone joins the server.", "New member introductions", "Automatically post an introduction in the selected channel.", "Enable introductions", "Introduction channel (ID)", "Introduction message", "Introduction template", "", "Write here the template new members should follow.", "Loading channels…", "Select a channel", "No channels are available yet. The bot must be online to sync them."],
+  fr: ["Bienvenue et départ", "Messages de bienvenue", "Messages de départ", "Rôles automatiques", "Salon de bienvenue (ID)", "Message de bienvenue", "Salon de départ (ID)", "Message de départ", "IDs des rôles automatiques (séparés par des virgules)", "Enregistrer", "Enregistrement…", "Paramètres enregistrés. NEXUS BOT les synchronisera bientôt.", "Sélectionnez un serveur pour configurer la communauté.", "Chargement…", "URL de l’image de bienvenue (facultatif)", "URL de l’image de départ (facultatif)", "Attribuer automatiquement ces rôles à l’arrivée d’un membre.", "Présentations des nouveaux membres", "Publier automatiquement une présentation dans le salon choisi.", "Activer les présentations", "Salon de présentation (ID)", "Message de présentation", "Modèle de présentation", "", "Écrivez ici le modèle que les nouveaux membres devront suivre.", "Chargement des salons…", "Sélectionnez un salon", "Aucun salon disponible. Le bot doit être connecté pour les synchroniser."],
+  de: ["Willkommen und Abschied", "Willkommensnachrichten", "Abschiedsnachrichten", "Automatische Rollen", "Willkommenskanal (ID)", "Willkommensnachricht", "Abschiedskanal (ID)", "Abschiedsnachricht", "IDs automatischer Rollen (kommagetrennt)", "Einstellungen speichern", "Speichern…", "Einstellungen gespeichert. NEXUS BOT synchronisiert sie in Kürze.", "Wähle einen Server für die Community-Konfiguration.", "Einstellungen werden geladen…", "Willkommensbild-URL (optional)", "Abschiedsbild-URL (optional)", "Diese Rollen beim Beitritt automatisch zuweisen.", "Vorstellungen neuer Mitglieder", "Automatische Vorstellung im ausgewählten Kanal veröffentlichen.", "Vorstellungen aktivieren", "Vorstellungskanal (ID)", "Vorstellungstext", "Vorstellungsvorlage", "", "Schreibe hier die Vorlage, an der sich neue Mitglieder orientieren sollen.", "Kanäle werden geladen…", "Kanal auswählen", "Noch keine Kanäle verfügbar. Der Bot muss verbunden sein, um sie zu synchronisieren."],
+  it: ["Benvenuto e uscita", "Messaggi di benvenuto", "Messaggi di uscita", "Ruoli automatici", "Canale di benvenuto (ID)", "Messaggio di benvenuto", "Canale di uscita (ID)", "Messaggio di uscita", "ID ruoli automatici (separati da virgole)", "Salva impostazioni", "Salvataggio…", "Impostazioni salvate. NEXUS BOT le sincronizzerà a breve.", "Seleziona un server per configurare la community.", "Caricamento…", "URL immagine di benvenuto (facoltativo)", "URL immagine di uscita (facoltativo)", "Assegna automaticamente questi ruoli quando un membro entra.", "Presentazioni dei nuovi membri", "Pubblicare automaticamente una presentazione nel canale scelto.", "Attiva presentazioni", "Canale presentazioni (ID)", "Messaggio di presentazione", "Modello di presentazione", "", "Scrivi qui il modello che i nuovi membri dovranno seguire.", "Caricamento canali…", "Seleziona un canale", "Nessun canale disponibile. Il bot deve essere online per sincronizzarli."],
   pt: ["Boas-vindas e despedidas", "Mensagens de boas-vindas", "Mensagens de saída", "Cargos automáticos", "Canal de boas-vindas (ID)", "Mensagem de boas-vindas", "Canal de saída (ID)", "Mensagem de saída", "IDs de cargos automáticos (separados por vírgulas)", "Guardar definições", "A guardar…", "Definições guardadas. O NEXUS BOT irá sincronizá-las em breve.", "Seleciona um servidor para configurar a comunidade.", "A carregar definições…", "URL da imagem de boas-vindas (opcional)", "URL da imagem de despedida (opcional)", "Atribuir automaticamente estes cargos quando alguém entrar no servidor.", "Apresentações de novos membros", "Publicar automaticamente uma apresentação no canal escolhido.", "Ativar apresentações", "Canal de apresentações (ID)", "Mensagem de apresentação", "Modelo de apresentação", "", "Escreve aqui o modelo que os novos membros deverão seguir."]
 };
 
 const defaults: Config = {
   welcome_enabled: false, welcome_channel_id: null, welcome_message: "¡Bienvenido/a {user} a {server}!", welcome_image_url: null,
   goodbye_enabled: false, goodbye_channel_id: null, goodbye_message: "¡{username} ha salido de {server}.", goodbye_image_url: null,
-  autorole_enabled: false, autorole_role_ids: [],
+  autorole_enabled: false, autorole_role_ids: [, "A carregar canais…", "Seleciona um canal", "Ainda não há canais disponíveis. O bot precisa estar ligado para os sincronizar."],
   presentation_enabled: false, presentation_channel_id: null,
   presentation_prompt: "¡Demos la bienvenida a {username}! Cuando quieras, cuéntanos algo sobre ti.",
   presentation_questions: "¿Cómo te llamas?\n¿Qué juegos o aficiones tienes?\n¿Qué te gustaría encontrar en esta comunidad?"
@@ -43,6 +44,9 @@ export default function CommunitySettingsForm({ guildId, language }: Props) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [channels, setChannels] = useState<CommunityChannel[]>([]);
+  const [channelsLoading, setChannelsLoading] = useState(false);
+  const [channelsError, setChannelsError] = useState("");
 
   useEffect(() => {
     if (!guildId) return;
@@ -57,6 +61,29 @@ export default function CommunitySettingsForm({ guildId, language }: Props) {
       .then((value) => { if (active) setConfig({ ...defaults, ...value }); })
       .catch((error) => { if (active) setMessage(error.message); })
       .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [guildId]);
+
+  useEffect(() => {
+    if (!guildId) {
+      setChannels([]);
+      return;
+    }
+    let active = true;
+    setChannelsLoading(true);
+    setChannelsError("");
+    fetch("/api/discord/guilds/" + guildId + "/community-channels", {
+      credentials: "same-origin",
+      cache: "no-store"
+    })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "No se pudieron cargar los canales.");
+        return Array.isArray(data.channels) ? data.channels : [];
+      })
+      .then((items) => { if (active) setChannels(items); })
+      .catch((error) => { if (active) setChannelsError(error.message); })
+      .finally(() => { if (active) setChannelsLoading(false); });
     return () => { active = false; };
   }, [guildId]);
 
@@ -127,7 +154,7 @@ export default function CommunitySettingsForm({ guildId, language }: Props) {
         <button type="button" className={"toggle " + (config.presentation_enabled ? "toggle-on" : "")} onClick={() => update("presentation_enabled", !config.presentation_enabled)} aria-label={t[19]}><span /></button>
       </div>
       <div className="community-form-grid">
-        <label>{t[20]}<input className="community-input" value={config.presentation_channel_id || ""} onChange={(e) => update("presentation_channel_id", e.target.value.trim() || null)} placeholder="ID del canal"/></label>
+        <label>{t[20]}<select className="community-input" value={config.presentation_channel_id || ""} onChange={(e) => update("presentation_channel_id", e.target.value || null)}><option value="">{channelsLoading ? t[25] : t[26]}</option>{channels.map((channel) => <option key={channel.id} value={channel.id}># {channel.name}</option>)}</select>{channelsError && <span className="field-hint">{channelsError}</span>}{!channelsLoading && !channelsError && channels.length === 0 && <span className="field-hint">{t[27]}</span>}</label>
         <label>{t[21]}<textarea className="community-input" value={config.presentation_prompt} onChange={(e) => update("presentation_prompt", e.target.value)} maxLength={1000}/></label>
         <label>{t[22]}<textarea className="community-input" value={config.presentation_questions} onChange={(e) => update("presentation_questions", e.target.value)} maxLength={1000} placeholder={t[24]}/></label>
       </div>
