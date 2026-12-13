@@ -122,7 +122,7 @@ export default function CommunitySettingsForm({ guildId, language }: Props) {
       </div>
     </section>
 
-    <section className="content-card community-role-card">
+    <section className="content-card community-presentation-card">
       <div className="card-heading"><div><h3>{t[17]}</h3><p>{t[18]}</p></div>
         <button type="button" className={"toggle " + (config.presentation_enabled ? "toggle-on" : "")} onClick={() => update("presentation_enabled", !config.presentation_enabled)} aria-label={t[19]}><span /></button>
       </div>
