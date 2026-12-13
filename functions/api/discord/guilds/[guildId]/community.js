@@ -18,6 +18,7 @@ const ALLOWED_FIELDS = new Set([
   "presentation_enabled",
   "presentation_channel_id",
   "presentation_prompt",
+  "presentation_questions",
   "role_panel"
 ]);
 
@@ -34,7 +35,7 @@ function validateConfig(input) {
     if (["welcome_channel_id", "goodbye_channel_id", "presentation_channel_id"].includes(key) && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
       return key + " no es un ID de Discord válido.";
     }
-    if (["welcome_message", "goodbye_message", "presentation_prompt"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
+    if (["welcome_message", "goodbye_message", "presentation_prompt", "presentation_questions"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
       return key + " debe ser texto de hasta 2000 caracteres.";
     }
     if (["welcome_image_url", "goodbye_image_url"].includes(key) && value !== null) {
@@ -127,7 +128,8 @@ export async function onRequestGet({ request, env, params }) {
         autorole_role_ids: [],
         presentation_enabled: false,
         presentation_channel_id: null,
-        presentation_prompt: "¡Demos la bienvenida a {username}! Cuando quieras, cuéntanos algo sobre ti."
+        presentation_prompt: "¡Demos la bienvenida a {username}! Cuando quieras, cuéntanos algo sobre ti.",
+        presentation_questions: "¿Cómo te llamas?\n¿Qué juegos o aficiones tienes?\n¿Qué te gustaría encontrar en esta comunidad?"
       },
       updatedAt: null
     });
