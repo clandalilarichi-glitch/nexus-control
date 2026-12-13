@@ -33,11 +33,12 @@ const labels: Record<string, string[]> = {
 
 const defaults: Config = {
   welcome_enabled: false, welcome_channel_id: null, welcome_message: "¡Bienvenido/a {user} a {server}!", welcome_image_url: null,
-  goodbye_enabled: false, goodbye_channel_id: null, goodbye_message: "¡{username} ha salido de {server}.", "Informações da comunidade", "Descreve brevemente a comunidade, as regras ou o tema.", "Descrição da comunidade", "Canal em destaque", "Adicionar canal em destaque", goodbye_image_url: null,
-  autorole_enabled: false, autorole_role_ids: [],
+  goodbye_enabled: false, goodbye_channel_id: null, goodbye_message: "¡{username} ha salido de {server}.", goodbye_image_url: null,
+  autorole_enabled: false, autorole_role_ids: [, "Informações da comunidade", "Descreve brevemente a comunidade, as regras ou o tema.", "Descrição da comunidade", "Canal em destaque", "Adicionar canal em destaque"],
   presentation_enabled: false, presentation_channel_id: null,
   presentation_prompt: "¡Demos la bienvenida a {username}! Cuando quieras, cuéntanos algo sobre ti.",
-  presentation_questions: "¿Cómo te llamas?\n¿Qué juegos o aficiones tienes?\n¿Qué te gustaría encontrar en esta comunidad?"
+  presentation_questions: "¿Cómo te llamas?\n¿Qué juegos o aficiones tienes?\n¿Qué te gustaría encontrar en esta comunidad?",
+  community_description: "", featured_channel_ids: []
 };
 
 export default function CommunitySettingsForm({ guildId, language }: Props) {
