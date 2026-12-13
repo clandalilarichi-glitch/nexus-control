@@ -97,6 +97,13 @@ function validateConfig(input) {
     }
   }
 
+  if (input.rules_enabled === true) {
+    const channelId = input.rules_channel_id;
+    if (typeof channelId !== "string" || !/^\\d{17,20}$/.test(channelId)) {
+      return "Para activar las normas, selecciona un canal de Discord válido.";
+    }
+  }
+
   return null;
 }
 
