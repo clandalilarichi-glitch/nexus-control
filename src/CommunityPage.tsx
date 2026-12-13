@@ -111,8 +111,8 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
     <section className="content-card community-role-card">
       <div className="card-heading"><div><h3>{c[12]}</h3><p>{c[13]}</p></div><span className="step-count">{roles.length}/25</span></div>
       <div className="community-form-grid">
-        <label>{c[14]}<div className="community-choice-row"><button className={"filter-chip "+(type==="buttons"?"selected":"")} onClick={()=>setType("buttons")}>{c[15]}</button><button className={"filter-chip "+(type==="menu"?"selected":"")} onClick={()=>setType("menu")}>{c[16]}</button></div></label>
-        {type==="menu" && <label>{c[17]}<div className="community-choice-row"><button className={"filter-chip "+(selection==="single"?"selected":"")} onClick={()=>setSelection("single")}>{c[18]}</button><button className={"filter-chip "+(selection==="multiple"?"selected":"")} onClick={()=>setSelection("multiple")}>{c[19]}</button></div></label>}
+        <label>{c[14]}<div className="community-choice-row"><button className={"filter-chip "+(type==="buttons"?"selected":"")} onClick={()=>setType("buttons")}>{c[15]}</button><button className={"filter-chip "+(type==="menu"?"selected":"")} onClick={()=>setType("menu")}>{c[16]} <span className="eyebrow">PREMIUM</span></button></div></label>
+        {type==="menu" && <label>{c[17]}<div className="community-choice-row"><button className={"filter-chip "+(selection==="single"?"selected":"")} onClick={()=>setSelection("single")}>{c[18]}</button><button className={"filter-chip "+(selection==="multiple"?"selected":"")} onClick={()=>setSelection("multiple")}>{c[19]} <span className="eyebrow">PREMIUM</span></button></div></label>}
         <label>{c[20]}<input className="community-input" value={title} onChange={e=>setTitle(e.target.value)} maxLength={80}/></label>
         <label>{c[21]}<input className="community-input" value={name} onChange={e=>setName(e.target.value)} placeholder="Gamer"/></label>
         <label>{c[22]}<input className="community-input" value={roleId} onChange={e=>setRoleId(e.target.value)} placeholder="123456789012345678"/></label>
