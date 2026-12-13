@@ -19,6 +19,10 @@ const ALLOWED_FIELDS = new Set([
   "presentation_channel_id",
   "presentation_prompt",
   "presentation_questions",
+  "community_description",
+  "community_links",
+  "featured_channel_ids",
+  "announcements_channel_id",
   "role_panel"
 ]);
 
@@ -35,7 +39,7 @@ function validateConfig(input) {
     if (["welcome_channel_id", "goodbye_channel_id", "presentation_channel_id"].includes(key) && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
       return key + " no es un ID de Discord válido.";
     }
-    if (["welcome_message", "goodbye_message", "presentation_prompt", "presentation_questions"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
+    if (["welcome_message", "goodbye_message", "presentation_prompt", "presentation_questions", "community_description"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
       return key + " debe ser texto de hasta 2000 caracteres.";
     }
     if (["welcome_image_url", "goodbye_image_url"].includes(key) && value !== null) {
