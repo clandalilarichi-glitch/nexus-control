@@ -12,6 +12,26 @@ type Props = {
   includeAnnouncements?: boolean;
 };
 
+const channelRequests = new Map<string, { expiresAt: number; promise: Promise<Channel[]> }>();
+
+async function loadGuildChannels(guildId: string): Promise<Channel[]> {
+  const cached = channelRequests.get(guildId);
+  if (cached && cached.expiresAt > Date.now()) return cached.promise;
+  const promise = fetch("/api/discord/guilds/" + guildId + "/channels", { credentials: "same-origin", cache: "no-store" })
+    .then(async (response) => {
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "No se pudieron cargar los canales.");
+      return Array.isArray(data.channels) ? data.channels as Channel[] : [];
+    });
+  channelRequests.set(guildId, { expiresAt: Date.now() + 30000, promise });
+  try {
+    return await promise;
+  } catch (error) {
+    channelRequests.delete(guildId);
+    throw error;
+  }
+}
+
 const words: Record<string, { loading: string; choose: string; empty: string; error: string; unavailable: string }> = {
   es: { loading: "Cargando canales…", choose: "Selecciona un canal", empty: "No hay canales disponibles. Comprueba que NEXUS BOT esté conectado y sincronizado.", error: "No se pudieron cargar los canales.", unavailable: "Canal guardado (no disponible actualmente)" },
   en: { loading: "Loading channels…", choose: "Select a channel", empty: "No channels available. Check that NEXUS BOT is online and synced.", error: "Could not load channels.", unavailable: "Saved channel (currently unavailable)" },
@@ -32,17 +52,12 @@ export default function DiscordChannelSelect({ guildId, value, onChange, languag
     let active = true;
     setLoading(true);
     setError("");
-    fetch("/api/discord/guilds/" + guildId + "/channels", { credentials: "same-origin", cache: "no-store" })
-      .then(async (response) => {
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || t.error);
-        return Array.isArray(data.channels) ? data.channels as Channel[] : [];
-      })
+    loadGuildChannels(guildId)
       .then((items) => { if (active) setChannels(items.filter((channel) => includeAnnouncements || channel.type === 0)); })
       .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : t.error); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [guildId, includeAnnouncements]);
+  }, [guildId, includeAnnouncements, language]);
 
   const selectedMissing = value && !channels.some((channel) => channel.id === value);
   return (
