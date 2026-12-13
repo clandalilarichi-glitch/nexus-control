@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import type { NexusLanguage } from "./data/moduleTranslations";
 import DiscordChannelSelect from "./DiscordChannelSelect";
 
-type Props = { guildId: string; language: NexusLanguage };
+type Props = { guildId: string; language: NexusLanguage; rolePanel?: ReactNode };
 type Config = {
   welcome_enabled: boolean;
   welcome_channel_id: string | null;
@@ -48,7 +49,7 @@ const defaults: Config = {
   rules_enabled: false, rules_channel_id: null, rules_content: "", rules_publish_requested_at: null
 };
 
-export default function CommunitySettingsForm({ guildId, language }: Props) {
+export default function CommunitySettingsForm({ guildId, language, rolePanel }: Props) {
   const t = labels[language] || labels.es;
   const [config, setConfig] = useState<Config>(defaults);
   const [loading, setLoading] = useState(false);
@@ -134,6 +135,8 @@ export default function CommunitySettingsForm({ guildId, language }: Props) {
         <label>{t[8]}<input className="community-input" value={config.autorole_role_ids.join(", ")} onChange={(e) => update("autorole_role_ids", e.target.value.split(",").map((id) => id.trim()).filter(Boolean))} placeholder="ID1, ID2, ID3"/></label>
       </div>
     </section>
+
+    {rolePanel}
 
     <section className="content-card community-presentation-card">
       <div className="card-heading"><div><h3>{t[17]}</h3><p>{t[18]}</p></div>
