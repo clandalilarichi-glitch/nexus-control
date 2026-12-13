@@ -469,3 +469,41 @@
   gap:8px;
   margin-top:18px;
 }
+
+
+/* Presentaciones de Comunidad: misma escala de tarjetas y campos que el resto del módulo */
+.community-presentation-card{
+  width:100%;
+  min-width:0;
+  padding:19px;
+  margin-top:14px;
+  border-radius:12px;
+}
+.community-presentation-card .community-form-grid{
+  display:grid;
+  width:100%;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start;
+  gap:14px;
+}
+.community-presentation-card .community-form-grid>label{
+  display:grid;
+  min-width:0;
+  width:100%;
+  gap:8px;
+}
+.community-presentation-card .community-input{
+  width:100%;
+  min-width:0;
+  max-width:100%;
+}
+.community-presentation-card textarea.community-input{
+  height:120px;
+  min-height:120px;
+  max-height:320px;
+  resize:vertical;
+}
+@media(max-width:850px){
+  .community-presentation-card{padding:16px}
+  .community-presentation-card .community-form-grid{grid-template-columns:minmax(0,1fr)}
+}
