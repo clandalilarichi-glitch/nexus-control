@@ -214,7 +214,7 @@ export default function CommunitySettingsForm({ guildId, language, rolePanel }: 
         <label>{t[58]}<DiscordChannelSelect guildId={guildId} language={language} value={config.daily_questions_channel_id || ""} onChange={(value) => update("daily_questions_channel_id", value || null)} className="community-input"/></label>
         <label>{t[59]}<select className="community-input" value={config.daily_questions_frequency} onChange={(e) => update("daily_questions_frequency", e.target.value)}><option value="daily">{t[60]}</option><option value="weekly">{t[61]}</option></select></label>
         <label>{t[62]}<input className="community-input" type="time" value={config.daily_questions_time} onChange={(e) => update("daily_questions_time", e.target.value)}/></label>
-        <label>{t[63]}<textarea className="community-input" value={config.daily_questions_custom} onChange={(e) => update("daily_questions_custom", e.target.value)} maxLength={10000} placeholder={t[64]}/></label>
+        <label>{t[63]}<textarea className="community-input" value={config.daily_questions_custom} onChange={(e) => update("daily_questions_custom", e.target.value)} maxLength={2000} placeholder={t[64]}/></label>
       </div>
       <div className="community-save-row"><span>{message}</span><button type="button" className="primary-button" onClick={() => void save()} disabled={loading || saving}>{saving ? t[10] : t[9]}</button></div>
     </section>
