@@ -432,26 +432,33 @@
   .community-form-grid{grid-template-columns:minmax(0,1fr)}
 }
 
-/* Vista previa «Elige tus roles»: compacta y proporcionada al resto de tarjetas */
+/* Vista previa del panel: contenedor compacto, a escala de las tarjetas generales */
 .community-panel-preview{
+  display:block;
   width:100%;
   min-width:0;
   min-height:0;
-  margin-top:14px;
-  padding:13px 15px;
-  border-radius:10px;
+  margin-top:12px;
+  padding:10px 13px;
+  border-radius:9px;
+}
+.community-panel-preview .eyebrow{
+  font-size:8px;
+  letter-spacing:1.2px;
 }
 .community-panel-preview h3{
-  margin:7px 0 9px;
-  font-size:12px;
+  margin:5px 0 6px;
+  font-size:11px;
+  line-height:1.35;
 }
 .community-panel-preview .community-preview-role{
-  margin:0 6px 6px 0;
-  padding:6px 9px;
+  margin:0 5px 4px 0;
+  padding:5px 8px;
   font-size:9px;
 }
 .community-panel-preview>p{
-  margin:5px 0 0;
-  line-height:1.5;
+  margin:3px 0 0;
+  font-size:9px;
+  line-height:1.4;
 }
 
