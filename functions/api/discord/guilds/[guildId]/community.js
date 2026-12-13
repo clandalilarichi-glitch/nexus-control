@@ -34,6 +34,7 @@ const ALLOWED_FIELDS = new Set([
   "guide_channel_id",
   "guide_content",
   "guide_publish_requested_at",
+  "daily_questions_enabled", "daily_questions_channel_id", "daily_questions_frequency", "daily_questions_time", "daily_questions_custom",
   "role_panel"
 ]);
 
@@ -44,13 +45,13 @@ function validateConfig(input) {
 
   for (const [key, value] of Object.entries(input)) {
     if (!ALLOWED_FIELDS.has(key)) return "Campo no permitido: " + key;
-    if (["enabled", "welcome_enabled", "goodbye_enabled", "autorole_enabled", "presentation_enabled", "announcements_enabled", "rules_enabled", "guide_enabled"].includes(key) && typeof value !== "boolean") {
+    if (["enabled", "welcome_enabled", "goodbye_enabled", "autorole_enabled", "presentation_enabled", "announcements_enabled", "rules_enabled", "guide_enabled", "daily_questions_enabled"].includes(key) && typeof value !== "boolean") {
       return key + " debe ser booleano.";
     }
-    if (["welcome_channel_id", "goodbye_channel_id", "presentation_channel_id", "announcements_channel_id", "rules_channel_id", "guide_channel_id"].includes(key) && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
+    if (["welcome_channel_id", "goodbye_channel_id", "presentation_channel_id", "announcements_channel_id", "rules_channel_id", "guide_channel_id", "daily_questions_channel_id"].includes(key) && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
       return key + " no es un ID de Discord válido.";
     }
-    if (["welcome_message", "goodbye_message", "presentation_prompt", "presentation_questions", "community_description", "announcement_message", "rules_content", "guide_content"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
+    if (["welcome_message", "goodbye_message", "presentation_prompt", "presentation_questions", "community_description", "announcement_message", "rules_content", "guide_content", "daily_questions_custom"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
       return key + " debe ser texto de hasta 2000 caracteres.";
     }
     if (["welcome_image_url", "goodbye_image_url"].includes(key) && value !== null) {
@@ -113,6 +114,10 @@ function validateConfig(input) {
       return "Para activar la guía, selecciona un canal de Discord válido.";
     }
   }
+
+  if (input.daily_questions_frequency !== undefined && !["daily", "weekly"].includes(input.daily_questions_frequency)) return "La frecuencia debe ser diaria o semanal.";
+  if (input.daily_questions_time !== undefined && (typeof input.daily_questions_time !== "string" || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(input.daily_questions_time))) return "La hora debe tener formato HH:MM.";
+  if (input.daily_questions_enabled === true && (typeof input.daily_questions_channel_id !== "string" || !/^\\d{17,20}$/.test(input.daily_questions_channel_id))) return "Para activar las preguntas diarias, selecciona un canal válido.";
 
   return null;
 }
@@ -178,7 +183,7 @@ export async function onRequestGet({ request, env, params }) {
         presentation_channel_id: null,
         presentation_prompt: "¡Demos la bienvenida a {username}! Cuando quieras, cuéntanos algo sobre ti.",
         presentation_questions: "¿Cómo te llamas?\n¿Qué juegos o aficiones tienes?\n¿Qué te gustaría encontrar en esta comunidad?",
-        community_description: "", community_links: [], featured_channel_ids: [], announcements_enabled: false, announcements_channel_id: null, announcement_message: "", rules_enabled: false, rules_channel_id: null, rules_content: "", guide_enabled: false, guide_channel_id: null, guide_content: ""
+        community_description: "", community_links: [], featured_channel_ids: [], announcements_enabled: false, announcements_channel_id: null, announcement_message: "", rules_enabled: false, rules_channel_id: null, rules_content: "", guide_enabled: false, guide_channel_id: null, guide_content: "", daily_questions_enabled: false, daily_questions_channel_id: null, daily_questions_frequency: "daily", daily_questions_time: "18:00", daily_questions_custom: ""
       },
       updatedAt: null
     });
@@ -232,7 +237,8 @@ export async function onRequestPut({ request, env, params }) {
       Boolean(body.presentation_enabled ?? current.config?.presentation_enabled) ||
       Boolean(body.announcements_enabled ?? current.config?.announcements_enabled) ||
       Boolean(body.rules_enabled ?? current.config?.rules_enabled) ||
-      Boolean(body.guide_enabled ?? current.config?.guide_enabled)
+      Boolean(body.guide_enabled ?? current.config?.guide_enabled) ||
+      Boolean(body.daily_questions_enabled ?? current.config?.daily_questions_enabled)
   };
   const saved = { guildId, config, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(key, JSON.stringify(saved));
