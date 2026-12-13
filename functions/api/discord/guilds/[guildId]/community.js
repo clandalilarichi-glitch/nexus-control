@@ -25,16 +25,16 @@ const ALLOWED_FIELDS = new Set([
   "announcements_enabled",
   "announcements_channel_id",
   "announcement_message",
-  "announcement_publish_requested_at",
+  "announcement_publish_requested_at", "announcement_image_url",
   "rules_enabled",
   "rules_channel_id",
   "rules_content",
-  "rules_publish_requested_at",
+  "rules_publish_requested_at", "rules_image_url",
   "guide_enabled",
   "guide_channel_id",
   "guide_content",
-  "guide_publish_requested_at",
-  "daily_questions_enabled", "daily_questions_channel_id", "daily_questions_frequency", "daily_questions_time", "daily_questions_custom",
+  "guide_publish_requested_at", "guide_image_url",
+  "daily_questions_enabled", "daily_questions_channel_id", "daily_questions_frequency", "daily_questions_time", "daily_questions_custom", "daily_questions_image_url",
   "role_panel"
 ]);
 
@@ -55,7 +55,7 @@ function validateConfig(input) {
       return key + " debe ser texto de hasta 2000 caracteres.";
     }
     if (key === "daily_questions_custom" && value.split(/\\r?\\n/).filter((question) => question.trim()).length > 100) return "No puedes guardar más de 100 preguntas personalizadas.";
-    if (["welcome_image_url", "goodbye_image_url"].includes(key) && value !== null) {
+    if (["welcome_image_url", "goodbye_image_url", "announcement_image_url", "rules_image_url", "guide_image_url", "daily_questions_image_url"].includes(key) && value !== null) {
       if (typeof value !== "string" || value.length > 2048) return key + " debe ser una URL válida.";
       try {
         const imageUrl = new URL(value);
@@ -70,7 +70,7 @@ function validateConfig(input) {
     if (key === "featured_channel_ids" && (!Array.isArray(value) || value.length > 20 || value.some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id)) || new Set(value).size !== value.length)) {
       return "featured_channel_ids debe contener hasta 20 canales válidos y sin duplicados.";
     }
-    if (["announcement_publish_requested_at", "rules_publish_requested_at", "guide_publish_requested_at"].includes(key) && value !== null && (typeof value !== "string" || Number.isNaN(Date.parse(value)))) {
+    if (["announcement_publish_requested_at", "announcement_image_url", "rules_publish_requested_at", "rules_image_url", "guide_publish_requested_at"].includes(key) && value !== null && (typeof value !== "string" || Number.isNaN(Date.parse(value)))) {
       return "announcement_publish_requested_at debe ser una fecha válida.";
     }
     if (key === "announcements_channel_id" && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
@@ -85,6 +85,10 @@ function validateConfig(input) {
       if (value.enabled === false) continue;
       if (value.enabled !== true) return "El estado del panel no es válido.";
       if (typeof value.channel_id !== "string" || !/^\d{17,20}$/.test(value.channel_id)) return "El canal del panel no es válido.";
+      if (value.image_url !== undefined && value.image_url !== null) {
+        if (typeof value.image_url !== "string" || value.image_url.length > 2048) return "La imagen del panel debe ser una URL válida."; 
+        try { const imageUrl = new URL(value.image_url); if (!["http:", "https:"].includes(imageUrl.protocol)) return "La imagen del panel debe usar HTTP o HTTPS."; } catch { return "La imagen del panel debe ser una URL válida."; }
+      }
       if (typeof value.title !== "string" || !value.title.trim() || value.title.length > 80) return "El título del panel debe tener entre 1 y 80 caracteres.";
       if (!["buttons", "menu"].includes(value.type)) return "El tipo de panel no es válido.";
       if (!["single", "multiple"].includes(value.selection_mode)) return "El modo de selección no es válido.";
