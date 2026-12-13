@@ -390,3 +390,45 @@
 
 /* Campos multilínea de Comunidad: mantener el área de escritura visible y cómoda. */
 .community-form-grid textarea.community-input{display:block;width:100%;height:120px;min-height:120px;padding:10px 11px;resize:vertical;line-height:1.5;white-space:pre-wrap;}
+
+/* Comunidad: tarjetas y campos con las mismas proporciones que el resto del panel */
+.community-role-card{
+  width:100%;
+  min-width:0;
+  padding:19px;
+  margin-top:14px;
+}
+.community-role-card:first-of-type{margin-top:0}
+.community-form-grid{
+  width:100%;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start;
+  gap:14px;
+  margin-top:16px;
+}
+.community-form-grid>label{
+  display:grid;
+  min-width:0;
+  width:100%;
+  gap:8px;
+}
+.community-form-grid .community-input{
+  width:100%;
+  min-width:0;
+  max-width:100%;
+}
+.community-form-grid textarea.community-input{
+  height:120px;
+  min-height:120px;
+  max-height:320px;
+  resize:vertical;
+}
+.community-save-row{
+  width:100%;
+  min-width:0;
+}
+@media(max-width:850px){
+  .community-role-card{padding:16px}
+  .community-form-grid{grid-template-columns:minmax(0,1fr)}
+}
+
