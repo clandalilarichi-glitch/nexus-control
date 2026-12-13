@@ -32,7 +32,7 @@ export default function DiscordChannelSelect({ guildId, value, onChange, languag
     let active = true;
     setLoading(true);
     setError("");
-    fetch("/api/discord/guilds/" + guildId + "/community-channels", { credentials: "same-origin", cache: "no-store" })
+    fetch("/api/discord/guilds/" + guildId + "/channels", { credentials: "same-origin", cache: "no-store" })
       .then(async (response) => {
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || t.error);
