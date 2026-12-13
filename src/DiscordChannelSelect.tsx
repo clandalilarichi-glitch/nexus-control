@@ -1,0 +1,59 @@
+import { useEffect, useState } from "react";
+import type { NexusLanguage } from "./data/moduleTranslations";
+
+type Channel = { id: string; name: string; type: number; position: number };
+type Props = {
+  guildId: string;
+  value: string;
+  onChange: (value: string) => void;
+  language: NexusLanguage;
+  className?: string;
+  disabled?: boolean;
+  includeAnnouncements?: boolean;
+};
+
+const words: Record<string, { loading: string; choose: string; empty: string; error: string; unavailable: string }> = {
+  es: { loading: "Cargando canales…", choose: "Selecciona un canal", empty: "No hay canales disponibles. Comprueba que NEXUS BOT esté conectado y sincronizado.", error: "No se pudieron cargar los canales.", unavailable: "Canal guardado (no disponible actualmente)" },
+  en: { loading: "Loading channels…", choose: "Select a channel", empty: "No channels available. Check that NEXUS BOT is online and synced.", error: "Could not load channels.", unavailable: "Saved channel (currently unavailable)" },
+  fr: { loading: "Chargement des salons…", choose: "Sélectionner un salon", empty: "Aucun salon disponible. Vérifiez que NEXUS BOT est connecté et synchronisé.", error: "Impossible de charger les salons.", unavailable: "Salon enregistré (actuellement indisponible)" },
+  de: { loading: "Kanäle werden geladen…", choose: "Kanal auswählen", empty: "Keine Kanäle verfügbar. Prüfe, ob NEXUS BOT verbunden und synchronisiert ist.", error: "Kanäle konnten nicht geladen werden.", unavailable: "Gespeicherter Kanal (derzeit nicht verfügbar)" },
+  it: { loading: "Caricamento canali…", choose: "Seleziona un canale", empty: "Nessun canale disponibile. Verifica che NEXUS BOT sia connesso e sincronizzato.", error: "Impossibile caricare i canali.", unavailable: "Canale salvato (attualmente non disponibile)" },
+  pt: { loading: "A carregar canais…", choose: "Seleciona um canal", empty: "Não há canais disponíveis. Verifica se o NEXUS BOT está ligado e sincronizado.", error: "Não foi possível carregar os canais.", unavailable: "Canal guardado (indisponível atualmente)" }
+};
+
+export default function DiscordChannelSelect({ guildId, value, onChange, language, className = "community-input", disabled = false, includeAnnouncements = true }: Props) {
+  const t = words[language] || words.es;
+  const [channels, setChannels] = useState<Channel[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!guildId) { setChannels([]); return; }
+    let active = true;
+    setLoading(true);
+    setError("");
+    fetch("/api/discord/guilds/" + guildId + "/community-channels", { credentials: "same-origin", cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || t.error);
+        return Array.isArray(data.channels) ? data.channels as Channel[] : [];
+      })
+      .then((items) => { if (active) setChannels(items.filter((channel) => includeAnnouncements || channel.type === 0)); })
+      .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : t.error); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [guildId, includeAnnouncements]);
+
+  const selectedMissing = value && !channels.some((channel) => channel.id === value);
+  return (
+    <>
+      <select className={className} value={value} disabled={disabled || loading} onChange={(event) => onChange(event.target.value)}>
+        <option value="">{loading ? t.loading : t.choose}</option>
+        {selectedMissing && <option value={value}># {value} · {t.unavailable}</option>}
+        {channels.map((channel) => <option key={channel.id} value={channel.id}># {channel.name}</option>)}
+      </select>
+      {error && <span className="field-hint">{error}</span>}
+      {!loading && !error && channels.length === 0 && <span className="field-hint">{t.empty}</span>}
+    </>
+  );
+}
