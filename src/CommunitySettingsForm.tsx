@@ -18,7 +18,6 @@ type Config = {
   presentation_channel_id: string | null;
   presentation_prompt: string;
   presentation_questions: string;
-  community_description: string;
   announcements_enabled: boolean;
   announcements_channel_id: string | null;
   announcement_message: string;
@@ -41,7 +40,7 @@ const defaults: Config = {
   presentation_enabled: false, presentation_channel_id: null,
   presentation_prompt: "¡Demos la bienvenida a {username}! Cuando quieras, cuéntanos algo sobre ti.",
   presentation_questions: "¿Cómo te llamas?\n¿Qué juegos o aficiones tienes?\n¿Qué te gustaría encontrar en esta comunidad?",
-  community_description: "", announcements_enabled: false, announcements_channel_id: null, announcement_message: "", announcement_publish_requested_at: null
+  announcements_enabled: false, announcements_channel_id: null, announcement_message: "", announcement_publish_requested_at: null
 };
 
 export default function CommunitySettingsForm({ guildId, language }: Props) {
@@ -139,13 +138,6 @@ export default function CommunitySettingsForm({ guildId, language }: Props) {
         <label>{t[20]}<DiscordChannelSelect guildId={guildId} language={language} value={config.presentation_channel_id || ""} onChange={(value) => update("presentation_channel_id", value || null)} className="community-input"/></label>
         <label>{t[21]}<textarea className="community-input" value={config.presentation_prompt} onChange={(e) => update("presentation_prompt", e.target.value)} maxLength={1000}/></label>
         <label>{t[22]}<textarea className="community-input" value={config.presentation_questions} onChange={(e) => update("presentation_questions", e.target.value)} maxLength={1000} placeholder={t[24]}/></label>
-      </div>
-      <div className="community-save-row"><span>{message}</span><button type="button" className="primary-button" onClick={() => void save()} disabled={loading || saving}>{saving ? t[10] : t[9]}</button></div>
-    </section>
-    <section className="content-card community-role-card">
-      <div className="card-heading"><div><h3>{t[28]}</h3><p>{t[29]}</p></div></div>
-      <div className="community-form-grid">
-        <label>{t[30]}<textarea className="community-input" value={config.community_description} onChange={(e) => update("community_description", e.target.value)} maxLength={1000}/></label>
       </div>
       <div className="community-save-row"><span>{message}</span><button type="button" className="primary-button" onClick={() => void save()} disabled={loading || saving}>{saving ? t[10] : t[9]}</button></div>
     </section>
