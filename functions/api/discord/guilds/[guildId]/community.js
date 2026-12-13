@@ -70,7 +70,7 @@ function validateConfig(input) {
     if (key === "featured_channel_ids" && (!Array.isArray(value) || value.length > 20 || value.some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id)) || new Set(value).size !== value.length)) {
       return "featured_channel_ids debe contener hasta 20 canales válidos y sin duplicados.";
     }
-    if (["announcement_publish_requested_at", "announcement_image_url", "rules_publish_requested_at", "rules_image_url", "guide_publish_requested_at"].includes(key) && value !== null && (typeof value !== "string" || Number.isNaN(Date.parse(value)))) {
+    if (["announcement_publish_requested_at", "rules_publish_requested_at", "guide_publish_requested_at"].includes(key) && value !== null && (typeof value !== "string" || Number.isNaN(Date.parse(value)))) {
       return "announcement_publish_requested_at debe ser una fecha válida.";
     }
     if (key === "announcements_channel_id" && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
@@ -188,7 +188,7 @@ export async function onRequestGet({ request, env, params }) {
         presentation_channel_id: null,
         presentation_prompt: "¡Demos la bienvenida a {username}! Cuando quieras, cuéntanos algo sobre ti.",
         presentation_questions: "¿Cómo te llamas?\n¿Qué juegos o aficiones tienes?\n¿Qué te gustaría encontrar en esta comunidad?",
-        community_description: "", community_links: [], featured_channel_ids: [], announcements_enabled: false, announcements_channel_id: null, announcement_message: "", rules_enabled: false, rules_channel_id: null, rules_content: "", guide_enabled: false, guide_channel_id: null, guide_content: "", daily_questions_enabled: false, daily_questions_channel_id: null, daily_questions_frequency: "daily", daily_questions_time: "18:00", daily_questions_custom: ""
+        community_description: "", community_links: [], featured_channel_ids: [], announcements_enabled: false, announcements_channel_id: null, announcement_message: "", rules_enabled: false, rules_channel_id: null, rules_content: "", guide_enabled: false, guide_channel_id: null, guide_content: "", announcement_image_url: null, rules_image_url: null, guide_image_url: null, daily_questions_image_url: null, daily_questions_enabled: false, daily_questions_channel_id: null, daily_questions_frequency: "daily", daily_questions_time: "18:00", daily_questions_custom: ""
       },
       updatedAt: null
     });
