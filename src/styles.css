@@ -510,7 +510,7 @@
 
 
 /* Etiqueta de imagen de Anuncios: forzar su presentación visible */
-.community-form-grid>label.community-image-field{
+.community-form-grid>.community-image-field{
   display:flex !important;
   flex-direction:column !important;
   align-items:stretch !important;
@@ -520,7 +520,7 @@
   font-weight:700 !important;
   line-height:1.45 !important;
 }
-.community-form-grid>label.community-image-field>.community-image-label{
+.community-form-grid>.community-image-field>.community-image-label{
   display:block !important;
   visibility:visible !important;
   opacity:1 !important;
