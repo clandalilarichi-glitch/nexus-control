@@ -99,6 +99,7 @@ export default function ModerationPage({ guildId, language }: Props) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [roleIdsInput, setRoleIdsInput] = useState("");
   const t = copy[language] || copy.es;
   const w = fieldWords[language] || fieldWords.es;
   const sections = t.sections;
@@ -109,7 +110,7 @@ export default function ModerationPage({ guildId, language }: Props) {
     setLoading(true);
     fetch("/api/discord/guilds/" + guildId + "/moderation", { credentials:"same-origin", cache:"no-store" })
       .then(async (response) => { const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || w.error); return data.config || defaultModerationConfig; })
-      .then((value) => { if (alive) setConfig({ ...defaultModerationConfig, ...value, logs:{...defaultModerationConfig.logs,...value.logs,channels:{...defaultModerationConfig.logs.channels,...value.logs?.channels}}, antispam:{...defaultModerationConfig.antispam,...value.antispam}, antiraid:{...defaultModerationConfig.antiraid,...value.antiraid} }); })
+      .then((value) => { if (alive) { const merged = { ...defaultModerationConfig, ...value, logs:{...defaultModerationConfig.logs,...value.logs,channels:{...defaultModerationConfig.logs.channels,...value.logs?.channels}}, antispam:{...defaultModerationConfig.antispam,...value.antispam}, antiraid:{...defaultModerationConfig.antiraid,...value.antiraid} }; setConfig(merged); setRoleIdsInput(merged.moderator_role_ids.join(", ")); } })
       .catch((error) => { if (alive) setMessage(error.message); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -120,10 +121,10 @@ export default function ModerationPage({ guildId, language }: Props) {
     if (!guildId || saving) return;
     setSaving(true); setMessage("");
     try {
-      const response = await fetch("/api/discord/guilds/" + guildId + "/moderation", { method:"PUT", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify(config) });
+      const response = await fetch("/api/discord/guilds/" + guildId + "/moderation", { method:"PUT", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ ...config, moderator_role_ids: roleIdsInput.split(/[,\n]/).map((id) => id.trim()).filter(Boolean) }) });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || w.error);
-      setConfig(data.config || config); setMessage(w.saved);
+      const savedConfig = data.config || { ...config, moderator_role_ids: roleIdsInput.split(/[,\n]/).map((id) => id.trim()).filter(Boolean) }; setConfig(savedConfig); setRoleIdsInput(savedConfig.moderator_role_ids.join(", ")); setMessage(w.saved);
     } catch (error) { setMessage(error instanceof Error ? error.message : w.error); }
     finally { setSaving(false); }
   };
@@ -145,7 +146,7 @@ export default function ModerationPage({ guildId, language }: Props) {
           </div>
           <div className="moderation-settings-panel">
             <div className="moderation-settings-title"><h3>{activeSection.title} · {t.title}</h3>{loading ? <span>{w.load}</span> : null}</div>
-            {active === "general" && <>{toggle(w.enabled,config.enabled,(v)=>setTop("enabled",v))}{textField(w.channel,config.logs_channel_id || "",(v)=>setTop("logs_channel_id",v.trim()||null))}{textField(w.roles,config.moderator_role_ids.join(", "),(v)=>setTop("moderator_role_ids",v.split(",").map(x=>x.trim()).filter(Boolean)) )}</>}
+            {active === "general" && <>{toggle(w.enabled,config.enabled,(v)=>setTop("enabled",v))}{textField(w.channel,config.logs_channel_id || "",(v)=>setTop("logs_channel_id",v.trim()||null))}{textField(w.roles,roleIdsInput,setRoleIdsInput)}</>}
             {active === "warnings" && <>{toggle(w.warnings,config.warnings_enabled,(v)=>setTop("warnings_enabled",v))}{toggle(w.warningDm,config.warnings_dm_enabled,(v)=>setTop("warnings_dm_enabled",v))}{numberField(w.warningLimit,config.warnings_limit,1,100,(v)=>setTop("warnings_limit",v))}</>}
             {active === "sanctions" && <>{toggle(w.sanctionDm,config.sanctions_dm_enabled,(v)=>setTop("sanctions_dm_enabled",v))}{toggle(w.tempBans,config.temporary_bans_enabled,(v)=>setTop("temporary_bans_enabled",v))}{numberField(w.tempDuration,config.temporary_ban_duration_minutes,1,40320,(v)=>setTop("temporary_ban_duration_minutes",v))}{textField(w.template,config.sanction_template,(v)=>setTop("sanction_template",v))}<p>{activeSection.description}</p></>}
             {active === "progressive" && <>{toggle(w.progressive,config.progressive_enabled,(v)=>setTop("progressive_enabled",v))}<h4>{w.rules}</h4>{config.progressive_rules.map((rule,index)=><div className="moderation-rule-row" key={index}>{numberField(w.threshold,rule.warnings,1,100,(v)=>setTop("progressive_rules",config.progressive_rules.map((r,i)=>i===index?{...r,warnings:v}:r)))}<label className="moderation-setting-field"><span>{w.action}</span><select value={rule.action} onChange={(e)=>setTop("progressive_rules",config.progressive_rules.map((r,i)=>i===index?{...r,action:e.target.value as "timeout"|"kick"|"ban"}:r))}><option value="timeout">{w.timeout}</option><option value="kick">{w.kick}</option><option value="ban">{w.ban}</option></select></label>{numberField(w.duration,rule.duration_minutes,0,40320,(v)=>setTop("progressive_rules",config.progressive_rules.map((r,i)=>i===index?{...r,duration_minutes:v}:r)))}</div>)}</>}
