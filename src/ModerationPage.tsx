@@ -162,3 +162,4 @@ export default function ModerationPage({ guildId, language }: Props) {
       <div className="moderation-mobile-section-list">{sections.map((section) => { const Icon = section.icon; return <button key={section.id} className={active === section.id ? "moderation-mobile-section active" : "moderation-mobile-section"} onClick={() => setActive(section.id)}><Icon size={17}/>{section.title}</button>; })}</div>
     </>}
   </div>;
+}
