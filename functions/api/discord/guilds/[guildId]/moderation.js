@@ -106,7 +106,7 @@ function validateConfig(config) {
     return "Las reglas de sanciones progresivas no son válidas.";
   }
   if ("logs" in config && (!config.logs || typeof config.logs !== "object" || Array.isArray(config.logs) ||
-      Object.entries(config.logs).some(([key, value]) => key === "channels" ? (!value || typeof value !== "object" || Array.isArray(value) || Object.values(value).some((id) => typeof id !== "string" || (id !== "" && !/^\\d{17,20}$/.test(id)))) : typeof value !== "boolean"))) return "Las opciones de registros no son válidas.";
+      Object.entries(config.logs).some(([key, value]) => key === "channels" ? (!value || typeof value !== "object" || Array.isArray(value) || Object.values(value).some((id) => typeof id !== "string" || (id !== "" && !/^\d{17,20}$/.test(id)))) : typeof value !== "boolean"))) return "Las opciones de registros no son válidas.";
   for (const key of ["antispam", "antiraid"]) {
     if (key in config && (!config[key] || typeof config[key] !== "object" || Array.isArray(config[key]))) {
       return "La configuración de " + key + " no es válida.";
