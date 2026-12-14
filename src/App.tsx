@@ -558,7 +558,30 @@ function OwnerPremiumCard({ guildId, language }: { guildId: string; language: st
   </section>;
 }
 
-function PremiumPage({language,guildId}:{language:string;guildId:string}) {\n  const [trialLoading, setTrialLoading] = useState(false);\n  const [trialMessage, setTrialMessage] = useState("");\n  const [trialStarted, setTrialStarted] = useState(false);\n  const trialCopy:Record<string,string[]> = {\n    es:["Activar prueba gratuita de 3 días","Selecciona primero un servidor de Discord.","La prueba gratuita se ha activado durante 3 días.","No se pudo activar la prueba. Comprueba los permisos o si ya se utilizó."],\n    en:["Start 3-day free trial","Select a Discord server first.","Your 3-day free trial is now active.","Could not start the trial. Check permissions or whether it was already used."],\n    fr:["Activer l’essai gratuit de 3 jours","Sélectionnez d’abord un serveur Discord.","Votre essai gratuit de 3 jours est activé.","Impossible d’activer l’essai. Vérifiez les autorisations ou son utilisation précédente."],\n    de:["3-tägigen Gratiszeitraum starten","Wähle zuerst einen Discord-Server aus.","Dein 3-tägiger Gratiszeitraum ist jetzt aktiv.","Der Testzeitraum konnte nicht gestartet werden. Prüfe Berechtigungen oder vorherige Nutzung."],\n    it:["Attiva la prova gratuita di 3 giorni","Seleziona prima un server Discord.","La prova gratuita di 3 giorni è attiva.","Impossibile attivare la prova. Controlla i permessi o se è già stata utilizzata."],\n    pt:["Ativar teste gratuito de 3 dias","Seleciona primeiro um servidor Discord.","O teste gratuito de 3 dias está ativo.","Não foi possível ativar o teste. Verifica as permissões ou se já foi utilizado."]\n  };\n  const trialLabels = trialCopy[language] ?? trialCopy.es;\n  const startTrial = async () => {\n    if (!guildId || trialLoading || trialStarted) { if (!guildId) setTrialMessage(trialLabels[1]); return; }\n    setTrialLoading(true); setTrialMessage("");\n    try {\n      const response = await fetch("/api/premium/trial", { method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({guildId}) });\n      const data = await response.json().catch(() => ({}));\n      if (!response.ok) throw new Error(data.error || trialLabels[3]);\n      setTrialStarted(true); setTrialMessage(trialLabels[2]);\n    } catch (error) { setTrialMessage(error instanceof Error ? error.message : trialLabels[3]); }\n    finally { setTrialLoading(false); }\n  };
+function PremiumPage({language,guildId}:{language:string;guildId:string}) {
+  const [trialLoading, setTrialLoading] = useState(false);
+  const [trialMessage, setTrialMessage] = useState("");
+  const [trialStarted, setTrialStarted] = useState(false);
+  const trialCopy:Record<string,string[]> = {
+    es:["Activar prueba gratuita de 3 días","Selecciona primero un servidor de Discord.","La prueba gratuita se ha activado durante 3 días.","No se pudo activar la prueba. Comprueba los permisos o si ya se utilizó."],
+    en:["Start 3-day free trial","Select a Discord server first.","Your 3-day free trial is now active.","Could not start the trial. Check permissions or whether it was already used."],
+    fr:["Activer l’essai gratuit de 3 jours","Sélectionnez d’abord un serveur Discord.","Votre essai gratuit de 3 jours est activé.","Impossible d’activer l’essai. Vérifiez les autorisations ou son utilisation précédente."],
+    de:["3-tägigen Gratiszeitraum starten","Wähle zuerst einen Discord-Server aus.","Dein 3-tägiger Gratiszeitraum ist jetzt aktiv.","Der Testzeitraum konnte nicht gestartet werden. Prüfe Berechtigungen oder vorherige Nutzung."],
+    it:["Attiva la prova gratuita di 3 giorni","Seleziona prima un server Discord.","La prova gratuita di 3 giorni è attiva.","Impossibile attivare la prova. Controlla i permessi o se è già stata utilizzata."],
+    pt:["Ativar teste gratuito de 3 dias","Seleciona primeiro um servidor Discord.","O teste gratuito de 3 dias está ativo.","Não foi possível ativar o teste. Verifica as permissões ou se já foi utilizado."]
+  };
+  const trialLabels = trialCopy[language] ?? trialCopy.es;
+  const startTrial = async () => {
+    if (!guildId || trialLoading || trialStarted) { if (!guildId) setTrialMessage(trialLabels[1]); return; }
+    setTrialLoading(true); setTrialMessage("");
+    try {
+      const response = await fetch("/api/premium/trial", { method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({guildId}) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || trialLabels[3]);
+      setTrialStarted(true); setTrialMessage(trialLabels[2]);
+    } catch (error) { setTrialMessage(error instanceof Error ? error.message : trialLabels[3]); }
+    finally { setTrialLoading(false); }
+  };
   const copy:Record<string,string[]> = {
     es:["NEXUS BOT PREMIUM","Planes y ventajas","Descubre las opciones Premium para ampliar las herramientas de tu comunidad.","Empieza gratis","Funciones esenciales para gestionar tu comunidad.","23 módulos gratuitos previstos","Niveles, XP y rachas incluidos","Herramientas esenciales de seguridad","Más control para tu comunidad","También disponible por 49,99 € al año.","Acceso a los 23 módulos Premium previstos","Funciones avanzadas y personalización","Prueba gratuita de 3 días","Los pagos y la activación se conectarán en una fase posterior.","Ahorra un 16 % frente al pago mensual."],
     en:["NEXUS BOT PREMIUM","Plans and benefits","Discover Premium options to expand your community tools.","Start for free","Essential features to manage your community.","23 planned free modules","Levels, XP and streaks included","Essential security tools","More control for your community","Also available for €49.99 per year.","Access to all 23 planned Premium modules","Advanced features and customization","3-day free trial","Payments and activation will be connected in a later phase.","Save 16% compared with monthly billing."],
