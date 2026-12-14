@@ -56,19 +56,36 @@ export default function LevelsPage({ onBack, language, guildId }: Props) {
     finally { setSaving(false); }
   };
   if (!guildId) return <div className="empty-state">{t.desc}</div>;
-  return <><button className="back-link" onClick={onBack}>‹ {t.back}</button><div className="page-heading"><div><span className="eyebrow">{t.eyebrow}</span><h1>{t.title}</h1><p>{t.desc}</p></div></div>
-    <section className="content-card settings-section">
-      {loading ? <div className="empty-state">{t.loading}</div> : <>
-        <div className="setting-row"><div><b>{t.enabled}</b><p>{t.enabledDesc}</p></div><button type="button" className={`toggle ${config.enabled ? "toggle-on" : ""}`} role="switch" aria-checked={config.enabled} onClick={() => setConfig(v => ({...v,enabled:!v.enabled}))}><span/></button></div>
+  return <div className="levels-page">
+    <button className="back-link" onClick={onBack}>‹ {t.back}</button>
+    <div className="page-heading"><div><span className="eyebrow">{t.eyebrow}</span><h1>{t.title}</h1><p>{t.desc}</p></div></div>
+    {loading ? <section className="content-card community-role-card"><div className="empty-state">{t.loading}</div></section> : <>
+      <section className="content-card community-role-card levels-card">
+        <div className="card-heading"><div><h3>{t.enabled}</h3><p>{t.enabledDesc}</p></div><button type="button" className={`toggle ${config.enabled ? "toggle-on" : ""}`} role="switch" aria-checked={config.enabled} onClick={() => setConfig(v => ({...v,enabled:!v.enabled}))}><span/></button></div>
+      </section>
+      <section className="content-card community-role-card levels-card">
         <div className="card-heading"><div><h3>{t.xp}</h3></div></div>
-        <div className="settings-grid"><label className="field-label">{t.min}<input type="number" min="1" max="1000" value={config.xp_min} onChange={e=>setConfig(v=>({...v,xp_min:Number(e.target.value)}))}/></label><label className="field-label">{t.max}<input type="number" min="1" max="1000" value={config.xp_max} onChange={e=>setConfig(v=>({...v,xp_max:Number(e.target.value)}))}/></label><label className="field-label">{t.cooldown}<input type="number" min="10" max="3600" value={config.message_cooldown_seconds} onChange={e=>setConfig(v=>({...v,message_cooldown_seconds:Number(e.target.value)}))}/></label></div>
+        <div className="community-form-grid levels-fields">
+          <label className="field-label">{t.min}<input type="number" min="1" max="1000" value={config.xp_min} onChange={e=>setConfig(v=>({...v,xp_min:Number(e.target.value)}))}/></label>
+          <label className="field-label">{t.max}<input type="number" min="1" max="1000" value={config.xp_max} onChange={e=>setConfig(v=>({...v,xp_max:Number(e.target.value)}))}/></label>
+          <label className="field-label">{t.cooldown}<input type="number" min="10" max="3600" value={config.message_cooldown_seconds} onChange={e=>setConfig(v=>({...v,message_cooldown_seconds:Number(e.target.value)}))}/></label>
+        </div>
+      </section>
+      <section className="content-card community-role-card levels-card">
         <div className="card-heading"><div><h3>{t.notice}</h3></div></div>
-        <label className="field-label">{t.channel}<input value={config.level_up_channel_id || ""} onChange={e=>setConfig(v=>({...v,level_up_channel_id:e.target.value || null}))} placeholder="123456789012345678"/></label>
-        <label className="field-label">{t.message}<input value={config.level_up_message} maxLength={500} onChange={e=>setConfig(v=>({...v,level_up_message:e.target.value}))}/></label>
+        <div className="community-form-grid levels-fields">
+          <label className="field-label">{t.channel}<input value={config.level_up_channel_id || ""} onChange={e=>setConfig(v=>({...v,level_up_channel_id:e.target.value || null}))} placeholder="123456789012345678"/></label>
+          <label className="field-label">{t.message}<input value={config.level_up_message} maxLength={500} onChange={e=>setConfig(v=>({...v,level_up_message:e.target.value}))}/></label>
+        </div>
+      </section>
+      <section className="content-card community-role-card levels-card">
         <div className="card-heading"><div><h3>{t.roles}</h3><p>{t.rolesDesc}</p></div></div>
-        <textarea rows={5} value={rolesText} onChange={e=>setRolesText(e.target.value)} placeholder={"5:123456789012345678\n10:234567890123456789"}/>
-        <div className="setting-row"><button className="primary-button" onClick={save} disabled={saving}>{saving ? t.saving : t.save}</button>{message && <span className="soft-status">{message}</span>}</div>
-      </>}
-    </section>
-  </>;
+        <label className="field-label levels-roles-field"><textarea rows={5} value={rolesText} onChange={e=>setRolesText(e.target.value)} placeholder={"5:123456789012345678\n10:234567890123456789"}/></label>
+      </section>
+      <section className="levels-save-row">
+        <button className="primary-button" onClick={save} disabled={saving}>{saving ? t.saving : t.save}</button>
+        {message && <span className="soft-status">{message}</span>}
+      </section>
+    </>}
+  </div>;
 }
