@@ -1,0 +1,74 @@
+import { useEffect, useState } from "react";
+import type { NexusLanguage } from "./data/moduleTranslations";
+
+type Props = { onBack: () => void; language: NexusLanguage; guildId: string };
+type Config = {
+  enabled: boolean; xp_min: number; xp_max: number; message_cooldown_seconds: number;
+  level_up_channel_id: string | null; level_up_message: string;
+  role_rewards: { level: number; roleId: string }[];
+};
+const defaults: Config = { enabled: false, xp_min: 15, xp_max: 25, message_cooldown_seconds: 60, level_up_channel_id: null, level_up_message: "¡{user} ha alcanzado el nivel {level}!", role_rewards: [] };
+const labels: Record<string, Record<string,string>> = {
+  es:{back:"Volver a módulos",eyebrow:"CONFIGURACIÓN DEL SERVIDOR",title:"Niveles, XP y rachas",desc:"Configura la experiencia, la progresión y las recompensas de los miembros.",enabled:"Activar módulo",enabledDesc:"Permitir que los miembros ganen XP por mensajes.",xp:"Experiencia por mensaje",min:"XP mínima",max:"XP máxima",cooldown:"Cooldown (segundos)",notice:"Avisos de subida de nivel",channel:"ID del canal de avisos (opcional)",message:"Mensaje · usa {user} y {level}",roles:"Roles por nivel",rolesDesc:"Una recompensa por línea con el formato nivel:ID_DEL_ROL",save:"Guardar configuración",loading:"Cargando configuración…",saving:"Guardando…",saved:"Configuración guardada. NEXUS BOT la recibirá automáticamente.",error:"No se pudo guardar la configuración."},
+  en:{back:"Back to modules",eyebrow:"SERVER SETTINGS",title:"Levels, XP and streaks",desc:"Configure member experience, progression and rewards.",enabled:"Enable module",enabledDesc:"Allow members to earn XP from messages.",xp:"XP per message",min:"Minimum XP",max:"Maximum XP",cooldown:"Cooldown (seconds)",notice:"Level-up announcements",channel:"Announcement channel ID (optional)",message:"Message · use {user} and {level}",roles:"Level roles",rolesDesc:"One reward per line in level:ROLE_ID format",save:"Save settings",loading:"Loading settings…",saving:"Saving…",saved:"Settings saved. NEXUS BOT will receive them automatically.",error:"Could not save settings."},
+  fr:{back:"Retour aux modules",eyebrow:"PARAMÈTRES DU SERVEUR",title:"Niveaux, XP et séries",desc:"Configurez l’expérience, la progression et les récompenses.",enabled:"Activer le module",enabledDesc:"Permettre aux membres de gagner de l’XP avec leurs messages.",xp:"XP par message",min:"XP minimale",max:"XP maximale",cooldown:"Délai (secondes)",notice:"Annonces de niveau",channel:"ID du salon d’annonces (facultatif)",message:"Message · utilisez {user} et {level}",roles:"Rôles par niveau",rolesDesc:"Une récompense par ligne au format niveau:ID_DU_RÔLE",save:"Enregistrer",loading:"Chargement…",saving:"Enregistrement…",saved:"Paramètres enregistrés. NEXUS BOT les recevra automatiquement.",error:"Impossible d’enregistrer."},
+  de:{back:"Zurück zu Modulen",eyebrow:"SERVER-EINSTELLUNGEN",title:"Level, XP und Serien",desc:"Konfiguriere Erfahrung, Fortschritt und Belohnungen.",enabled:"Modul aktivieren",enabledDesc:"Mitglieder können durch Nachrichten XP sammeln.",xp:"XP pro Nachricht",min:"Minimale XP",max:"Maximale XP",cooldown:"Cooldown (Sekunden)",notice:"Level-Aufstiegsnachrichten",channel:"Kanal-ID (optional)",message:"Nachricht · {user} und {level} verwenden",roles:"Rollen pro Level",rolesDesc:"Eine Belohnung pro Zeile im Format Level:ROLLEN_ID",save:"Einstellungen speichern",loading:"Einstellungen werden geladen…",saving:"Speichern…",saved:"Gespeichert. NEXUS BOT erhält die Einstellungen automatisch.",error:"Speichern fehlgeschlagen."},
+  it:{back:"Torna ai moduli",eyebrow:"IMPOSTAZIONI SERVER",title:"Livelli, XP e serie",desc:"Configura esperienza, progressione e ricompense.",enabled:"Attiva modulo",enabledDesc:"Consenti ai membri di ottenere XP dai messaggi.",xp:"XP per messaggio",min:"XP minima",max:"XP massima",cooldown:"Cooldown (secondi)",notice:"Avvisi di aumento livello",channel:"ID canale avvisi (facoltativo)",message:"Messaggio · usa {user} e {level}",roles:"Ruoli per livello",rolesDesc:"Una ricompensa per riga nel formato livello:ID_RUOLO",save:"Salva configurazione",loading:"Caricamento…",saving:"Salvataggio…",saved:"Configurazione salvata. NEXUS BOT la riceverà automaticamente.",error:"Impossibile salvare."},
+  pt:{back:"Voltar aos módulos",eyebrow:"DEFINIÇÕES DO SERVIDOR",title:"Níveis, XP e sequências",desc:"Configura a experiência, a progressão e as recompensas.",enabled:"Ativar módulo",enabledDesc:"Permitir que os membros ganhem XP com mensagens.",xp:"XP por mensagem",min:"XP mínima",max:"XP máxima",cooldown:"Cooldown (segundos)",notice:"Avisos de subida de nível",channel:"ID do canal de avisos (opcional)",message:"Mensagem · usa {user} e {level}",roles:"Cargos por nível",rolesDesc:"Uma recompensa por linha no formato nível:ID_DO_CARGO",save:"Guardar configuração",loading:"A carregar…",saving:"A guardar…",saved:"Configuração guardada. O NEXUS BOT irá recebê-la automaticamente.",error:"Não foi possível guardar."}
+};
+
+export default function LevelsPage({ onBack, language, guildId }: Props) {
+  const t = labels[language] || labels.es;
+  const [config, setConfig] = useState<Config>(defaults);
+  const [rolesText, setRolesText] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    if (!guildId) return;
+    let active = true;
+    setLoading(true);
+    fetch("/api/discord/guilds/" + guildId + "/levels", { credentials:"same-origin", cache:"no-store" })
+      .then(async response => { const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.error || t.error); return data.config || defaults; })
+      .then(value => { if (!active) return; setConfig({ ...defaults, ...value }); setRolesText((value.role_rewards || []).map((r: {level:number;roleId:string}) => r.level + ":" + r.roleId).join("\n")); })
+      .catch(error => { if (active) setMessage(error.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [guildId]);
+  const save = async () => {
+    if (!guildId || saving) return;
+    const roleRewards = rolesText.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
+      const [level, roleId, ...extra] = line.split(":");
+      return { level:Number(level), roleId, extra };
+    });
+    if (roleRewards.some(item => !Number.isInteger(item.level) || item.level < 1 || !/^\d{17,20}$/.test(item.roleId) || item.extra.length) || new Set(roleRewards.map(item => item.roleId)).size !== roleRewards.length) {
+      setMessage("Revisa las recompensas: utiliza nivel:ID_DEL_ROL, una por línea, sin repetir roles.");
+      return;
+    }
+    setSaving(true); setMessage("");
+    try {
+      const payload = { ...config, level_up_channel_id: config.level_up_channel_id || null, role_rewards: roleRewards.map(({level,roleId}) => ({level,roleId})) };
+      const response = await fetch("/api/discord/guilds/" + guildId + "/levels", { method:"PUT", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || t.error);
+      setConfig({ ...defaults, ...data.config }); setMessage(t.saved);
+    } catch (error) { setMessage(error instanceof Error ? error.message : t.error); }
+    finally { setSaving(false); }
+  };
+  if (!guildId) return <div className="empty-state">{t.desc}</div>;
+  return <><button className="back-link" onClick={onBack}>‹ {t.back}</button><div className="page-heading"><div><span className="eyebrow">{t.eyebrow}</span><h1>{t.title}</h1><p>{t.desc}</p></div></div>
+    <section className="content-card settings-section">
+      {loading ? <div className="empty-state">{t.loading}</div> : <>
+        <div className="setting-row"><div><b>{t.enabled}</b><p>{t.enabledDesc}</p></div><button type="button" className={`toggle ${config.enabled ? "toggle-on" : ""}`} role="switch" aria-checked={config.enabled} onClick={() => setConfig(v => ({...v,enabled:!v.enabled}))}><span/></button></div>
+        <div className="card-heading"><div><h3>{t.xp}</h3></div></div>
+        <div className="settings-grid"><label className="field-label">{t.min}<input type="number" min="1" max="1000" value={config.xp_min} onChange={e=>setConfig(v=>({...v,xp_min:Number(e.target.value)}))}/></label><label className="field-label">{t.max}<input type="number" min="1" max="1000" value={config.xp_max} onChange={e=>setConfig(v=>({...v,xp_max:Number(e.target.value)}))}/></label><label className="field-label">{t.cooldown}<input type="number" min="10" max="3600" value={config.message_cooldown_seconds} onChange={e=>setConfig(v=>({...v,message_cooldown_seconds:Number(e.target.value)}))}/></label></div>
+        <div className="card-heading"><div><h3>{t.notice}</h3></div></div>
+        <label className="field-label">{t.channel}<input value={config.level_up_channel_id || ""} onChange={e=>setConfig(v=>({...v,level_up_channel_id:e.target.value || null}))} placeholder="123456789012345678"/></label>
+        <label className="field-label">{t.message}<input value={config.level_up_message} maxLength={500} onChange={e=>setConfig(v=>({...v,level_up_message:e.target.value}))}/></label>
+        <div className="card-heading"><div><h3>{t.roles}</h3><p>{t.rolesDesc}</p></div></div>
+        <textarea rows={5} value={rolesText} onChange={e=>setRolesText(e.target.value)} placeholder={"5:123456789012345678\n10:234567890123456789"}/>
+        <div className="setting-row"><button className="primary-button" onClick={save} disabled={saving}>{saving ? t.saving : t.save}</button>{message && <span className="soft-status">{message}</span>}</div>
+      </>}
+    </section>
+  </>;
+}
