@@ -10,6 +10,7 @@ const DEFAULT_CONFIG = {
   message_cooldown_seconds: 60,
   level_up_channel_id: null,
   level_up_message: "¡{user} ha alcanzado el nivel {level}!",
+  level_up_image_url: "",
   role_rewards: []
 };
 
@@ -44,6 +45,7 @@ function validate(config) {
   if ("message_cooldown_seconds" in config && (!Number.isInteger(config.message_cooldown_seconds) || config.message_cooldown_seconds < 10 || config.message_cooldown_seconds > 3600)) return "El cooldown debe estar entre 10 y 3600 segundos.";
   if ("level_up_channel_id" in config && config.level_up_channel_id !== null && (typeof config.level_up_channel_id !== "string" || !/^\d{17,20}$/.test(config.level_up_channel_id))) return "El canal de avisos no es válido.";
   if ("level_up_message" in config && (typeof config.level_up_message !== "string" || !config.level_up_message.trim() || config.level_up_message.length > 500)) return "El mensaje debe tener entre 1 y 500 caracteres.";
+  if ("level_up_image_url" in config && (typeof config.level_up_image_url !== "string" || config.level_up_image_url.length > 2048 || (config.level_up_image_url && !/^https:\/\//i.test(config.level_up_image_url)))) return "La imagen debe utilizar una URL HTTPS válida de hasta 2048 caracteres.";
   if ("role_rewards" in config && (!Array.isArray(config.role_rewards) || config.role_rewards.length > 50 || config.role_rewards.some((item) => !item || !Number.isInteger(item.level) || item.level < 1 || item.level > 100000 || typeof item.roleId !== "string" || !/^\d{17,20}$/.test(item.roleId)) || new Set(config.role_rewards.map((item) => item.roleId)).size !== config.role_rewards.length)) return "Las recompensas deben ser una lista de hasta 50 roles válidos, sin duplicados.";
   return null;
 }
