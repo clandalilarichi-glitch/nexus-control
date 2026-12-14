@@ -8,5 +8,15 @@
       "binding": "AUTH_SESSIONS",
       "id": "a77af23b107c44fd91086d080d476f1a"
     }
-  ]
+  ],
+  "env": {
+    "preview": {
+      "kv_namespaces": [
+        {
+          "binding": "AUTH_SESSIONS",
+          "id": "d0073625706247bda078005372294a1e"
+        }
+      ]
+    }
+  }
 }

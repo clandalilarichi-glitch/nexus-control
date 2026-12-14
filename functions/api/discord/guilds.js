@@ -9,6 +9,17 @@ export async function onRequestGet({ request, env }) {
 
   try {
     const guilds = await discordFetch("/users/@me/guilds", session.accessToken);
+    const rawBotGuildIds = env.AUTH_SESSIONS ? await env.AUTH_SESSIONS.get("bot:installed-guild-ids") : null;
+    let botGuildIds = null;
+    if (rawBotGuildIds) {
+      try {
+        const parsed = JSON.parse(rawBotGuildIds);
+        if (Array.isArray(parsed.guildIds) && Date.now() - Date.parse(parsed.updatedAt) <= 15 * 60 * 1000) {
+          botGuildIds = new Set(parsed.guildIds.filter((id) => typeof id === "string"));
+        }
+      } catch { /* Treat stale or malformed presence data as unavailable. */ }
+    }
+
     const manageable = guilds
       .filter((guild) => {
         const permissions = BigInt(guild.permissions || "0");
@@ -19,6 +30,7 @@ export async function onRequestGet({ request, env }) {
         name: guild.name,
         icon: guild.icon,
         owner: Boolean(guild.owner),
+        hasBot: botGuildIds ? botGuildIds.has(guild.id) : null,
       }));
     return json({ guilds: manageable });
   } catch {
