@@ -1,6 +1,7 @@
 import { json } from "../../_lib/auth.js";
 
 const STATS_KEY = "bot:global-stats";
+const GUILD_IDS_KEY = "bot:installed-guild-ids";
 
 async function safeEqual(left, right) {
   const encoder = new TextEncoder();
@@ -43,7 +44,16 @@ export async function onRequestPost({ request, env }) {
     return json({ error: "estimatedUserCount debe ser un entero entre 0 y 1000000000." }, 400);
   }
 
-  const stats = { guildCount, estimatedUserCount, updatedAt: new Date().toISOString() };
+  const guildIds = body?.guildIds;
+  if (guildIds !== undefined && (!Array.isArray(guildIds) || guildIds.length > 100000 || guildIds.some((id) => typeof id !== "string" || !/^\\d{17,20}$/.test(id)))) {
+    return json({ error: "guildIds debe ser una lista válida de identificadores de Discord." }, 400);
+  }
+
+  const updatedAt = new Date().toISOString();
+  const stats = { guildCount, estimatedUserCount, updatedAt };
   await env.AUTH_SESSIONS.put(STATS_KEY, JSON.stringify(stats));
+  if (Array.isArray(guildIds)) {
+    await env.AUTH_SESSIONS.put(GUILD_IDS_KEY, JSON.stringify({ guildIds: [...new Set(guildIds)], updatedAt }));
+  }
   return json({ success: true, ...stats });
 }
