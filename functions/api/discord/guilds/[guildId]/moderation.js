@@ -12,6 +12,9 @@ const DEFAULT_CONFIG = {
   warnings_dm_enabled: true,
   warnings_limit: 3,
   sanctions_dm_enabled: true,
+  temporary_bans_enabled: false,
+  temporary_ban_duration_minutes: 1440,
+  sanction_template: "",
   progressive_enabled: false,
   progressive_rules: [
     { warnings: 3, action: "timeout", duration_minutes: 10 },
@@ -23,7 +26,8 @@ const DEFAULT_CONFIG = {
     member_events: true,
     message_events: false,
     role_events: false,
-    security_events: false
+    security_events: false,
+    channels: { moderation: "", member_events: "", message_events: "", role_events: "", security_events: "" }
   },
   antispam: {
     enabled: false,
@@ -79,7 +83,7 @@ function validateConfig(config) {
   const allowed = new Set(Object.keys(DEFAULT_CONFIG));
   for (const key of Object.keys(config)) if (!allowed.has(key)) return "Campo no permitido: " + key;
 
-  for (const key of ["enabled", "warnings_enabled", "warnings_dm_enabled", "sanctions_dm_enabled", "progressive_enabled"]) {
+  for (const key of ["enabled", "warnings_enabled", "warnings_dm_enabled", "sanctions_dm_enabled", "temporary_bans_enabled", "progressive_enabled"]) {
     if (key in config && typeof config[key] !== "boolean") return key + " debe ser booleano.";
   }
   if ("logs_channel_id" in config && config.logs_channel_id !== null &&
@@ -90,6 +94,8 @@ function validateConfig(config) {
       config.moderator_role_ids.some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id)))) {
     return "Los roles de moderación no son válidos.";
   }
+  if ("temporary_ban_duration_minutes" in config && (!Number.isInteger(config.temporary_ban_duration_minutes) || config.temporary_ban_duration_minutes < 1 || config.temporary_ban_duration_minutes > 40320)) return "La duración del baneo temporal debe estar entre 1 y 40320 minutos.";
+  if ("sanction_template" in config && (typeof config.sanction_template !== "string" || config.sanction_template.length > 500)) return "La plantilla de sanción no es válida.";
   if ("warnings_limit" in config && (!Number.isInteger(config.warnings_limit) || config.warnings_limit < 1 || config.warnings_limit > 100)) {
     return "El límite de avisos debe estar entre 1 y 100.";
   }
@@ -100,7 +106,7 @@ function validateConfig(config) {
     return "Las reglas de sanciones progresivas no son válidas.";
   }
   if ("logs" in config && (!config.logs || typeof config.logs !== "object" || Array.isArray(config.logs) ||
-      Object.values(config.logs).some((value) => typeof value !== "boolean"))) return "Las opciones de registros no son válidas.";
+      Object.entries(config.logs).some(([key, value]) => key === "channels" ? (!value || typeof value !== "object" || Array.isArray(value) || Object.values(value).some((id) => typeof id !== "string" || (id !== "" && !/^\\d{17,20}$/.test(id)))) : typeof value !== "boolean"))) return "Las opciones de registros no son válidas.";
   for (const key of ["antispam", "antiraid"]) {
     if (key in config && (!config[key] || typeof config[key] !== "object" || Array.isArray(config[key]))) {
       return "La configuración de " + key + " no es válida.";
@@ -144,7 +150,7 @@ export async function onRequestGet({ request, env, params }) {
   try {
     const saved = JSON.parse(raw);
     return json({ ...saved, config: { ...DEFAULT_CONFIG, ...saved.config,
-      logs: { ...DEFAULT_CONFIG.logs, ...saved.config?.logs },
+      logs: { ...DEFAULT_CONFIG.logs, ...saved.config?.logs, channels: { ...DEFAULT_CONFIG.logs.channels, ...saved.config?.logs?.channels } },
       antispam: { ...DEFAULT_CONFIG.antispam, ...saved.config?.antispam },
       antiraid: { ...DEFAULT_CONFIG.antiraid, ...saved.config?.antiraid }
     } });
@@ -181,7 +187,7 @@ export async function onRequestPut({ request, env, params }) {
     ...DEFAULT_CONFIG,
     ...current.config,
     ...body,
-    logs: { ...DEFAULT_CONFIG.logs, ...current.config?.logs, ...body.logs },
+    logs: { ...DEFAULT_CONFIG.logs, ...current.config?.logs, ...body.logs, channels: { ...DEFAULT_CONFIG.logs.channels, ...current.config?.logs?.channels, ...body.logs?.channels } },
     antispam: { ...DEFAULT_CONFIG.antispam, ...current.config?.antispam, ...body.antispam },
     antiraid: { ...DEFAULT_CONFIG.antiraid, ...current.config?.antiraid, ...body.antiraid }
   };
