@@ -552,3 +552,18 @@
 .moderation-settings-panel>p{margin:0;color:#8fa2bc;font-size:11px;line-height:1.55}
 .moderation-settings-panel .primary-button{justify-self:start;min-height:40px;padding:0 18px}
 @media(max-width:560px){.moderation-settings-panel{padding:13px}.moderation-rule-row{grid-template-columns:1fr}}
+
+
+/* Desktop sidebar: keep all navigation entries reachable on short screens */
+@media(min-width:1101px){
+  .sidebar{
+    height:100vh;
+    height:100dvh;
+    overflow-y:auto;
+    overflow-x:hidden;
+    overscroll-behavior-y:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  .main-nav{flex:none}
+  .sidebar-bottom{margin-top:22px;flex:none}
+}
