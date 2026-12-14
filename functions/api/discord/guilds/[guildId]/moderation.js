@@ -1,0 +1,191 @@
+import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
+
+const PREFIX = "moderation:config:";
+const ADMINISTRATOR = 0x8n;
+const MANAGE_GUILD = 0x20n;
+
+const DEFAULT_CONFIG = {
+  enabled: false,
+  logs_channel_id: null,
+  moderator_role_ids: [],
+  warnings_enabled: true,
+  warnings_dm_enabled: true,
+  warnings_limit: 3,
+  sanctions_dm_enabled: true,
+  progressive_enabled: false,
+  progressive_rules: [
+    { warnings: 3, action: "timeout", duration_minutes: 10 },
+    { warnings: 5, action: "timeout", duration_minutes: 60 },
+    { warnings: 7, action: "timeout", duration_minutes: 1440 }
+  ],
+  logs: {
+    moderation: true,
+    member_events: true,
+    message_events: false,
+    role_events: false,
+    security_events: false
+  },
+  antispam: {
+    enabled: false,
+    repeated_messages: true,
+    message_limit: 5,
+    message_interval_seconds: 8,
+    mass_mentions: true,
+    mention_limit: 5,
+    delete_messages: true,
+    automatic_warnings: true,
+    suspicious_links: false,
+    emoji_limit: 10,
+    character_limit: 1500
+  },
+  antiraid: {
+    enabled: false,
+    join_limit: 8,
+    interval_seconds: 20,
+    alert_staff: true,
+    extra_verification: false,
+    temporary_join_lock: false
+  }
+};
+
+async function authorizeGuild(request, env, guildId) {
+  const session = await getSession(request, env);
+  if (!session) return { error: json({ error: "Inicia sesión con Discord para continuar." }, 401) };
+
+  const cacheKey = `moderation:permission:${session.sessionId}:${guildId}`;
+  const cached = await env.AUTH_SESSIONS.get(cacheKey);
+  let guild = null;
+  if (cached) {
+    try { guild = JSON.parse(cached); } catch { guild = null; }
+  }
+
+  if (!guild) {
+    const guilds = await discordFetch("/users/@me/guilds", session.accessToken);
+    const found = guilds.find((item) => item.id === guildId);
+    if (!found) return { error: json({ error: "No tienes acceso a este servidor." }, 403) };
+    guild = { id: found.id, owner: Boolean(found.owner), permissions: found.permissions || "0" };
+    await env.AUTH_SESSIONS.put(cacheKey, JSON.stringify(guild), { expirationTtl: 120 });
+  }
+
+  const permissions = BigInt(guild.permissions || "0");
+  if (!guild.owner && (permissions & ADMINISTRATOR) !== ADMINISTRATOR && (permissions & MANAGE_GUILD) !== MANAGE_GUILD) {
+    return { error: json({ error: "Necesitas permisos para gestionar el servidor." }, 403) };
+  }
+  return { session, guild };
+}
+
+function validateConfig(config) {
+  if (!config || typeof config !== "object" || Array.isArray(config)) return "La configuración debe ser un objeto JSON.";
+  const allowed = new Set(Object.keys(DEFAULT_CONFIG));
+  for (const key of Object.keys(config)) if (!allowed.has(key)) return "Campo no permitido: " + key;
+
+  for (const key of ["enabled", "warnings_enabled", "warnings_dm_enabled", "sanctions_dm_enabled", "progressive_enabled"]) {
+    if (key in config && typeof config[key] !== "boolean") return key + " debe ser booleano.";
+  }
+  if ("logs_channel_id" in config && config.logs_channel_id !== null &&
+      (typeof config.logs_channel_id !== "string" || !/^\d{17,20}$/.test(config.logs_channel_id))) {
+    return "El canal de registros no es válido.";
+  }
+  if ("moderator_role_ids" in config && (!Array.isArray(config.moderator_role_ids) || config.moderator_role_ids.length > 20 ||
+      config.moderator_role_ids.some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id)))) {
+    return "Los roles de moderación no son válidos.";
+  }
+  if ("warnings_limit" in config && (!Number.isInteger(config.warnings_limit) || config.warnings_limit < 1 || config.warnings_limit > 100)) {
+    return "El límite de avisos debe estar entre 1 y 100.";
+  }
+  if ("progressive_rules" in config && (!Array.isArray(config.progressive_rules) || config.progressive_rules.length > 50 ||
+      config.progressive_rules.some((rule) => !rule || !Number.isInteger(rule.warnings) || rule.warnings < 1 ||
+        !["timeout", "kick", "ban"].includes(rule.action) || !Number.isInteger(rule.duration_minutes) ||
+        rule.duration_minutes < 0 || rule.duration_minutes > 40320))) {
+    return "Las reglas de sanciones progresivas no son válidas.";
+  }
+  if ("logs" in config && (!config.logs || typeof config.logs !== "object" || Array.isArray(config.logs) ||
+      Object.values(config.logs).some((value) => typeof value !== "boolean"))) return "Las opciones de registros no son válidas.";
+  for (const key of ["antispam", "antiraid"]) {
+    if (key in config && (!config[key] || typeof config[key] !== "object" || Array.isArray(config[key]))) {
+      return "La configuración de " + key + " no es válida.";
+    }
+  }
+  if ("antispam" in config) {
+    const value = config.antispam;
+    const bools = ["enabled", "repeated_messages", "mass_mentions", "delete_messages", "automatic_warnings", "suspicious_links"];
+    if (bools.some((key) => key in value && typeof value[key] !== "boolean")) return "Las opciones de anti-spam deben ser booleanas.";
+    const ranges = { message_limit: [2, 30], message_interval_seconds: [2, 60], mention_limit: [2, 50], emoji_limit: [1, 100], character_limit: [100, 4000] };
+    for (const [key, [min, max]] of Object.entries(ranges)) {
+      if (key in value && (!Number.isInteger(value[key]) || value[key] < min || value[key] > max)) return "Valor no válido para anti-spam: " + key;
+    }
+  }
+  if ("antiraid" in config) {
+    const value = config.antiraid;
+    const bools = ["enabled", "alert_staff", "extra_verification", "temporary_join_lock"];
+    if (bools.some((key) => key in value && typeof value[key] !== "boolean")) return "Las opciones de anti-raid deben ser booleanas.";
+    const ranges = { join_limit: [2, 100], interval_seconds: [5, 300] };
+    for (const [key, [min, max]] of Object.entries(ranges)) {
+      if (key in value && (!Number.isInteger(value[key]) || value[key] < min || value[key] > max)) return "Valor no válido para anti-raid: " + key;
+    }
+  }
+  return null;
+}
+
+export async function onRequestGet({ request, env, params }) {
+  const guildId = params.guildId;
+  if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
+  let access;
+  try { access = await authorizeGuild(request, env, guildId); }
+  catch (error) {
+    console.error("[MODERATION] Error verificando acceso a Discord:", error);
+    return json({ error: "No se pudieron verificar los permisos de Discord." }, 502);
+  }
+  if (access.error) return access.error;
+  if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
+
+  const raw = await env.AUTH_SESSIONS.get(PREFIX + guildId);
+  if (!raw) return json({ config: DEFAULT_CONFIG, updatedAt: null });
+  try {
+    const saved = JSON.parse(raw);
+    return json({ ...saved, config: { ...DEFAULT_CONFIG, ...saved.config,
+      logs: { ...DEFAULT_CONFIG.logs, ...saved.config?.logs },
+      antispam: { ...DEFAULT_CONFIG.antispam, ...saved.config?.antispam },
+      antiraid: { ...DEFAULT_CONFIG.antiraid, ...saved.config?.antiraid }
+    } });
+  } catch {
+    return json({ error: "La configuración guardada no es válida." }, 500);
+  }
+}
+
+export async function onRequestPut({ request, env, params }) {
+  const guildId = params.guildId;
+  if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
+  let access;
+  try { access = await authorizeGuild(request, env, guildId); }
+  catch (error) {
+    console.error("[MODERATION] Error verificando acceso a Discord:", error);
+    return json({ error: "No se pudieron verificar los permisos de Discord." }, 502);
+  }
+  if (access.error) return access.error;
+  if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
+
+  let body;
+  try { body = await request.json(); }
+  catch { return json({ error: "El cuerpo debe ser JSON válido." }, 400); }
+  const validationError = validateConfig(body);
+  if (validationError) return json({ error: validationError }, 400);
+
+  const key = PREFIX + guildId;
+  let current = { config: DEFAULT_CONFIG };
+  const raw = await env.AUTH_SESSIONS.get(key);
+  if (raw) {
+    try { current = JSON.parse(raw); } catch { current = { config: DEFAULT_CONFIG }; }
+  }
+  const config = {
+    ...DEFAULT_CONFIG,
+    ...current.config,
+    ...body,
+    logs: { ...DEFAULT_CONFIG.logs, ...current.config?.logs, ...body.logs },
+    antispam: { ...DEFAULT_CONFIG.antispam, ...current.config?.antispam, ...body.antispam },
+    antiraid: { ...DEFAULT_CONFIG.antiraid, ...current.config?.antiraid, ...body.antiraid }
+  };
+  const saved = { guildId, config, updatedAt: new Date().toISOString() };
+  await env.AUTH_SESSIONS.put(key, JSON.stringify(saved));
+  return json({ success: true, ...saved });
+}
