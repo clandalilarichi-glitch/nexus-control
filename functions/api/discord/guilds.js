@@ -10,7 +10,7 @@ export async function onRequestGet({ request, env }) {
   try {
     const guilds = await discordFetch("/users/@me/guilds", session.accessToken);
     const rawBotGuildIds = env.AUTH_SESSIONS ? await env.AUTH_SESSIONS.get("bot:installed-guild-ids") : null;
-    let botGuildIds = new Set();
+    let botGuildIds = null;
     if (rawBotGuildIds) {
       try {
         const parsed = JSON.parse(rawBotGuildIds);
@@ -30,7 +30,7 @@ export async function onRequestGet({ request, env }) {
         name: guild.name,
         icon: guild.icon,
         owner: Boolean(guild.owner),
-        hasBot: botGuildIds.has(guild.id),
+        hasBot: botGuildIds ? botGuildIds.has(guild.id) : null,
       }));
     return json({ guilds: manageable });
   } catch {
