@@ -45,7 +45,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   const guildIds = body?.guildIds;
-  if (guildIds !== undefined && (!Array.isArray(guildIds) || guildIds.length > 100000 || guildIds.some((id) => typeof id !== "string" || !/^\\d{17,20}$/.test(id)))) {
+  if (guildIds !== undefined && (!Array.isArray(guildIds) || guildIds.length > 100000 || guildIds.some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id)))) {
     return json({ error: "guildIds debe ser una lista válida de identificadores de Discord." }, 400);
   }
 
