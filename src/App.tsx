@@ -257,7 +257,9 @@ function App() {
         </header>
 
         <div className="page-content">
-          {selected ? (
+          {selected ? selected.id === "moderacion" ? (
+            <ModerationPage guildId={selectedGuildId} language={language}/>
+          ) : (
             <ModuleDetail module={selected} onBack={openModules} language={language} guildId={selectedGuildId}/>
           ) : view === "overview" ? (
             <Overview onModules={() => { recordActivity("Módulos", "Acceso al catálogo de módulos"); openModules(); }} onServers={() => { recordActivity("Mis servidores", "Acceso a la lista de servidores"); setView("servers"); }} onClearActivity={() => setActivity([])} activity={activity} authUser={authUser} selectedGuildId={selectedGuildId} guildCount={guilds.length} botGuildCount={botGuildCount} estimatedUserCount={estimatedUserCount} apiStatus={apiStatus} language={language}/>
