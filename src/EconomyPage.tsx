@@ -18,10 +18,19 @@ const labels: Record<string, Record<string,string>> = {
   pt:{back:"Voltar aos módulos",eyebrow:"DEFINIÇÕES DO SERVIDOR",title:"Economia",desc:"Gere o catálogo da loja e os artigos que os membros podem comprar com moedas.",catalog:"Catálogo da loja",key:"Chave",name:"Nome do artigo",description:"Descrição",category:"Categoria",price:"Preço em moedas",stock:"Stock (vazio = ilimitado)",weekly:"Artigo semanal",active:"Disponível na loja",add:"Adicionar artigo",save:"Guardar catálogo",loading:"A carregar…",saving:"A guardar…",saved:"Catálogo guardado. O NEXUS BOT irá recebê-lo automaticamente.",error:"Não foi possível guardar.",remove:"Remover",empty:"Ainda não há artigos. Adiciona o primeiro para aparecer em /shop.",roles:"Cargos",objects:"Objetos",experience:"Experiência",customization:"Personalização",packs:"Pacotes",weekly_label:"Missões semanais",hint:"Os membros podem usar /shop, /buy e /inventory.",roleId:"ID do cargo do Discord",durationHours:"Duração em horas (vazio = permanente)",xpAmount:"Experiência a conceder",permanent:"Permanente"}
 };
 const defaultRobbery: RobberySettings = { success_chance_percent:50, cooldown_minutes:60, max_amount:5000, fine_percent:25 };
+const robberyLabels: Record<string, Record<string,string>> = {
+  es:{title:"Robos · configuración FREE",desc:"Configura los límites del comando /rob para este servidor.",chance:"Probabilidad de éxito (%)",cooldown:"Cooldown (minutos)",max:"Máximo de monedas por robo",fine:"Multa si falla (%)"},
+  en:{title:"Robbery · FREE settings",desc:"Configure the /rob limits for this server.",chance:"Success chance (%)",cooldown:"Cooldown (minutes)",max:"Maximum coins per robbery",fine:"Failure fine (%)"},
+  fr:{title:"Vol · paramètres FREE",desc:"Configurez les limites de /rob pour ce serveur.",chance:"Probabilité de réussite (%)",cooldown:"Délai (minutes)",max:"Montant maximum par vol",fine:"Amende en cas d'échec (%)"},
+  de:{title:"Raub · FREE-Einstellungen",desc:"Konfiguriere die /rob-Grenzen für diesen Server.",chance:"Erfolgswahrscheinlichkeit (%)",cooldown:"Abklingzeit (Minuten)",max:"Maximale Münzen pro Raub",fine:"Strafe bei Fehlschlag (%)"},
+  it:{title:"Furti · impostazioni FREE",desc:"Configura i limiti di /rob per questo server.",chance:"Probabilità di successo (%)",cooldown:"Cooldown (minuti)",max:"Monete massime per furto",fine:"Multa in caso di fallimento (%)"},
+  pt:{title:"Roubos · configuração FREE",desc:"Configura os limites do comando /rob para este servidor.",chance:"Probabilidade de sucesso (%)",cooldown:"Cooldown (minutos)",max:"Máximo de moedas por roubo",fine:"Multa em caso de falha (%)"}
+};
 const blank = (): ShopItem => ({ item_key:"", name:"", description:"", category:"objects", price:100, stock:null, weekly_only:false, active:true, metadata:{} });
 
 export default function EconomyPage({ onBack, language, guildId }: Props) {
   const t = labels[language] || labels.es;
+  const rt = robberyLabels[language] || robberyLabels.es;
   const [items,setItems] = useState<ShopItem[]>([]);
   const [draft,setDraft] = useState<ShopItem>(blank());
   const [robbery,setRobbery] = useState<RobberySettings>(defaultRobbery);
@@ -73,12 +82,12 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
         </div>)}</div>}
       </section>
       <section className="content-card community-role-card levels-card">
-        <div className="card-heading"><div><h3>Robos · configuración FREE</h3><p>Configura los límites del comando /rob para este servidor.</p></div></div>
+        <div className="card-heading"><div><h3>{rt.title}</h3><p>{rt.desc}</p></div></div>
         <div className="community-form-grid levels-fields">
-          <label className="field-label">Probabilidad de éxito (%)<input type="number" min="1" max="100" value={robbery.success_chance_percent} onChange={e=>setRobbery(v=>({...v,success_chance_percent:Number(e.target.value)}))}/></label>
-          <label className="field-label">Cooldown (minutos)<input type="number" min="1" max="10080" value={robbery.cooldown_minutes} onChange={e=>setRobbery(v=>({...v,cooldown_minutes:Number(e.target.value)}))}/></label>
-          <label className="field-label">Máximo de monedas por robo<input type="number" min="1" max="1000000000" value={robbery.max_amount} onChange={e=>setRobbery(v=>({...v,max_amount:Number(e.target.value)}))}/></label>
-          <label className="field-label">Multa si falla (%)<input type="number" min="1" max="100" value={robbery.fine_percent} onChange={e=>setRobbery(v=>({...v,fine_percent:Number(e.target.value)}))}/></label>
+          <label className="field-label">{rt.chance}<input type="number" min="1" max="100" value={robbery.success_chance_percent} onChange={e=>setRobbery(v=>({...v,success_chance_percent:Number(e.target.value)}))}/></label>
+          <label className="field-label">{rt.cooldown}<input type="number" min="1" max="10080" value={robbery.cooldown_minutes} onChange={e=>setRobbery(v=>({...v,cooldown_minutes:Number(e.target.value)}))}/></label>
+          <label className="field-label">{rt.max}<input type="number" min="1" max="1000000000" value={robbery.max_amount} onChange={e=>setRobbery(v=>({...v,max_amount:Number(e.target.value)}))}/></label>
+          <label className="field-label">{rt.fine}<input type="number" min="1" max="100" value={robbery.fine_percent} onChange={e=>setRobbery(v=>({...v,fine_percent:Number(e.target.value)}))}/></label>
         </div>
       </section>
       <section className="content-card community-role-card levels-card">
