@@ -4,6 +4,8 @@ const PREFIX = "economy:config:";
 const ADMINISTRATOR = 0x8n;
 const MANAGE_GUILD = 0x20n;
 const CATEGORIES = new Set(["roles","objects","experience","customization","packs","weekly"]);
+const RPG_ACTIVITIES = ["fishing","mining","exploration","woodcutting","crafting","pets","professions","market","clubs","golems"];
+const DEFAULT_RPG = { enabled: true, activities: Object.fromEntries(RPG_ACTIVITIES.map(key => [key, { enabled: true, cooldown_seconds: 300, reward_xp: 10 }])) };
 
 async function authorizeGuild(request, env, guildId) {
   const session = await getSession(request, env);
@@ -56,6 +58,17 @@ function validate(body) {
     }
     if (item.category === "experience" && (!Number.isSafeInteger(metadata.xp_amount) || metadata.xp_amount < 1 || metadata.xp_amount > 1000000000)) return "Los artículos de experiencia necesitan una cantidad de XP entre 1 y 1.000.000.000.";
   }
+  const rpg = body.rpg || DEFAULT_RPG;
+  if (!rpg || typeof rpg !== "object" || Array.isArray(rpg) || typeof rpg.enabled !== "boolean" ||
+      !rpg.activities || typeof rpg.activities !== "object" || Array.isArray(rpg.activities))
+    return "La configuración de Economía RPG no es válida.";
+  for (const key of RPG_ACTIVITIES) {
+    const setting = rpg.activities[key];
+    if (!setting || typeof setting !== "object" || typeof setting.enabled !== "boolean" ||
+        !Number.isSafeInteger(setting.cooldown_seconds) || setting.cooldown_seconds < 0 || setting.cooldown_seconds > 86400 ||
+        !Number.isSafeInteger(setting.reward_xp) || setting.reward_xp < 0 || setting.reward_xp > 1000000)
+      return "La configuración RPG de " + key + " no es válida.";
+  }
   const roleSalaries = body.role_salaries || [];
   if (!Array.isArray(roleSalaries) || roleSalaries.length > 100) return "Puedes configurar hasta 100 salarios por servidor.";
   const salaryRoles = new Set();
@@ -106,7 +119,7 @@ export async function onRequestGet({ request, env, params }) {
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
   const raw = await env.AUTH_SESSIONS.get(PREFIX + guildId);
-  if (!raw) return json({ guildId, items: [], robbery: { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, activities: {}, activity_rewards: { chat: { enabled: true, reward: 5, cooldown_seconds: 60, daily_limit: 300 }, voice: { enabled: true, reward: 10, interval_minutes: 10, daily_limit: 300 } }, role_salaries: [], updatedAt: null });
+  if (!raw) return json({ guildId, items: [], robbery: { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, activities: {}, rpg: DEFAULT_RPG, activity_rewards: { chat: { enabled: true, reward: 5, cooldown_seconds: 60, daily_limit: 300 }, voice: { enabled: true, reward: 10, interval_minutes: 10, daily_limit: 300 } }, role_salaries: [], updatedAt: null });
   try { return json(JSON.parse(raw)); } catch { return json({ error: "El catálogo guardado no es válido." }, 500); }
 }
 
@@ -135,7 +148,7 @@ export async function onRequestPut({ request, env, params }) {
     chat: { enabled: chatReward.enabled, reward: chatReward.reward, cooldown_seconds: chatReward.cooldown_seconds, daily_limit: chatReward.daily_limit },
     voice: { enabled: voiceReward.enabled, reward: voiceReward.reward, interval_minutes: voiceReward.interval_minutes, daily_limit: voiceReward.daily_limit }
   };
-  const saved = { guildId, items: body.items, robbery, activities, activity_rewards, role_salaries, updatedAt: new Date().toISOString() };
+  const saved = { guildId, items: body.items, robbery, activities, rpg: body.rpg || DEFAULT_RPG, activity_rewards, role_salaries, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(PREFIX + guildId, JSON.stringify(saved));
   return json({ success: true, ...saved });
 }
