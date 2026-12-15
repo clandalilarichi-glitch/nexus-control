@@ -62,7 +62,13 @@ function validate(body) {
   for (const command of ["work", "crime", "slut"]) {
     const messages = activities[command] || {};
     if (!messages || typeof messages !== "object" || Array.isArray(messages)) return "Los mensajes de " + command + " no son válidos.";
-    for (const key of ["success", "failure"]) if (messages[key] !== undefined && (typeof messages[key] !== "string" || messages[key].length > 1500)) return "Cada mensaje puede tener como máximo 1.500 caracteres.";
+    for (const key of ["success", "failure"]) {
+      if (messages[key] !== undefined) {
+        const list = Array.isArray(messages[key]) ? messages[key] : [messages[key]];
+        if (!list.length || list.length > 20 || list.some(message => typeof message !== "string" || !message.trim() || message.length > 1500))
+          return "Cada resultado debe contener entre 1 y 20 mensajes de hasta 1.500 caracteres cada uno.";
+      }
+    }
   }
   if (!Number.isSafeInteger(robbery.success_chance_percent) || robbery.success_chance_percent < 1 || robbery.success_chance_percent > 100) return "La probabilidad de éxito debe estar entre 1 y 100 %.";
   if (!Number.isSafeInteger(robbery.cooldown_minutes) || robbery.cooldown_minutes < 1 || robbery.cooldown_minutes > 10080) return "El cooldown debe estar entre 1 y 10.080 minutos.";
@@ -91,6 +97,13 @@ export async function onRequestPut({ request, env, params }) {
   const error = validate(body);
   if (error) return json({ error }, 400);
   const robbery = body.robbery || { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 };
+  const activities = Object.fromEntries(["work", "crime", "slut"].map(command => [
+    command,
+    Object.fromEntries(["success", "failure"].map(result => {
+      const value = body.activities?.[command]?.[result];
+      return [result, Array.isArray(value) ? value : typeof value === "string" ? [value] : []];
+    }))
+  ]));
   const saved = { guildId, items: body.items, robbery, activities, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(PREFIX + guildId, JSON.stringify(saved));
   return json({ success: true, ...saved });
