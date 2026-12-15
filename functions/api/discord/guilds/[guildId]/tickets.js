@@ -7,6 +7,8 @@ const DEFAULT_CONFIG = {
   enabled: false,
   panel_channel_id: null,
   category_id: null,
+  open_channel_id: null,
+  closed_channel_id: null,
   staff_role_ids: [],
   log_channel_id: null,
   image_url: "",
@@ -44,7 +46,7 @@ function validate(config) {
   for (const key of ["enabled", "support_enabled", "reports_enabled", "questions_enabled"]) {
     if (key in config && typeof config[key] !== "boolean") return key + " debe ser booleano.";
   }
-  for (const key of ["panel_channel_id", "category_id", "log_channel_id"]) {
+  for (const key of ["panel_channel_id", "category_id", "open_channel_id", "closed_channel_id", "log_channel_id"]) {
     if (key in config && config[key] !== null && (typeof config[key] !== "string" || !/^\d{17,20}$/.test(config[key]))) return key + " no es un ID de Discord válido.";
   }
   if ("staff_role_ids" in config && (!Array.isArray(config.staff_role_ids) || config.staff_role_ids.length > 20 || config.staff_role_ids.some(id => typeof id !== "string" || !/^\d{17,20}$/.test(id)) || new Set(config.staff_role_ids).size !== config.staff_role_ids.length)) return "Selecciona hasta 20 roles de staff válidos, sin duplicados.";
