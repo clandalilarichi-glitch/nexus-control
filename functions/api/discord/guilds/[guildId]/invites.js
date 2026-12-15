@@ -44,7 +44,7 @@ function validate(config) {
   for (const key of ["invites_enabled", "vanity_enabled"])
     if (key in config && typeof config[key] !== "boolean") return key + " debe ser booleano.";
   for (const key of ["welcome_channel_id", "log_channel_id"])
-    if (key in config && config[key] !== null && (typeof config[key] !== "string" || !/^\\d{17,20}$/.test(config[key]))) return "El ID del canal no es válido.";
+    if (key in config && config[key] !== null && (typeof config[key] !== "string" || !/^\d{17,20}$/.test(config[key]))) return "El ID del canal no es válido.";
   if ("welcome_message" in config && (typeof config.welcome_message !== "string" || !config.welcome_message.trim() || config.welcome_message.length > 1000)) return "El mensaje debe tener entre 1 y 1000 caracteres.";
   if ("welcome_image_url" in config && (typeof config.welcome_image_url !== "string" || config.welcome_image_url.length > 2048 || (config.welcome_image_url && !/^https:\\/\\//i.test(config.welcome_image_url)))) return "La imagen debe utilizar una URL HTTPS válida.";
   if ("vanity_levels" in config) {
@@ -54,7 +54,7 @@ function validate(config) {
       const item=config.vanity_levels[i];
       if (!item || item.level !== expected[i] || !Number.isInteger(item.requiredUses) || item.requiredUses < 1 || item.requiredUses > 1000000)
         return "Revisa los requisitos de los niveles Vanity.";
-      if (item.roleId !== null && (typeof item.roleId !== "string" || !/^\\d{17,20}$/.test(item.roleId))) return "Hay un ID de rol Vanity no válido.";
+      if (item.roleId !== null && (typeof item.roleId !== "string" || !/^\d{17,20}$/.test(item.roleId))) return "Hay un ID de rol Vanity no válido.";
       if (typeof item.rewardText !== "string" || item.rewardText.length > 500) return "La descripción de la recompensa es demasiado larga.";
     }
     if (!(config.vanity_levels[0].requiredUses < config.vanity_levels[1].requiredUses && config.vanity_levels[1].requiredUses < config.vanity_levels[2].requiredUses))
@@ -65,7 +65,7 @@ function validate(config) {
 
 export async function onRequestGet({ request, env, params }) {
   const guildId=params.guildId;
-  if (!/^\\d{17,20}$/.test(guildId || "")) return json({error:"ID de servidor no válido."},400);
+  if (!/^\d{17,20}$/.test(guildId || "")) return json({error:"ID de servidor no válido."},400);
   const access=await authorizeGuild(request,env,guildId);
   if(access.error) return access.error;
   const raw=await env.AUTH_SESSIONS.get(PREFIX+guildId);
@@ -75,7 +75,7 @@ export async function onRequestGet({ request, env, params }) {
 
 export async function onRequestPut({ request, env, params }) {
   const guildId=params.guildId;
-  if (!/^\\d{17,20}$/.test(guildId || "")) return json({error:"ID de servidor no válido."},400);
+  if (!/^\d{17,20}$/.test(guildId || "")) return json({error:"ID de servidor no válido."},400);
   const access=await authorizeGuild(request,env,guildId);
   if(access.error) return access.error;
   let body;
