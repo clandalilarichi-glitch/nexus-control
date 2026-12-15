@@ -1,6 +1,7 @@
 import { json } from "../../_lib/auth.js";
 
 const PREFIX = "economy:config:";
+const RPG_ZONES_KEY = "economy:rpg:zones:global";
 
 async function safeEqual(left, right) {
   const encoder = new TextEncoder();
@@ -22,6 +23,9 @@ export async function onRequestGet({ request, env }) {
   if (!supplied || !(await safeEqual(supplied, secret))) return json({ error: "No autorizado." }, 401);
   if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
   const configs = [];
+  let rpgZones = [];
+  const zonesRaw = await env.AUTH_SESSIONS.get(RPG_ZONES_KEY);
+  if (zonesRaw) { try { rpgZones = JSON.parse(zonesRaw); } catch { return json({ error: "El catálogo global de zonas no es válido." }, 500); } }
   let cursor;
   do {
     const page = await env.AUTH_SESSIONS.list({ prefix: PREFIX, cursor, limit: 1000 });
@@ -36,5 +40,5 @@ export async function onRequestGet({ request, env }) {
     }
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
-  return json({ configs, count: configs.length, updatedAt: new Date().toISOString() });
+  return json({ configs, rpg_zones: rpgZones, count: configs.length, updatedAt: new Date().toISOString() });
 }
