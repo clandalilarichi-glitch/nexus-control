@@ -56,6 +56,15 @@ function validate(body) {
     }
     if (item.category === "experience" && (!Number.isSafeInteger(metadata.xp_amount) || metadata.xp_amount < 1 || metadata.xp_amount > 1000000000)) return "Los artículos de experiencia necesitan una cantidad de XP entre 1 y 1.000.000.000.";
   }
+  const roleSalaries = body.role_salaries || [];
+  if (!Array.isArray(roleSalaries) || roleSalaries.length > 100) return "Puedes configurar hasta 100 salarios por servidor.";
+  const salaryRoles = new Set();
+  for (const salary of roleSalaries) {
+    if (!salary || typeof salary.role_id !== "string" || !/^\\d{17,20}$/.test(salary.role_id)) return "Cada salario necesita un ID de rol válido.";
+    if (salaryRoles.has(salary.role_id)) return "No puedes repetir roles en los salarios.";
+    salaryRoles.add(salary.role_id);
+    if (!Number.isSafeInteger(salary.amount) || salary.amount < 1 || salary.amount > 10000000 || typeof salary.enabled !== "boolean") return "Cada salario debe tener una cantidad entre 1 y 10.000.000 monedas y un estado válido.";
+  }
   const robbery = body.robbery || { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 };
   const activityRewards = body.activity_rewards || {
     chat: { enabled: true, reward: 5, cooldown_seconds: 60, daily_limit: 300 },
@@ -97,7 +106,7 @@ export async function onRequestGet({ request, env, params }) {
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
   const raw = await env.AUTH_SESSIONS.get(PREFIX + guildId);
-  if (!raw) return json({ guildId, items: [], robbery: { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, activities: {}, updatedAt: null });
+  if (!raw) return json({ guildId, items: [], robbery: { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, activities: {}, activity_rewards: { chat: { enabled: true, reward: 5, cooldown_seconds: 60, daily_limit: 300 }, voice: { enabled: true, reward: 10, interval_minutes: 10, daily_limit: 300 } }, role_salaries: [], updatedAt: null });
   try { return json(JSON.parse(raw)); } catch { return json({ error: "El catálogo guardado no es válido." }, 500); }
 }
 
@@ -111,6 +120,10 @@ export async function onRequestPut({ request, env, params }) {
   const error = validate(body);
   if (error) return json({ error }, 400);
   const robbery = body.robbery || { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 };
+  const activityRewards = body.activity_rewards || { chat: { enabled: true, reward: 5, cooldown_seconds: 60, daily_limit: 300 }, voice: { enabled: true, reward: 10, interval_minutes: 10, daily_limit: 300 } };
+  const chatReward = activityRewards.chat || {};
+  const voiceReward = activityRewards.voice || {};
+  const role_salaries = (body.role_salaries || []).map(salary => ({ role_id: salary.role_id, amount: salary.amount, enabled: salary.enabled }));
   const activities = Object.fromEntries(["work", "crime", "slut"].map(command => [
     command,
     Object.fromEntries(["success", "failure"].map(result => {
@@ -122,7 +135,7 @@ export async function onRequestPut({ request, env, params }) {
     chat: { enabled: chatReward.enabled, reward: chatReward.reward, cooldown_seconds: chatReward.cooldown_seconds, daily_limit: chatReward.daily_limit },
     voice: { enabled: voiceReward.enabled, reward: voiceReward.reward, interval_minutes: voiceReward.interval_minutes, daily_limit: voiceReward.daily_limit }
   };
-  const saved = { guildId, items: body.items, robbery, activities, activity_rewards, updatedAt: new Date().toISOString() };
+  const saved = { guildId, items: body.items, robbery, activities, activity_rewards, role_salaries, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(PREFIX + guildId, JSON.stringify(saved));
   return json({ success: true, ...saved });
 }
