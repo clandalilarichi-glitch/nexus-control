@@ -1,6 +1,7 @@
 import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
 
 const PREFIX = "economy:config:";
+const RPG_ZONES_KEY = "economy:rpg:zones:global";
 const ADMINISTRATOR = 0x8n;
 const MANAGE_GUILD = 0x20n;
 const CATEGORIES = new Set(["roles","objects","experience","customization","packs","weekly"]);
@@ -131,9 +132,11 @@ export async function onRequestGet({ request, env, params }) {
   if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
-  const raw = await env.AUTH_SESSIONS.get(PREFIX + guildId);
-  if (!raw) return json({ guildId, items: [], robbery: { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, activities: {}, rpg: DEFAULT_RPG, activity_rewards: { chat: { enabled: true, reward: 5, cooldown_seconds: 60, daily_limit: 300 }, voice: { enabled: true, reward: 10, interval_minutes: 10, daily_limit: 300 } }, role_salaries: [], updatedAt: null });
-  try { return json(JSON.parse(raw)); } catch { return json({ error: "El catálogo guardado no es válido." }, 500); }
+  const [raw, globalZonesRaw] = await Promise.all([env.AUTH_SESSIONS.get(PREFIX + guildId), env.AUTH_SESSIONS.get(RPG_ZONES_KEY)]);
+  let globalZones = [];
+  if (globalZonesRaw) { try { globalZones = JSON.parse(globalZonesRaw); } catch { return json({ error: "El catálogo global de zonas no es válido." }, 500); } }
+  if (!raw) return json({ guildId, items: [], robbery: { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, activities: {}, rpg: { ...DEFAULT_RPG, zones: globalZones }, activity_rewards: { chat: { enabled: true, reward: 5, cooldown_seconds: 60, daily_limit: 300 }, voice: { enabled: true, reward: 10, interval_minutes: 10, daily_limit: 300 } }, role_salaries: [], updatedAt: null });
+  try { const saved = JSON.parse(raw); return json({ ...saved, rpg: { ...(saved.rpg || DEFAULT_RPG), zones: globalZones } }); } catch { return json({ error: "El catálogo guardado no es válido." }, 500); }
 }
 
 export async function onRequestPut({ request, env, params }) {
@@ -161,7 +164,9 @@ export async function onRequestPut({ request, env, params }) {
     chat: { enabled: chatReward.enabled, reward: chatReward.reward, cooldown_seconds: chatReward.cooldown_seconds, daily_limit: chatReward.daily_limit },
     voice: { enabled: voiceReward.enabled, reward: voiceReward.reward, interval_minutes: voiceReward.interval_minutes, daily_limit: voiceReward.daily_limit }
   };
-  const saved = { guildId, items: body.items, robbery, activities, rpg: body.rpg || DEFAULT_RPG, activity_rewards, role_salaries, updatedAt: new Date().toISOString() };
+  const rpgZones = body.rpg.zones || [];
+  await env.AUTH_SESSIONS.put(RPG_ZONES_KEY, JSON.stringify(rpgZones));
+  const saved = { guildId, items: body.items, robbery, activities, rpg: { enabled: body.rpg.enabled, activities: body.rpg.activities }, activity_rewards, role_salaries, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(PREFIX + guildId, JSON.stringify(saved));
-  return json({ success: true, ...saved });
+  return json({ success: true, ...saved, rpg: { ...saved.rpg, zones: rpgZones } });
 }
