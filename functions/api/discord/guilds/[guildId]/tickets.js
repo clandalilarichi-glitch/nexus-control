@@ -45,21 +45,21 @@ function validate(config) {
     if (key in config && typeof config[key] !== "boolean") return key + " debe ser booleano.";
   }
   for (const key of ["panel_channel_id", "category_id", "log_channel_id"]) {
-    if (key in config && config[key] !== null && (typeof config[key] !== "string" || !/^\\d{17,20}$/.test(config[key]))) return key + " no es un ID de Discord válido.";
+    if (key in config && config[key] !== null && (typeof config[key] !== "string" || !/^\d{17,20}$/.test(config[key]))) return key + " no es un ID de Discord válido.";
   }
-  if ("staff_role_ids" in config && (!Array.isArray(config.staff_role_ids) || config.staff_role_ids.length > 20 || config.staff_role_ids.some(id => typeof id !== "string" || !/^\\d{17,20}$/.test(id)) || new Set(config.staff_role_ids).size !== config.staff_role_ids.length)) return "Selecciona hasta 20 roles de staff válidos, sin duplicados.";
+  if ("staff_role_ids" in config && (!Array.isArray(config.staff_role_ids) || config.staff_role_ids.length > 20 || config.staff_role_ids.some(id => typeof id !== "string" || !/^\d{17,20}$/.test(id)) || new Set(config.staff_role_ids).size !== config.staff_role_ids.length)) return "Selecciona hasta 20 roles de staff válidos, sin duplicados.";
   for (const key of ["panel_title", "panel_description"]) {
     if (key in config && (typeof config[key] !== "string" || !config[key].trim() || config[key].length > (key === "panel_title" ? 80 : 1000))) return key + " contiene un texto no válido.";
   }
-  if ("image_url" in config && (typeof config.image_url !== "string" || config.image_url.length > 2048 || (config.image_url && !/^https:\\/\\//i.test(config.image_url)))) return "La imagen debe utilizar una URL HTTPS válida de hasta 2048 caracteres.";
-  if (config.enabled === true && (!/^\\d{17,20}$/.test(config.panel_channel_id || "") || !/^\\d{17,20}$/.test(config.category_id || ""))) return "Selecciona el canal del panel y la categoría donde se crearán los tickets.";
+  if ("image_url" in config && (typeof config.image_url !== "string" || config.image_url.length > 2048 || (config.image_url && !/^https:\/\//i.test(config.image_url)))) return "La imagen debe utilizar una URL HTTPS válida de hasta 2048 caracteres.";
+  if (config.enabled === true && (!/^\d{17,20}$/.test(config.panel_channel_id || "") || !/^\d{17,20}$/.test(config.category_id || ""))) return "Selecciona el canal del panel y la categoría donde se crearán los tickets.";
   if (config.enabled === true && !["support_enabled", "reports_enabled", "questions_enabled"].some(key => config[key] === true)) return "Activa al menos un tipo de ticket.";
   return null;
 }
 
 export async function onRequestGet({ request, env, params }) {
   const guildId = params.guildId;
-  if (!/^\\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
+  if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
   const raw = await env.AUTH_SESSIONS.get(PREFIX + guildId);
@@ -69,7 +69,7 @@ export async function onRequestGet({ request, env, params }) {
 
 export async function onRequestPut({ request, env, params }) {
   const guildId = params.guildId;
-  if (!/^\\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
+  if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
   let body;
