@@ -133,7 +133,7 @@ export async function onRequestGet({ request, env, params }) {
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
   const [raw, globalZonesRaw] = await Promise.all([env.AUTH_SESSIONS.get(PREFIX + guildId), env.AUTH_SESSIONS.get(RPG_ZONES_KEY)]);
-  let globalZones = [];
+  let globalZones = null;
   if (globalZonesRaw) { try { globalZones = JSON.parse(globalZonesRaw); } catch { return json({ error: "El catálogo global de zonas no es válido." }, 500); } }
   if (!raw) return json({ guildId, items: [], robbery: { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, activities: {}, rpg: { ...DEFAULT_RPG, zones: globalZones }, activity_rewards: { chat: { enabled: true, reward: 5, cooldown_seconds: 60, daily_limit: 300 }, voice: { enabled: true, reward: 10, interval_minutes: 10, daily_limit: 300 } }, role_salaries: [], updatedAt: null });
   try { const saved = JSON.parse(raw); return json({ ...saved, rpg: { ...(saved.rpg || DEFAULT_RPG), zones: globalZones } }); } catch { return json({ error: "El catálogo guardado no es válido." }, 500); }
@@ -164,7 +164,7 @@ export async function onRequestPut({ request, env, params }) {
     chat: { enabled: chatReward.enabled, reward: chatReward.reward, cooldown_seconds: chatReward.cooldown_seconds, daily_limit: chatReward.daily_limit },
     voice: { enabled: voiceReward.enabled, reward: voiceReward.reward, interval_minutes: voiceReward.interval_minutes, daily_limit: voiceReward.daily_limit }
   };
-  const rpgZones = body.rpg.zones || [];
+  const rpgZones = (body.rpg || DEFAULT_RPG).zones || [];
   await env.AUTH_SESSIONS.put(RPG_ZONES_KEY, JSON.stringify(rpgZones));
   const saved = { guildId, items: body.items, robbery, activities, rpg: { enabled: body.rpg.enabled, activities: body.rpg.activities }, activity_rewards, role_salaries, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(PREFIX + guildId, JSON.stringify(saved));
