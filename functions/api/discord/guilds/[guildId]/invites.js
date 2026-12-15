@@ -70,7 +70,7 @@ function validate(config) {
         return "Revisa los objetivos de invitaciones: deben ser números enteros positivos.";
       if (reward.requiredInvites <= previous) return "Los objetivos de invitaciones deben estar ordenados de menor a mayor.";
       previous = reward.requiredInvites;
-      if (typeof reward.roleId !== "string" || !/^\\d{17,20}$/.test(reward.roleId)) return "Cada recompensa necesita un ID de rol válido.";
+      if (typeof reward.roleId !== "string" || !/^\d{17,20}$/.test(reward.roleId)) return "Cada recompensa necesita un ID de rol válido.";
       if (roleIds.has(reward.roleId)) return "No puedes repetir el mismo rol en varias recompensas.";
       roleIds.add(reward.roleId);
       if (typeof reward.rewardText !== "string" || reward.rewardText.length > 500) return "La descripción de la recompensa es demasiado larga.";
