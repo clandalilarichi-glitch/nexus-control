@@ -23,7 +23,7 @@ export async function onRequestGet({ request, env }) {
   if (!supplied || !(await safeEqual(supplied, secret))) return json({ error: "No autorizado." }, 401);
   if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
   const configs = [];
-  let rpgZones = [];
+  let rpgZones = null;
   const zonesRaw = await env.AUTH_SESSIONS.get(RPG_ZONES_KEY);
   if (zonesRaw) { try { rpgZones = JSON.parse(zonesRaw); } catch { return json({ error: "El catálogo global de zonas no es válido." }, 500); } }
   let cursor;
