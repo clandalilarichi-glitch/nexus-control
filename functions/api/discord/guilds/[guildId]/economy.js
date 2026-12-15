@@ -56,6 +56,11 @@ function validate(body) {
     }
     if (item.category === "experience" && (!Number.isSafeInteger(metadata.xp_amount) || metadata.xp_amount < 1 || metadata.xp_amount > 1000000000)) return "Los artículos de experiencia necesitan una cantidad de XP entre 1 y 1.000.000.000.";
   }
+  const robbery = body.robbery || { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 };
+  if (!Number.isSafeInteger(robbery.success_chance_percent) || robbery.success_chance_percent < 1 || robbery.success_chance_percent > 100) return "La probabilidad de éxito debe estar entre 1 y 100 %.";
+  if (!Number.isSafeInteger(robbery.cooldown_minutes) || robbery.cooldown_minutes < 1 || robbery.cooldown_minutes > 10080) return "El cooldown debe estar entre 1 y 10.080 minutos.";
+  if (!Number.isSafeInteger(robbery.max_amount) || robbery.max_amount < 1 || robbery.max_amount > 1000000000) return "El límite máximo debe estar entre 1 y 1.000.000.000 monedas.";
+  if (!Number.isSafeInteger(robbery.fine_percent) || robbery.fine_percent < 1 || robbery.fine_percent > 100) return "La multa debe estar entre 1 y 100 %.";
   return null;
 }
 
@@ -65,7 +70,7 @@ export async function onRequestGet({ request, env, params }) {
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
   const raw = await env.AUTH_SESSIONS.get(PREFIX + guildId);
-  if (!raw) return json({ guildId, items: [], updatedAt: null });
+  if (!raw) return json({ guildId, items: [], robbery: { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, updatedAt: null });
   try { return json(JSON.parse(raw)); } catch { return json({ error: "El catálogo guardado no es válido." }, 500); }
 }
 
@@ -78,7 +83,8 @@ export async function onRequestPut({ request, env, params }) {
   try { body = await request.json(); } catch { return json({ error: "El cuerpo debe ser JSON válido." }, 400); }
   const error = validate(body);
   if (error) return json({ error }, 400);
-  const saved = { guildId, items: body.items, updatedAt: new Date().toISOString() };
+  const robbery = body.robbery || { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 };
+  const saved = { guildId, items: body.items, robbery, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(PREFIX + guildId, JSON.stringify(saved));
   return json({ success: true, ...saved });
 }
