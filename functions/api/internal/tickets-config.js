@@ -1,0 +1,40 @@
+import { json } from "../../_lib/auth.js";
+
+const PREFIX = "tickets:config:";
+
+async function safeEqual(left, right) {
+  const encoder = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(left)),
+    crypto.subtle.digest("SHA-256", encoder.encode(right))
+  ]);
+  const x = new Uint8Array(a);
+  const y = new Uint8Array(b);
+  let difference = 0;
+  for (let index = 0; index < x.length; index += 1) difference |= x[index] ^ y[index];
+  return difference === 0;
+}
+
+export async function onRequestGet({ request, env }) {
+  const secret = env.BOT_STATS_SECRET;
+  if (!secret) return json({ error: "La integración del bot no está configurada." }, 503);
+  const authorization = request.headers.get("Authorization") || "";
+  const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  if (!supplied || !(await safeEqual(supplied, secret))) return json({ error: "No autorizado." }, 401);
+  if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
+  const configs = [];
+  let cursor;
+  do {
+    const page = await env.AUTH_SESSIONS.list({ prefix: PREFIX, cursor, limit: 1000 });
+    for (const key of page.keys) {
+      const raw = await env.AUTH_SESSIONS.get(key.name);
+      if (!raw) continue;
+      try {
+        const value = JSON.parse(raw);
+        if (value?.guildId && value?.config && value?.updatedAt) configs.push(value);
+      } catch { /* Ignorar configuraciones dañadas. */ }
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return json({ configs });
+}
