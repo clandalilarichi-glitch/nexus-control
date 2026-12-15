@@ -34,7 +34,8 @@ export async function onRequestGet({ request, env }) {
   if (itemsRaw) { try { rpgItems = JSON.parse(itemsRaw); } catch { return json({ error: "El catálogo global de objetos RPG no es válido." }, 500); } }
   if (recipesRaw) { try { rpgRecipes = JSON.parse(recipesRaw); } catch { return json({ error: "El catálogo global de recetas RPG no es válido." }, 500); } }
   if (petsRaw) { try { rpgPets = JSON.parse(petsRaw); } catch { return json({ error: "El catálogo global de mascotas RPG no es válido." }, 500); } }
-  if (petSettingsRaw) { try { rpgPetSettings = JSON.parse(petSettingsRaw); } catch { return json({ error: "Los ajustes globales de mascotas RPG no son válidos." }, 500); } }\n  if (professionsRaw) { try { rpgProfessions = JSON.parse(professionsRaw); } catch { return json({ error: "El catálogo global de profesiones RPG no es válido." }, 500); } }
+  if (petSettingsRaw) { try { rpgPetSettings = JSON.parse(petSettingsRaw); } catch { return json({ error: "Los ajustes globales de mascotas RPG no son válidos." }, 500); } }
+  if (professionsRaw) { try { rpgProfessions = JSON.parse(professionsRaw).map(p => ({ ...p, minigame_type: p.minigame_type || "precision", difficulty: Number(p.difficulty || 1) })); } catch { return json({ error: "El catálogo global de profesiones RPG no es válido." }, 500); } }
   let cursor;
   do {
     const page = await env.AUTH_SESSIONS.list({ prefix: PREFIX, cursor, limit: 1000 });
