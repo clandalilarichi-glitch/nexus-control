@@ -1,0 +1,78 @@
+import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
+
+const PREFIX = "economy:config:";
+const ADMINISTRATOR = 0x8n;
+const MANAGE_GUILD = 0x20n;
+const CATEGORIES = new Set(["roles","objects","experience","customization","packs","weekly"]);
+
+async function authorizeGuild(request, env, guildId) {
+  const session = await getSession(request, env);
+  if (!session) return { error: json({ error: "Inicia sesión con Discord para continuar." }, 401) };
+  const cacheKey = `economy:permission:${session.sessionId}:${guildId}`;
+  const cached = await env.AUTH_SESSIONS.get(cacheKey);
+  let guild = null;
+  if (cached) { try { guild = JSON.parse(cached); } catch { guild = null; } }
+  if (!guild) {
+    const guilds = await discordFetch("/users/@me/guilds", session.accessToken);
+    const found = guilds.find(item => item.id === guildId);
+    if (!found) return { error: json({ error: "No tienes acceso a este servidor." }, 403) };
+    guild = { id: found.id, owner: Boolean(found.owner), permissions: found.permissions || "0" };
+    await env.AUTH_SESSIONS.put(cacheKey, JSON.stringify(guild), { expirationTtl: 120 });
+  }
+  const permissions = BigInt(guild.permissions || "0");
+  if (!guild.owner && (permissions & ADMINISTRATOR) !== ADMINISTRATOR && (permissions & MANAGE_GUILD) !== MANAGE_GUILD)
+    return { error: json({ error: "Necesitas permisos para gestionar el servidor." }, 403) };
+  return { session, guild };
+}
+
+function validate(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body) || !Array.isArray(body.items) || body.items.length > 200)
+    return "El catálogo debe contener una lista de hasta 200 artículos.";
+  const keys = new Set();
+  for (const item of body.items) {
+    if (!item || typeof item.item_key !== "string" || !/^[a-z0-9_-]{2,60}$/.test(item.item_key))
+      return "Cada artículo necesita una clave única válida.";
+    if (keys.has(item.item_key)) return "No puedes repetir claves de artículos.";
+    keys.add(item.item_key);
+    if (typeof item.name !== "string" || !item.name.trim() || item.name.length > 100)
+      return "El nombre debe tener entre 1 y 100 caracteres.";
+    if (typeof item.description !== "string" || item.description.length > 240)
+      return "La descripción no puede superar 240 caracteres.";
+    if (!CATEGORIES.has(item.category)) return "La categoría de un artículo no es válida.";
+    if (!Number.isSafeInteger(item.price) || item.price < 1 || item.price > 1000000000)
+      return "El precio debe ser un número entero entre 1 y 1.000.000.000.";
+    if (item.stock !== null && (!Number.isSafeInteger(item.stock) || item.stock < 0 || item.stock > 1000000000))
+      return "Las existencias deben ser ilimitadas o un entero no negativo.";
+    if (item.weekly_only !== undefined && typeof item.weekly_only !== "boolean")
+      return "weekly_only debe ser booleano.";
+    if (item.active !== undefined && typeof item.active !== "boolean")
+      return "active debe ser booleano.";
+    if (item.metadata !== undefined && (!item.metadata || typeof item.metadata !== "object" || Array.isArray(item.metadata)))
+      return "Los datos adicionales deben ser un objeto.";
+  }
+  return null;
+}
+
+export async function onRequestGet({ request, env, params }) {
+  const guildId = params.guildId;
+  if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
+  const access = await authorizeGuild(request, env, guildId);
+  if (access.error) return access.error;
+  const raw = await env.AUTH_SESSIONS.get(PREFIX + guildId);
+  if (!raw) return json({ guildId, items: [], updatedAt: null });
+  try { return json(JSON.parse(raw)); } catch { return json({ error: "El catálogo guardado no es válido." }, 500); }
+}
+
+export async function onRequestPut({ request, env, params }) {
+  const guildId = params.guildId;
+  if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
+  const access = await authorizeGuild(request, env, guildId);
+  if (access.error) return access.error;
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "El cuerpo debe ser JSON válido." }, 400); }
+  const error = validate(body);
+  if (error) return json({ error }, 400);
+  const saved = { guildId, items: body.items, updatedAt: new Date().toISOString() };
+  await env.AUTH_SESSIONS.put(PREFIX + guildId, JSON.stringify(saved));
+  return json({ success: true, ...saved });
+}
