@@ -3,6 +3,7 @@ import { json } from "../../_lib/auth.js";
 const PREFIX = "economy:config:";
 const RPG_ZONES_KEY = "economy:rpg:zones:global";
 const RPG_ITEMS_KEY = "economy:rpg:items:global";
+const RPG_RECIPES_KEY = "economy:rpg:recipes:global";
 
 async function safeEqual(left, right) {
   const encoder = new TextEncoder();
@@ -24,10 +25,11 @@ export async function onRequestGet({ request, env }) {
   if (!supplied || !(await safeEqual(supplied, secret))) return json({ error: "No autorizado." }, 401);
   if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
   const configs = [];
-  let rpgZones = null, rpgItems = null;
-  const [zonesRaw,itemsRaw] = await Promise.all([env.AUTH_SESSIONS.get(RPG_ZONES_KEY),env.AUTH_SESSIONS.get(RPG_ITEMS_KEY)]);
+  let rpgZones = null, rpgItems = null, rpgRecipes = null;
+  const [zonesRaw,itemsRaw,recipesRaw] = await Promise.all([env.AUTH_SESSIONS.get(RPG_ZONES_KEY),env.AUTH_SESSIONS.get(RPG_ITEMS_KEY),env.AUTH_SESSIONS.get(RPG_RECIPES_KEY)]);
   if (zonesRaw) { try { rpgZones = JSON.parse(zonesRaw); } catch { return json({ error: "El catálogo global de zonas no es válido." }, 500); } }
   if (itemsRaw) { try { rpgItems = JSON.parse(itemsRaw); } catch { return json({ error: "El catálogo global de objetos RPG no es válido." }, 500); } }
+  if (recipesRaw) { try { rpgRecipes = JSON.parse(recipesRaw); } catch { return json({ error: "El catálogo global de recetas RPG no es válido." }, 500); } }
   let cursor;
   do {
     const page = await env.AUTH_SESSIONS.list({ prefix: PREFIX, cursor, limit: 1000 });
@@ -42,5 +44,5 @@ export async function onRequestGet({ request, env }) {
     }
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
-  return json({ configs, rpg_zones: rpgZones, rpg_items: rpgItems, count: configs.length, updatedAt: new Date().toISOString() });
+  return json({ configs, rpg_zones: rpgZones, rpg_items: rpgItems, rpg_recipes: rpgRecipes, count: configs.length, updatedAt: new Date().toISOString() });
 }
