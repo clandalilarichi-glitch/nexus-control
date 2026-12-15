@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { NexusLanguage } from "./data/moduleTranslations";
 
 type Props = { onBack: () => void; language: NexusLanguage; guildId: string };
+type RobberySettings = { success_chance_percent:number; cooldown_minutes:number; max_amount:number; fine_percent:number };
 type ShopItem = {
   item_key: string; name: string; description: string; category: string;
   price: number; stock: number | null; weekly_only: boolean; active: boolean;
@@ -16,12 +17,14 @@ const labels: Record<string, Record<string,string>> = {
   it:{back:"Torna ai moduli",eyebrow:"IMPOSTAZIONI SERVER",title:"Economia",desc:"Gestisci il catalogo del negozio e gli articoli acquistabili con le monete.",catalog:"Catalogo del negozio",key:"Chiave",name:"Nome articolo",description:"Descrizione",category:"Categoria",price:"Prezzo in monete",stock:"Scorte (vuoto = illimitate)",weekly:"Articolo settimanale",active:"Disponibile nel negozio",add:"Aggiungi articolo",save:"Salva catalogo",loading:"Caricamento…",saving:"Salvataggio…",saved:"Catalogo salvato. NEXUS BOT lo riceverà automaticamente.",error:"Impossibile salvare.",remove:"Rimuovi",empty:"Nessun articolo. Aggiungine uno per mostrarlo in /shop.",roles:"Ruoli",objects:"Oggetti",experience:"Esperienza",customization:"Personalizzazione",packs:"Pacchetti",weekly_label:"Missioni settimanali",hint:"I membri possono usare /shop, /buy e /inventory.",roleId:"ID del ruolo Discord",durationHours:"Durata in ore (vuoto = permanente)",xpAmount:"Esperienza da assegnare",permanent:"Permanente"},
   pt:{back:"Voltar aos módulos",eyebrow:"DEFINIÇÕES DO SERVIDOR",title:"Economia",desc:"Gere o catálogo da loja e os artigos que os membros podem comprar com moedas.",catalog:"Catálogo da loja",key:"Chave",name:"Nome do artigo",description:"Descrição",category:"Categoria",price:"Preço em moedas",stock:"Stock (vazio = ilimitado)",weekly:"Artigo semanal",active:"Disponível na loja",add:"Adicionar artigo",save:"Guardar catálogo",loading:"A carregar…",saving:"A guardar…",saved:"Catálogo guardado. O NEXUS BOT irá recebê-lo automaticamente.",error:"Não foi possível guardar.",remove:"Remover",empty:"Ainda não há artigos. Adiciona o primeiro para aparecer em /shop.",roles:"Cargos",objects:"Objetos",experience:"Experiência",customization:"Personalização",packs:"Pacotes",weekly_label:"Missões semanais",hint:"Os membros podem usar /shop, /buy e /inventory.",roleId:"ID do cargo do Discord",durationHours:"Duração em horas (vazio = permanente)",xpAmount:"Experiência a conceder",permanent:"Permanente"}
 };
+const defaultRobbery: RobberySettings = { success_chance_percent:50, cooldown_minutes:60, max_amount:5000, fine_percent:25 };
 const blank = (): ShopItem => ({ item_key:"", name:"", description:"", category:"objects", price:100, stock:null, weekly_only:false, active:true, metadata:{} });
 
 export default function EconomyPage({ onBack, language, guildId }: Props) {
   const t = labels[language] || labels.es;
   const [items,setItems] = useState<ShopItem[]>([]);
   const [draft,setDraft] = useState<ShopItem>(blank());
+  const [robbery,setRobbery] = useState<RobberySettings>(defaultRobbery);
   const [loading,setLoading] = useState(false);
   const [saving,setSaving] = useState(false);
   const [message,setMessage] = useState("");
@@ -31,7 +34,7 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
     setLoading(true);
     fetch("/api/discord/guilds/" + guildId + "/economy",{credentials:"same-origin",cache:"no-store"})
       .then(async response => { const data=await response.json().catch(()=>({})); if(!response.ok) throw new Error(data.error||t.error); return data.items||[]; })
-      .then(value => { if(active) setItems(value); })
+      .then(data => { if(active) { setItems(data.items||[]); setRobbery({...defaultRobbery,...(data.robbery||{})}); } })
       .catch(error => { if(active) setMessage(error.message); })
       .finally(() => { if(active) setLoading(false); });
     return () => { active=false; };
@@ -50,7 +53,7 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
     if(!guildId||saving) return;
     setSaving(true); setMessage("");
     try {
-      const response=await fetch("/api/discord/guilds/"+guildId+"/economy",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({items})});
+      const response=await fetch("/api/discord/guilds/"+guildId+"/economy",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({items,robbery})});
       const data=await response.json().catch(()=>({}));
       if(!response.ok) throw new Error(data.error||t.error);
       setItems(data.items||items); setMessage(t.saved);
@@ -68,6 +71,15 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
           <div><strong>{item.name}</strong><small>{item.item_key} · {t[item.category]||item.category} · {item.price.toLocaleString("es-ES")} 🪙 · {item.stock===null?"∞":item.stock}</small><p>{item.description}</p></div>
           <div className="economy-item-actions"><label><input type="checkbox" checked={item.active} onChange={e=>setItems(v=>v.map(x=>x.item_key===item.item_key?{...x,active:e.target.checked}:x))}/> {t.active}</label><button type="button" className="secondary-button" onClick={()=>setItems(v=>v.filter(x=>x.item_key!==item.item_key))}>{t.remove}</button></div>
         </div>)}</div>}
+      </section>
+      <section className="content-card community-role-card levels-card">
+        <div className="card-heading"><div><h3>Robos · configuración FREE</h3><p>Configura los límites del comando /rob para este servidor.</p></div></div>
+        <div className="community-form-grid levels-fields">
+          <label className="field-label">Probabilidad de éxito (%)<input type="number" min="1" max="100" value={robbery.success_chance_percent} onChange={e=>setRobbery(v=>({...v,success_chance_percent:Number(e.target.value)}))}/></label>
+          <label className="field-label">Cooldown (minutos)<input type="number" min="1" max="10080" value={robbery.cooldown_minutes} onChange={e=>setRobbery(v=>({...v,cooldown_minutes:Number(e.target.value)}))}/></label>
+          <label className="field-label">Máximo de monedas por robo<input type="number" min="1" max="1000000000" value={robbery.max_amount} onChange={e=>setRobbery(v=>({...v,max_amount:Number(e.target.value)}))}/></label>
+          <label className="field-label">Multa si falla (%)<input type="number" min="1" max="100" value={robbery.fine_percent} onChange={e=>setRobbery(v=>({...v,fine_percent:Number(e.target.value)}))}/></label>
+        </div>
       </section>
       <section className="content-card community-role-card levels-card">
         <div className="card-heading"><div><h3>{t.add}</h3></div></div>
