@@ -51,7 +51,7 @@ function validate(body) {
       return "Los datos adicionales deben ser un objeto.";
     const metadata = item.metadata || {};
     if (item.category === "roles") {
-      if (typeof metadata.role_id !== "string" || !/^\\d{17,20}$/.test(metadata.role_id)) return "Los artículos de rol necesitan un ID de rol de Discord válido.";
+      if (typeof metadata.role_id !== "string" || !/^\d{17,20}$/.test(metadata.role_id)) return "Los artículos de rol necesitan un ID de rol de Discord válido.";
       if (metadata.duration_hours !== undefined && metadata.duration_hours !== null && (!Number.isSafeInteger(metadata.duration_hours) || metadata.duration_hours < 1 || metadata.duration_hours > 87600)) return "La duración del rol debe estar entre 1 y 87.600 horas o quedar vacía para que sea permanente.";
     }
     if (item.category === "experience" && (!Number.isSafeInteger(metadata.xp_amount) || metadata.xp_amount < 1 || metadata.xp_amount > 1000000000)) return "Los artículos de experiencia necesitan una cantidad de XP entre 1 y 1.000.000.000.";
