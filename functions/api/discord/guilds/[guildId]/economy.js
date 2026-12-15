@@ -62,6 +62,19 @@ function validate(body) {
   if (!rpg || typeof rpg !== "object" || Array.isArray(rpg) || typeof rpg.enabled !== "boolean" ||
       !rpg.activities || typeof rpg.activities !== "object" || Array.isArray(rpg.activities))
     return "La configuración de Economía RPG no es válida.";
+  if (rpg.zones !== undefined) {
+    if (!Array.isArray(rpg.zones) || rpg.zones.length > 200) return "El gestor de zonas admite hasta 200 zonas.";
+    const zoneKeys = new Set();
+    for (const zone of rpg.zones) {
+      if (!zone || typeof zone !== "object" || !/^[a-z0-9_]{2,80}$/.test(zone.location_key || "") || zoneKeys.has(zone.location_key)) return "Cada zona necesita una clave única válida.";
+      zoneKeys.add(zone.location_key);
+      if (typeof zone.name !== "string" || !zone.name.trim() || zone.name.length > 120 || typeof zone.description !== "string" || zone.description.length > 500) return "El nombre o la descripción de una zona no son válidos.";
+      if (!["fishing","mining","exploration","woodcutting"].includes(zone.activity_type)) return "El tipo de actividad de una zona no es válido.";
+      if (!Number.isSafeInteger(zone.required_level) || zone.required_level < 1 || zone.required_level > 10000 || !Number.isSafeInteger(zone.energy_cost) || zone.energy_cost < 0 || zone.energy_cost > 1000 || !Number.isSafeInteger(zone.cooldown_seconds) || zone.cooldown_seconds < 0 || zone.cooldown_seconds > 86400 || typeof zone.active !== "boolean") return "Los requisitos de nivel, energía, cooldown o estado de una zona no son válidos.";
+      if (typeof zone.prerequisite_location_key !== "string" || zone.prerequisite_location_key.length > 80 || typeof zone.required_tool_key !== "string" || zone.required_tool_key.length > 80) return "Los requisitos de zona o herramienta no son válidos.";
+    }
+    for (const zone of rpg.zones) if (zone.prerequisite_location_key && !zoneKeys.has(zone.prerequisite_location_key)) return "Una zona requiere otra zona que no está incluida en el catálogo.";
+  }
   for (const key of RPG_ACTIVITIES) {
     const setting = rpg.activities[key];
     if (!setting || typeof setting !== "object" || typeof setting.enabled !== "boolean" ||
