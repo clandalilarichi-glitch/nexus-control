@@ -10,6 +10,7 @@ const DEFAULT_CONFIG = {
   log_channel_id: null,
   welcome_message: "¡Bienvenido/a {user}! Invitado por {inviter}.",
   welcome_image_url: "",
+  invite_rewards: [],
   vanity_levels: [
     { level: 1, requiredUses: 25, roleId: null, rewardText: "Rol exclusivo + insignia Bronce" },
     { level: 2, requiredUses: 100, roleId: null, rewardText: "Rol exclusivo + recompensa Plata" },
@@ -59,6 +60,21 @@ function validate(config) {
     }
     if (!(config.vanity_levels[0].requiredUses < config.vanity_levels[1].requiredUses && config.vanity_levels[1].requiredUses < config.vanity_levels[2].requiredUses))
       return "Los requisitos deben aumentar de un nivel al siguiente.";
+  }
+  if ("invite_rewards" in config) {
+    if (!Array.isArray(config.invite_rewards) || config.invite_rewards.length > 10) return "Puedes configurar hasta 10 recompensas por invitaciones.";
+    const roleIds = new Set();
+    let previous = 0;
+    for (const reward of config.invite_rewards) {
+      if (!reward || !Number.isInteger(reward.requiredInvites) || reward.requiredInvites < 1 || reward.requiredInvites > 1000000)
+        return "Revisa los objetivos de invitaciones: deben ser números enteros positivos.";
+      if (reward.requiredInvites <= previous) return "Los objetivos de invitaciones deben estar ordenados de menor a mayor.";
+      previous = reward.requiredInvites;
+      if (typeof reward.roleId !== "string" || !/^\\d{17,20}$/.test(reward.roleId)) return "Cada recompensa necesita un ID de rol válido.";
+      if (roleIds.has(reward.roleId)) return "No puedes repetir el mismo rol en varias recompensas.";
+      roleIds.add(reward.roleId);
+      if (typeof reward.rewardText !== "string" || reward.rewardText.length > 500) return "La descripción de la recompensa es demasiado larga.";
+    }
   }
   return null;
 }
