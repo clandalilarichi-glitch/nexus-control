@@ -14,7 +14,7 @@ export type RpgZone = {
   required_tool_key: string;
 };
 
-const initialZones: RpgZone[] = [
+export const defaultRpgZones: RpgZone[] = [
   {location_key:"riverbank",name:"Ribera tranquila",description:"Una zona segura para comenzar a pescar.",activity_type:"fishing",required_level:1,energy_cost:5,cooldown_seconds:300,active:true,prerequisite_location_key:"",required_tool_key:""},
   {location_key:"silver_lake",name:"Lago plateado",description:"Aguas profundas con capturas poco comunes.",activity_type:"fishing",required_level:5,energy_cost:10,cooldown_seconds:420,active:true,prerequisite_location_key:"riverbank",required_tool_key:"tool_wooden_rod"},
   {location_key:"moonlit_coast",name:"Costa iluminada",description:"Una costa misteriosa con hallazgos excepcionales.",activity_type:"fishing",required_level:10,energy_cost:15,cooldown_seconds:600,active:true,prerequisite_location_key:"silver_lake",required_tool_key:"tool_wooden_rod"},
