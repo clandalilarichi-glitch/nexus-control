@@ -11,6 +11,11 @@ const defaultActivities: ActivityMessages = {
   crime:{success:["{user}, el golpe ha salido bien: {amount} monedas.","¡Botín conseguido, {user}! Ganas {amount} monedas.","{user}, has conseguido escapar con {amount} monedas.","Operación exitosa: {user} consigue {amount} monedas."],failure:["{user}, te han descubierto y has pagado {fine} monedas.","¡Te han pillado, {user}! La multa es de {fine} monedas.","{user}, la operación ha fallado. Pierdes {fine} monedas.","Mala suerte, {user}: la multa asciende a {fine} monedas."]},
   slut:{success:["{user}, has tenido un día de suerte y has ganado {amount} monedas.","¡Premio para {user}! Has conseguido {amount} monedas.","{user}, tu aventura ha salido genial: +{amount} monedas.","La suerte está de tu lado, {user}. Te llevas {amount} monedas."],failure:["{user}, hoy no has tenido suerte.","Esta vez la suerte no te ha acompañado, {user}.","{user}, esta aventura no ha dado recompensa.","Vaya, {user}... hoy te quedas sin premio."]}
 };
+type RpgActivityKey = "fishing"|"mining"|"exploration"|"woodcutting"|"crafting"|"pets"|"professions"|"market"|"clubs"|"golems";
+type RpgSettings = { enabled:boolean; activities:Record<RpgActivityKey,{enabled:boolean;cooldown_seconds:number;reward_xp:number}> };
+const rpgKeys: RpgActivityKey[] = ["fishing","mining","exploration","woodcutting","crafting","pets","professions","market","clubs","golems"];
+const rpgNames: Record<RpgActivityKey,string> = {fishing:"Pesca",mining:"Minería",exploration:"Exploración",woodcutting:"Tala",crafting:"Fabricación",pets:"Mascotas",professions:"Profesiones",market:"Mercado",clubs:"Clubs",golems:"Gólems"};
+const defaultRpg: RpgSettings = {enabled:true,activities:Object.fromEntries(rpgKeys.map(key=>[key,{enabled:true,cooldown_seconds:300,reward_xp:10}])) as RpgSettings["activities"]};
 type ShopItem = {
   item_key: string; name: string; description: string; category: string;
   price: number; stock: number | null; weekly_only: boolean; active: boolean;
@@ -40,7 +45,7 @@ const blank = (): ShopItem => ({ item_key:"", name:"", description:"", category:
 export default function EconomyPage({ onBack, language, guildId }: Props) {
   const t = labels[language] || labels.es;
   const rt = robberyLabels[language] || robberyLabels.es;
-  const [items,setItems] = useState<ShopItem[]>([]);
+  const [items,setItems] = useState<ShopItem[]>([]);\n  const [rpg,setRpg] = useState<RpgSettings>(defaultRpg);
   const [draft,setDraft] = useState<ShopItem>(blank());
   const [robbery,setRobbery] = useState<RobberySettings>(defaultRobbery);
   const [activities,setActivities] = useState<ActivityMessages>(defaultActivities);
@@ -56,7 +61,7 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
     setLoading(true);
     fetch("/api/discord/guilds/" + guildId + "/economy",{credentials:"same-origin",cache:"no-store"})
       .then(async response => { const data=await response.json().catch(()=>({})); if(!response.ok) throw new Error(data.error||t.error); return data; })
-      .then(data => { if(active) { setItems(data.items||[]); setRoleSalaries(Array.isArray(data.role_salaries)?data.role_salaries:[]); setRobbery({...defaultRobbery,...(data.robbery||{})}); setActivityRewards({chat:{...defaultActivityRewards.chat,...(data.activity_rewards?.chat||{})},voice:{...defaultActivityRewards.voice,...(data.activity_rewards?.voice||{})}}); setActivities(Object.fromEntries((["work","crime","slut"] as const).map(command=>[command,Object.fromEntries((["success","failure"] as const).map(result=>{const value=data.activities?.[command]?.[result];return [result,Array.isArray(value)?value:typeof value==="string"?[value]:defaultActivities[command][result]];}))])) as ActivityMessages); } })
+      .then(data => { if(active) { setItems(data.items||[]); setRpg({...defaultRpg,...(data.rpg||{}),activities:{...defaultRpg.activities,...(data.rpg?.activities||{})}}); setRoleSalaries(Array.isArray(data.role_salaries)?data.role_salaries:[]); setRobbery({...defaultRobbery,...(data.robbery||{})}); setActivityRewards({chat:{...defaultActivityRewards.chat,...(data.activity_rewards?.chat||{})},voice:{...defaultActivityRewards.voice,...(data.activity_rewards?.voice||{})}}); setActivities(Object.fromEntries((["work","crime","slut"] as const).map(command=>[command,Object.fromEntries((["success","failure"] as const).map(result=>{const value=data.activities?.[command]?.[result];return [result,Array.isArray(value)?value:typeof value==="string"?[value]:defaultActivities[command][result]];}))])) as ActivityMessages); } })
       .catch(error => { if(active) setMessage(error.message); })
       .finally(() => { if(active) setLoading(false); });
     return () => { active=false; };
@@ -75,7 +80,7 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
     if(!guildId||saving) return;
     setSaving(true); setMessage("");
     try {
-      const response=await fetch("/api/discord/guilds/"+guildId+"/economy",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({items,robbery,activities,activity_rewards:activityRewards,role_salaries:roleSalaries})});
+      const response=await fetch("/api/discord/guilds/"+guildId+"/economy",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({items,robbery,activities,rpg,activity_rewards:activityRewards,role_salaries:roleSalaries})});
       const data=await response.json().catch(()=>({}));
       if(!response.ok) throw new Error(data.error||t.error);
       setItems(data.items||items); setMessage(t.saved);
