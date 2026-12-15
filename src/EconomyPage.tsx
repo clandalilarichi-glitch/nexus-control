@@ -3,7 +3,7 @@ import type { NexusLanguage } from "./data/moduleTranslations";
 
 type Props = { onBack: () => void; language: NexusLanguage; guildId: string };
 type RobberySettings = { success_chance_percent:number; cooldown_minutes:number; max_amount:number; fine_percent:number };
-type ActivityMessages = { work:{success:string[];failure:string[]}; crime:{success:string[];failure:string[]}; slut:{success:string[];failure:string[]} };
+type ActivityMessages = { work:{success:string[];failure:string[]}; crime:{success:string[];failure:string[]}; slut:{success:string[];failure:string[]} };\ntype ActivityRewards = { chat:{enabled:boolean;reward:number;cooldown_seconds:number;daily_limit:number}; voice:{enabled:boolean;reward:number;interval_minutes:number;daily_limit:number} };
 const defaultActivities: ActivityMessages = {
   work:{success:["{user}, has terminado tu jornada y ganado {amount} monedas. Saldo: {balance}.","¡Buen trabajo, {user}! Recibes {amount} monedas. Ahora tienes {balance}.","{user}, turno completado: +{amount} monedas.","Nómina lista, {user}: {amount} monedas para tu monedero."],failure:["{user}, hoy no ha salido bien tu jornada.","Mala jornada, {user}. Esta vez te vas sin cobrar.","{user}, el turno ha sido complicado y no has conseguido recompensa.","Hoy no era tu día, {user}. No has ganado monedas."]},
   crime:{success:["{user}, el golpe ha salido bien: {amount} monedas.","¡Botín conseguido, {user}! Ganas {amount} monedas.","{user}, has conseguido escapar con {amount} monedas.","Operación exitosa: {user} consigue {amount} monedas."],failure:["{user}, te han descubierto y has pagado {fine} monedas.","¡Te han pillado, {user}! La multa es de {fine} monedas.","{user}, la operación ha fallado. Pierdes {fine} monedas.","Mala suerte, {user}: la multa asciende a {fine} monedas."]},
@@ -32,7 +32,7 @@ const robberyLabels: Record<string, Record<string,string>> = {
   it:{title:"Furti · impostazioni FREE",desc:"Configura i limiti di /rob per questo server.",chance:"Probabilità di successo (%)",cooldown:"Cooldown (minuti)",max:"Monete massime per furto",fine:"Multa in caso di fallimento (%)"},
   pt:{title:"Roubos · configuração FREE",desc:"Configura os limites do comando /rob para este servidor.",chance:"Probabilidade de sucesso (%)",cooldown:"Cooldown (minutos)",max:"Máximo de moedas por roubo",fine:"Multa em caso de falha (%)"}
 };
-const blank = (): ShopItem => ({ item_key:"", name:"", description:"", category:"objects", price:100, stock:null, weekly_only:false, active:true, metadata:{} });
+const defaultActivityRewards: ActivityRewards = { chat:{enabled:true,reward:5,cooldown_seconds:60,daily_limit:300}, voice:{enabled:true,reward:10,interval_minutes:10,daily_limit:300} };\nconst blank = (): ShopItem => ({ item_key:"", name:"", description:"", category:"objects", price:100, stock:null, weekly_only:false, active:true, metadata:{} });
 
 export default function EconomyPage({ onBack, language, guildId }: Props) {
   const t = labels[language] || labels.es;
@@ -40,7 +40,7 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
   const [items,setItems] = useState<ShopItem[]>([]);
   const [draft,setDraft] = useState<ShopItem>(blank());
   const [robbery,setRobbery] = useState<RobberySettings>(defaultRobbery);
-  const [activities,setActivities] = useState<ActivityMessages>(defaultActivities);
+  const [activities,setActivities] = useState<ActivityMessages>(defaultActivities);\n  const [activityRewards,setActivityRewards] = useState<ActivityRewards>(defaultActivityRewards);
   const [loading,setLoading] = useState(false);
   const [saving,setSaving] = useState(false);
   const [message,setMessage] = useState("");
@@ -50,7 +50,7 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
     setLoading(true);
     fetch("/api/discord/guilds/" + guildId + "/economy",{credentials:"same-origin",cache:"no-store"})
       .then(async response => { const data=await response.json().catch(()=>({})); if(!response.ok) throw new Error(data.error||t.error); return data; })
-      .then(data => { if(active) { setItems(data.items||[]); setRobbery({...defaultRobbery,...(data.robbery||{})}); setActivities(Object.fromEntries((["work","crime","slut"] as const).map(command=>[command,Object.fromEntries((["success","failure"] as const).map(result=>{const value=data.activities?.[command]?.[result];return [result,Array.isArray(value)?value:typeof value==="string"?[value]:defaultActivities[command][result]];}))])) as ActivityMessages); } })
+      .then(data => { if(active) { setItems(data.items||[]); setRobbery({...defaultRobbery,...(data.robbery||{})}); setActivityRewards({chat:{...defaultActivityRewards.chat,...(data.activity_rewards?.chat||{})},voice:{...defaultActivityRewards.voice,...(data.activity_rewards?.voice||{})}}); setActivities(Object.fromEntries((["work","crime","slut"] as const).map(command=>[command,Object.fromEntries((["success","failure"] as const).map(result=>{const value=data.activities?.[command]?.[result];return [result,Array.isArray(value)?value:typeof value==="string"?[value]:defaultActivities[command][result]];}))])) as ActivityMessages); } })
       .catch(error => { if(active) setMessage(error.message); })
       .finally(() => { if(active) setLoading(false); });
     return () => { active=false; };
@@ -69,7 +69,7 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
     if(!guildId||saving) return;
     setSaving(true); setMessage("");
     try {
-      const response=await fetch("/api/discord/guilds/"+guildId+"/economy",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({items,robbery,activities})});
+      const response=await fetch("/api/discord/guilds/"+guildId+"/economy",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({items,robbery,activities,activity_rewards:activityRewards})});
       const data=await response.json().catch(()=>({}));
       if(!response.ok) throw new Error(data.error||t.error);
       setItems(data.items||items); setMessage(t.saved);
@@ -81,6 +81,19 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
     <button className="back-link" onClick={onBack}>‹ {t.back}</button>
     <div className="page-heading"><div><span className="eyebrow">{t.eyebrow}</span><h1>{t.title}</h1><p>{t.desc}</p></div></div>
     {loading ? <section className="content-card community-role-card"><div className="empty-state">{t.loading}</div></section> : <>
+      <section className="content-card community-role-card levels-card">
+        <div className="card-heading"><div><h3>Recompensas por actividad · FREE</h3><p>Premia la participación real en chat y voz. Los límites diarios y los intervalos reducen el farmeo.</p></div></div>
+        <div className="community-form-grid levels-fields">
+          <label className="field-label"><span><input type="checkbox" checked={activityRewards.chat.enabled} onChange={e=>setActivityRewards(v=>({...v,chat:{...v.chat,enabled:e.target.checked}}))}/> Activar recompensas por mensajes</span></label>
+          <label className="field-label">Monedas por mensaje válido<input type="number" min="1" max="10000" value={activityRewards.chat.reward} onChange={e=>setActivityRewards(v=>({...v,chat:{...v.chat,reward:Number(e.target.value)}}))}/></label>
+          <label className="field-label">Intervalo entre recompensas de chat (segundos)<input type="number" min="15" max="3600" value={activityRewards.chat.cooldown_seconds} onChange={e=>setActivityRewards(v=>({...v,chat:{...v.chat,cooldown_seconds:Number(e.target.value)}}))}/></label>
+          <label className="field-label">Límite diario de monedas por chat<input type="number" min="1" max="1000000" value={activityRewards.chat.daily_limit} onChange={e=>setActivityRewards(v=>({...v,chat:{...v.chat,daily_limit:Number(e.target.value)}}))}/></label>
+          <label className="field-label"><span><input type="checkbox" checked={activityRewards.voice.enabled} onChange={e=>setActivityRewards(v=>({...v,voice:{...v.voice,enabled:e.target.checked}}))}/> Activar recompensas por voz</span></label>
+          <label className="field-label">Monedas por intervalo de voz<input type="number" min="1" max="10000" value={activityRewards.voice.reward} onChange={e=>setActivityRewards(v=>({...v,voice:{...v.voice,reward:Number(e.target.value)}}))}/></label>
+          <label className="field-label">Intervalo activo en voz (minutos)<input type="number" min="5" max="120" value={activityRewards.voice.interval_minutes} onChange={e=>setActivityRewards(v=>({...v,voice:{...v.voice,interval_minutes:Number(e.target.value)}}))}/></label>
+          <label className="field-label">Límite diario de monedas por voz<input type="number" min="1" max="1000000" value={activityRewards.voice.daily_limit} onChange={e=>setActivityRewards(v=>({...v,voice:{...v.voice,daily_limit:Number(e.target.value)}}))}/></label>
+        </div>
+      </section>
       <section className="content-card community-role-card levels-card">
         <div className="card-heading"><div><h3>Mensajes personalizados · FREE</h3><p>El propietario y los administradores pueden configurar hasta 20 respuestas para cada resultado. Escribe una respuesta por línea; NEXUS BOT elegirá una al azar. Variables: {"{user}"}, {"{amount}"}, {"{balance}"}, {"{fine}"}.</p></div></div>
         <div className="community-form-grid levels-fields">
