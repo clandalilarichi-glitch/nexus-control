@@ -72,7 +72,7 @@ export default function TicketsPage({onBack,language,guildId}:Props) {
     <label className="field-label">{t.roles}<textarea className="community-input" rows={4} value={rolesText} onChange={e=>setRolesText(e.target.value)} placeholder="123456789012345678"/></label>
     <label className="field-label">{t.openChannel}<DiscordChannelSelect guildId={guildId} value={config.open_channel_id||""} onChange={v=>setConfig(s=>({...s,open_channel_id:v||null}))} language={language} allowedTypes={[0]}/></label>
     <label className="field-label">{t.closedChannel}<DiscordChannelSelect guildId={guildId} value={config.closed_channel_id||""} onChange={v=>setConfig(s=>({...s,closed_channel_id:v||null}))} language={language} allowedTypes={[0]}/></label>
-    <label className="field-label">{t.logs}<DiscordChannelSelect guildId={guildId} value={config.log_channel_id||""} onChange={v=>setConfig(s=>({...s,log_channel_id:v||null}))} language={language} allowedTypes={[0,5]}/></label>
+    <label className="field-label">{t.logs}<DiscordChannelSelect guildId={guildId} value={config.log_channel_id||""} onChange={v=>setConfig(s=>({...s,log_channel_id:v||null}))} language={language} allowedTypes={[0]}/></label>
    </div></section>
    <section className="levels-save-row"><button className="primary-button" onClick={save} disabled={saving}>{saving?t.saving:t.save}</button>{message&&<span className="soft-status">{message}</span>}</section>
   </>}
