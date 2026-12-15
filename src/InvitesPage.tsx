@@ -63,7 +63,7 @@ export default function InvitesPage({onBack,language,guildId}:Props){
     <div className="card-heading"><div><h3>{t[10]}</h3><p>{t[11]}</p></div><button type="button" className={`toggle ${config.vanity_enabled?"toggle-on":""}`} role="switch" aria-checked={config.vanity_enabled} onClick={()=>setConfig(v=>({...v,vanity_enabled:!v.vanity_enabled}))}><span/></button></div>
     <div className="card-heading"><div><h3>{t[12]}</h3></div></div>
     {config.vanity_levels.map((level,index)=><div className="community-form-grid levels-fields" key={level.level}>
-     <label className="field-label">{t[15+index]} · {t[13]}<input type="number" min="1" max="1000000" value={level.requiredUses} onChange={e=>patchLevel(index,{requiredUses:Number(e.target.value)})}/></label>
+     <label className="field-label">{t[16+index]} · {t[13]}<input type="number" min="1" max="1000000" value={level.requiredUses} onChange={e=>patchLevel(index,{requiredUses:Number(e.target.value)})}/></label>
      <label className="field-label">{t[14]}<input value={level.roleId||""} onChange={e=>patchLevel(index,{roleId:e.target.value||null})} placeholder="123456789012345678"/></label>
      <label className="field-label">{t[15]}<input maxLength={500} value={level.rewardText} onChange={e=>patchLevel(index,{rewardText:e.target.value})}/></label>
     </div>)}
