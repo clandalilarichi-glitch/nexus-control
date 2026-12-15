@@ -57,6 +57,19 @@ function validate(body) {
     if (item.category === "experience" && (!Number.isSafeInteger(metadata.xp_amount) || metadata.xp_amount < 1 || metadata.xp_amount > 1000000000)) return "Los artículos de experiencia necesitan una cantidad de XP entre 1 y 1.000.000.000.";
   }
   const robbery = body.robbery || { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 };
+  const activityRewards = body.activity_rewards || {
+    chat: { enabled: true, reward: 5, cooldown_seconds: 60, daily_limit: 300 },
+    voice: { enabled: true, reward: 10, interval_minutes: 10, daily_limit: 300 }
+  };
+  const chatReward = activityRewards.chat || {};
+  const voiceReward = activityRewards.voice || {};
+  if (typeof chatReward.enabled !== "boolean" || !Number.isSafeInteger(chatReward.reward) || chatReward.reward < 1 || chatReward.reward > 10000 ||
+      !Number.isSafeInteger(chatReward.cooldown_seconds) || chatReward.cooldown_seconds < 15 || chatReward.cooldown_seconds > 3600 ||
+      !Number.isSafeInteger(chatReward.daily_limit) || chatReward.daily_limit < 1 || chatReward.daily_limit > 1000000 ||
+      typeof voiceReward.enabled !== "boolean" || !Number.isSafeInteger(voiceReward.reward) || voiceReward.reward < 1 || voiceReward.reward > 10000 ||
+      !Number.isSafeInteger(voiceReward.interval_minutes) || voiceReward.interval_minutes < 5 || voiceReward.interval_minutes > 120 ||
+      !Number.isSafeInteger(voiceReward.daily_limit) || voiceReward.daily_limit < 1 || voiceReward.daily_limit > 1000000)
+    return "La configuración de recompensas por actividad no es válida.";
   const activities = body.activities || {};
   if (!activities || typeof activities !== "object" || Array.isArray(activities)) return "La configuración de mensajes de actividad no es válida.";
   for (const command of ["work", "crime", "slut"]) {
@@ -105,7 +118,11 @@ export async function onRequestPut({ request, env, params }) {
       return [result, (Array.isArray(value) ? value : typeof value === "string" ? [value] : []).filter(message => typeof message === "string" && message.trim())];
     }))
   ]));
-  const saved = { guildId, items: body.items, robbery, activities, updatedAt: new Date().toISOString() };
+  const activity_rewards = {
+    chat: { enabled: chatReward.enabled, reward: chatReward.reward, cooldown_seconds: chatReward.cooldown_seconds, daily_limit: chatReward.daily_limit },
+    voice: { enabled: voiceReward.enabled, reward: voiceReward.reward, interval_minutes: voiceReward.interval_minutes, daily_limit: voiceReward.daily_limit }
+  };
+  const saved = { guildId, items: body.items, robbery, activities, activity_rewards, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(PREFIX + guildId, JSON.stringify(saved));
   return json({ success: true, ...saved });
 }
