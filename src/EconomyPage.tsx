@@ -45,7 +45,8 @@ const blank = (): ShopItem => ({ item_key:"", name:"", description:"", category:
 export default function EconomyPage({ onBack, language, guildId }: Props) {
   const t = labels[language] || labels.es;
   const rt = robberyLabels[language] || robberyLabels.es;
-  const [items,setItems] = useState<ShopItem[]>([]);\n  const [rpg,setRpg] = useState<RpgSettings>(defaultRpg);
+  const [items,setItems] = useState<ShopItem[]>([]);
+  const [rpg,setRpg] = useState<RpgSettings>(defaultRpg);
   const [draft,setDraft] = useState<ShopItem>(blank());
   const [robbery,setRobbery] = useState<RobberySettings>(defaultRobbery);
   const [activities,setActivities] = useState<ActivityMessages>(defaultActivities);
