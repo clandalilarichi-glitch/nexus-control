@@ -77,6 +77,7 @@ function validate(body) {
       if (typeof item.stackable !== "boolean" || !Number.isSafeInteger(item.max_stack) || item.max_stack < 1 || item.max_stack > 1000000 || !Number.isSafeInteger(item.base_value) || item.base_value < 0 || item.base_value > 1000000000 || typeof item.sellable !== "boolean" || typeof item.tradable !== "boolean" || typeof item.active !== "boolean") return "Los valores, apilado o permisos de un objeto RPG no son válidos.";
       if (!item.stackable && item.max_stack !== 1) return "Los objetos no apilables deben tener máximo de pila igual a 1.";
       if (item.metadata !== undefined && (!item.metadata || typeof item.metadata !== "object" || Array.isArray(item.metadata))) return "Los metadatos de un objeto RPG deben ser un objeto.";
+      if (item.item_type === "tool" && (!Number.isSafeInteger(item.metadata?.max_durability) || item.metadata.max_durability < 1 || item.metadata.max_durability > 10000 || !["fishing","mining","woodcutting"].includes(item.metadata?.tool_category))) return "Las herramientas necesitan durabilidad y una categoría válidas.";
     }
   }
   if (rpg.zones !== undefined) {
