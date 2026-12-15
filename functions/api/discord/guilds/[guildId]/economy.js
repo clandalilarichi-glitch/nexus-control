@@ -140,6 +140,8 @@ function validate(body) {
           !Number.isSafeInteger(p.shift_duration_minutes) || p.shift_duration_minutes < 1 || p.shift_duration_minutes > 1440 ||
           !Number.isSafeInteger(p.streak_bonus_percent) || p.streak_bonus_percent < 0 || p.streak_bonus_percent > 100 ||
           !Number.isSafeInteger(p.promotion_every_levels) || p.promotion_every_levels < 1 || p.promotion_every_levels > 10000 ||
+          !["precision","memory","math"].includes(p.minigame_type) ||
+          !Number.isSafeInteger(p.difficulty) || p.difficulty < 1 || p.difficulty > 3 ||
           !Array.isArray(p.tasks) || p.tasks.length < 1 || p.tasks.length > 20 || p.tasks.some(task => typeof task !== "string" || !task.trim() || task.length > 180))
         return "Los datos de una profesión no son válidos.";
     }
