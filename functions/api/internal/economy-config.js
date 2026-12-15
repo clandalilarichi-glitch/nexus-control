@@ -31,7 +31,7 @@ export async function onRequestGet({ request, env }) {
       try {
         const value = JSON.parse(raw);
         if (value?.guildId && Array.isArray(value.items) && value.updatedAt)
-          configs.push({ guildId: value.guildId, items: value.items, robbery: value.robbery || { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, updatedAt: value.updatedAt });
+          configs.push({ guildId: value.guildId, items: value.items, robbery: value.robbery || { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, activities: value.activities || {}, updatedAt: value.updatedAt });
       } catch { /* Ignorar configuraciones dañadas. */ }
     }
     cursor = page.list_complete ? undefined : page.cursor;
