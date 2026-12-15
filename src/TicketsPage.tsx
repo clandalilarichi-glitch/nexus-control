@@ -42,7 +42,7 @@ export default function TicketsPage({onBack,language,guildId}:Props) {
  const save=async()=>{
   setSaving(true);setMessage("");
   try{
-   const staff_role_ids=rolesText.split(/\\r?\\n/).map(v=>v.trim()).filter(Boolean);
+   const staff_role_ids=rolesText.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
    const payload={...config,staff_role_ids};
    const response=await fetch("/api/discord/guilds/"+guildId+"/tickets",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
    const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||t.error);
