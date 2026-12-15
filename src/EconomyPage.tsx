@@ -1,0 +1,91 @@
+import { useEffect, useState } from "react";
+import type { NexusLanguage } from "./data/moduleTranslations";
+
+type Props = { onBack: () => void; language: NexusLanguage; guildId: string };
+type ShopItem = {
+  item_key: string; name: string; description: string; category: string;
+  price: number; stock: number | null; weekly_only: boolean; active: boolean;
+  metadata?: Record<string, unknown>;
+};
+const categories = ["roles","objects","experience","customization","packs","weekly"];
+const labels: Record<string, Record<string,string>> = {
+  es:{back:"Volver a módulos",eyebrow:"CONFIGURACIÓN DEL SERVIDOR",title:"Economía",desc:"Administra el catálogo de la tienda y los artículos que los miembros pueden comprar con sus monedas.",catalog:"Catálogo de la tienda",key:"Clave",name:"Nombre del artículo",description:"Descripción",category:"Categoría",price:"Precio en monedas",stock:"Existencias (vacío = ilimitadas)",weekly:"Artículo semanal",active:"Disponible en la tienda",add:"Añadir artículo",save:"Guardar catálogo",loading:"Cargando catálogo…",saving:"Guardando…",saved:"Catálogo guardado. NEXUS BOT lo recibirá automáticamente.",error:"No se pudo guardar el catálogo.",remove:"Eliminar",empty:"Todavía no hay artículos. Añade el primero para que aparezca en /shop.",roles:"Roles",objects:"Objetos",experience:"Experiencia",customization:"Personalización",packs:"Packs",weekly_label:"Misiones semanales",hint:"Los miembros podrán consultar /shop, comprar con /buy y revisar sus artículos con /inventory."},
+  en:{back:"Back to modules",eyebrow:"SERVER SETTINGS",title:"Economy",desc:"Manage the shop catalogue and the items members can buy with their coins.",catalog:"Shop catalogue",key:"Key",name:"Item name",description:"Description",category:"Category",price:"Price in coins",stock:"Stock (blank = unlimited)",weekly:"Weekly item",active:"Available in shop",add:"Add item",save:"Save catalogue",loading:"Loading catalogue…",saving:"Saving…",saved:"Catalogue saved. NEXUS BOT will receive it automatically.",error:"Could not save catalogue.",remove:"Remove",empty:"No items yet. Add the first one to make it appear in /shop.",roles:"Roles",objects:"Objects",experience:"Experience",customization:"Customization",packs:"Packs",weekly_label:"Weekly missions",hint:"Members can use /shop, purchase with /buy and view items with /inventory."},
+  fr:{back:"Retour aux modules",eyebrow:"PARAMÈTRES DU SERVEUR",title:"Économie",desc:"Gérez le catalogue de la boutique et les articles achetables avec les pièces.",catalog:"Catalogue de la boutique",key:"Clé",name:"Nom de l'article",description:"Description",category:"Catégorie",price:"Prix en pièces",stock:"Stock (vide = illimité)",weekly:"Article hebdomadaire",active:"Disponible en boutique",add:"Ajouter",save:"Enregistrer",loading:"Chargement…",saving:"Enregistrement…",saved:"Catalogue enregistré. NEXUS BOT le recevra automatiquement.",error:"Impossible d'enregistrer.",remove:"Supprimer",empty:"Aucun article. Ajoutez-en un pour l'afficher dans /shop.",roles:"Rôles",objects:"Objets",experience:"Expérience",customization:"Personnalisation",packs:"Packs",weekly_label:"Missions hebdomadaires",hint:"Les membres peuvent consulter /shop, acheter avec /buy et voir /inventory."},
+  de:{back:"Zurück zu Modulen",eyebrow:"SERVER-EINSTELLUNGEN",title:"Wirtschaft",desc:"Verwalte den Shop-Katalog und Artikel, die Mitglieder mit Münzen kaufen können.",catalog:"Shop-Katalog",key:"Schlüssel",name:"Artikelname",description:"Beschreibung",category:"Kategorie",price:"Preis in Münzen",stock:"Bestand (leer = unbegrenzt)",weekly:"Wöchentlicher Artikel",active:"Im Shop verfügbar",add:"Artikel hinzufügen",save:"Katalog speichern",loading:"Lädt…",saving:"Speichern…",saved:"Katalog gespeichert. NEXUS BOT erhält ihn automatisch.",error:"Katalog konnte nicht gespeichert werden.",remove:"Entfernen",empty:"Noch keine Artikel. Füge den ersten hinzu, damit er in /shop erscheint.",roles:"Rollen",objects:"Objekte",experience:"Erfahrung",customization:"Anpassung",packs:"Pakete",weekly_label:"Wöchentliche Missionen",hint:"Mitglieder nutzen /shop, /buy und /inventory."},
+  it:{back:"Torna ai moduli",eyebrow:"IMPOSTAZIONI SERVER",title:"Economia",desc:"Gestisci il catalogo del negozio e gli articoli acquistabili con le monete.",catalog:"Catalogo del negozio",key:"Chiave",name:"Nome articolo",description:"Descrizione",category:"Categoria",price:"Prezzo in monete",stock:"Scorte (vuoto = illimitate)",weekly:"Articolo settimanale",active:"Disponibile nel negozio",add:"Aggiungi articolo",save:"Salva catalogo",loading:"Caricamento…",saving:"Salvataggio…",saved:"Catalogo salvato. NEXUS BOT lo riceverà automaticamente.",error:"Impossibile salvare.",remove:"Rimuovi",empty:"Nessun articolo. Aggiungine uno per mostrarlo in /shop.",roles:"Ruoli",objects:"Oggetti",experience:"Esperienza",customization:"Personalizzazione",packs:"Pacchetti",weekly_label:"Missioni settimanali",hint:"I membri possono usare /shop, /buy e /inventory."},
+  pt:{back:"Voltar aos módulos",eyebrow:"DEFINIÇÕES DO SERVIDOR",title:"Economia",desc:"Gere o catálogo da loja e os artigos que os membros podem comprar com moedas.",catalog:"Catálogo da loja",key:"Chave",name:"Nome do artigo",description:"Descrição",category:"Categoria",price:"Preço em moedas",stock:"Stock (vazio = ilimitado)",weekly:"Artigo semanal",active:"Disponível na loja",add:"Adicionar artigo",save:"Guardar catálogo",loading:"A carregar…",saving:"A guardar…",saved:"Catálogo guardado. O NEXUS BOT irá recebê-lo automaticamente.",error:"Não foi possível guardar.",remove:"Remover",empty:"Ainda não há artigos. Adiciona o primeiro para aparecer em /shop.",roles:"Cargos",objects:"Objetos",experience:"Experiência",customization:"Personalização",packs:"Pacotes",weekly_label:"Missões semanais",hint:"Os membros podem usar /shop, /buy e /inventory."}
+};
+const blank = (): ShopItem => ({ item_key:"", name:"", description:"", category:"objects", price:100, stock:null, weekly_only:false, active:true, metadata:{} });
+
+export default function EconomyPage({ onBack, language, guildId }: Props) {
+  const t = labels[language] || labels.es;
+  const [items,setItems] = useState<ShopItem[]>([]);
+  const [draft,setDraft] = useState<ShopItem>(blank());
+  const [loading,setLoading] = useState(false);
+  const [saving,setSaving] = useState(false);
+  const [message,setMessage] = useState("");
+  useEffect(() => {
+    if (!guildId) return;
+    let active = true;
+    setLoading(true);
+    fetch("/api/discord/guilds/" + guildId + "/economy",{credentials:"same-origin",cache:"no-store"})
+      .then(async response => { const data=await response.json().catch(()=>({})); if(!response.ok) throw new Error(data.error||t.error); return data.items||[]; })
+      .then(value => { if(active) setItems(value); })
+      .catch(error => { if(active) setMessage(error.message); })
+      .finally(() => { if(active) setLoading(false); });
+    return () => { active=false; };
+  },[guildId]);
+  const addItem = () => {
+    const key=draft.item_key.trim().toLowerCase();
+    if(!/^[a-z0-9_-]{2,60}$/.test(key) || !draft.name.trim() || !Number.isSafeInteger(draft.price) || draft.price<1) {
+      setMessage("Usa una clave de 2–60 caracteres (letras, números, guion o guion bajo), un nombre y un precio válido.");
+      return;
+    }
+    if(items.some(item=>item.item_key===key)) { setMessage("Ya existe un artículo con esa clave."); return; }
+    setItems(current=>[...current,{...draft,item_key:key,name:draft.name.trim(),description:draft.description.trim()}]);
+    setDraft(blank()); setMessage("");
+  };
+  const save = async () => {
+    if(!guildId||saving) return;
+    setSaving(true); setMessage("");
+    try {
+      const response=await fetch("/api/discord/guilds/"+guildId+"/economy",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({items})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok) throw new Error(data.error||t.error);
+      setItems(data.items||items); setMessage(t.saved);
+    } catch(error) { setMessage(error instanceof Error?error.message:t.error); }
+    finally { setSaving(false); }
+  };
+  if(!guildId) return <div className="empty-state">{t.desc}</div>;
+  return <div className="levels-page">
+    <button className="back-link" onClick={onBack}>‹ {t.back}</button>
+    <div className="page-heading"><div><span className="eyebrow">{t.eyebrow}</span><h1>{t.title}</h1><p>{t.desc}</p></div></div>
+    {loading ? <section className="content-card community-role-card"><div className="empty-state">{t.loading}</div></section> : <>
+      <section className="content-card community-role-card levels-card">
+        <div className="card-heading"><div><h3>{t.catalog}</h3><p>{t.hint}</p></div></div>
+        {items.length===0 ? <div className="empty-state">{t.empty}</div> : <div className="economy-item-list">{items.map(item=><div className="economy-item-row" key={item.item_key}>
+          <div><strong>{item.name}</strong><small>{item.item_key} · {t[item.category]||item.category} · {item.price.toLocaleString("es-ES")} 🪙 · {item.stock===null?"∞":item.stock}</small><p>{item.description}</p></div>
+          <div className="economy-item-actions"><label><input type="checkbox" checked={item.active} onChange={e=>setItems(v=>v.map(x=>x.item_key===item.item_key?{...x,active:e.target.checked}:x))}/> {t.active}</label><button type="button" className="secondary-button" onClick={()=>setItems(v=>v.filter(x=>x.item_key!==item.item_key))}>{t.remove}</button></div>
+        </div>)}</div>}
+      </section>
+      <section className="content-card community-role-card levels-card">
+        <div className="card-heading"><div><h3>{t.add}</h3></div></div>
+        <div className="community-form-grid levels-fields">
+          <label className="field-label">{t.key}<input value={draft.item_key} maxLength={60} onChange={e=>setDraft(v=>({...v,item_key:e.target.value}))} placeholder="rol-vip"/></label>
+          <label className="field-label">{t.name}<input value={draft.name} maxLength={100} onChange={e=>setDraft(v=>({...v,name:e.target.value}))}/></label>
+          <label className="field-label">{t.description}<input value={draft.description} maxLength={240} onChange={e=>setDraft(v=>({...v,description:e.target.value}))}/></label>
+          <label className="field-label">{t.category}<select value={draft.category} onChange={e=>setDraft(v=>({...v,category:e.target.value}))}>{categories.map(value=><option key={value} value={value}>{t[value]||value}</option>)}</select></label>
+          <label className="field-label">{t.price}<input type="number" min="1" max="1000000000" value={draft.price} onChange={e=>setDraft(v=>({...v,price:Number(e.target.value)}))}/></label>
+          <label className="field-label">{t.stock}<input type="number" min="0" max="1000000000" value={draft.stock??""} onChange={e=>setDraft(v=>({...v,stock:e.target.value===""?null:Number(e.target.value)}))}/></label>
+        </div>
+        <div className="community-form-grid levels-fields">
+          <label className="field-label"><span><input type="checkbox" checked={draft.weekly_only} onChange={e=>setDraft(v=>({...v,weekly_only:e.target.checked}))}/> {t.weekly}</span></label>
+          <label className="field-label"><span><input type="checkbox" checked={draft.active} onChange={e=>setDraft(v=>({...v,active:e.target.checked}))}/> {t.active}</span></label>
+        </div>
+        <button type="button" className="secondary-button" onClick={addItem}>{t.add}</button>
+      </section>
+      <section className="levels-save-row"><button className="primary-button" onClick={save} disabled={saving}>{saving?t.saving:t.save}</button>{message&&<span className="soft-status">{message}</span>}</section>
+    </>}
+  </div>;
+}
