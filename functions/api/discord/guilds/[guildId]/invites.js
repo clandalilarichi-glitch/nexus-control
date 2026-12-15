@@ -46,7 +46,7 @@ function validate(config) {
   for (const key of ["welcome_channel_id", "log_channel_id"])
     if (key in config && config[key] !== null && (typeof config[key] !== "string" || !/^\d{17,20}$/.test(config[key]))) return "El ID del canal no es válido.";
   if ("welcome_message" in config && (typeof config.welcome_message !== "string" || !config.welcome_message.trim() || config.welcome_message.length > 1000)) return "El mensaje debe tener entre 1 y 1000 caracteres.";
-  if ("welcome_image_url" in config && (typeof config.welcome_image_url !== "string" || config.welcome_image_url.length > 2048 || (config.welcome_image_url && !/^https:\\/\\//i.test(config.welcome_image_url)))) return "La imagen debe utilizar una URL HTTPS válida.";
+  if ("welcome_image_url" in config && (typeof config.welcome_image_url !== "string" || config.welcome_image_url.length > 2048 || (config.welcome_image_url && !config.welcome_image_url.toLowerCase().startsWith("https://")))) return "La imagen debe utilizar una URL HTTPS válida.";
   if ("vanity_levels" in config) {
     if (!Array.isArray(config.vanity_levels) || config.vanity_levels.length !== 3) return "Debes configurar exactamente los tres niveles Vanity.";
     const expected = [1,2,3];
