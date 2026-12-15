@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { NexusLanguage } from "./data/moduleTranslations";
 import EconomyRpgZonesManager, { defaultRpgZones, type RpgZone } from "./EconomyRpgZonesManager";
 import EconomyRpgItemsManager, { defaultRpgItems, type RpgItem } from "./EconomyRpgItemsManager";
+import EconomyRpgRecipesManager, { defaultRpgRecipes, type RpgRecipe } from "./EconomyRpgRecipesManager";
 
 type Props = { onBack: () => void; language: NexusLanguage; guildId: string };
 type RobberySettings = { success_chance_percent:number; cooldown_minutes:number; max_amount:number; fine_percent:number };
@@ -14,10 +15,10 @@ const defaultActivities: ActivityMessages = {
   slut:{success:["{user}, has tenido un día de suerte y has ganado {amount} monedas.","¡Premio para {user}! Has conseguido {amount} monedas.","{user}, tu aventura ha salido genial: +{amount} monedas.","La suerte está de tu lado, {user}. Te llevas {amount} monedas."],failure:["{user}, hoy no has tenido suerte.","Esta vez la suerte no te ha acompañado, {user}.","{user}, esta aventura no ha dado recompensa.","Vaya, {user}... hoy te quedas sin premio."]}
 };
 type RpgActivityKey = "fishing"|"mining"|"exploration"|"woodcutting"|"crafting"|"pets"|"professions"|"market"|"clubs"|"golems";
-type RpgSettings = { enabled:boolean; activities:Record<RpgActivityKey,{enabled:boolean;cooldown_seconds:number;reward_xp:number}>; zones:RpgZone[]; items:RpgItem[] };
+type RpgSettings = { enabled:boolean; activities:Record<RpgActivityKey,{enabled:boolean;cooldown_seconds:number;reward_xp:number}>; zones:RpgZone[]; items:RpgItem[]; recipes:RpgRecipe[] };
 const rpgKeys: RpgActivityKey[] = ["fishing","mining","exploration","woodcutting","crafting","pets","professions","market","clubs","golems"];
 const rpgNames: Record<RpgActivityKey,string> = {fishing:"Pesca",mining:"Minería",exploration:"Exploración",woodcutting:"Tala",crafting:"Fabricación",pets:"Mascotas",professions:"Profesiones",market:"Mercado",clubs:"Clubs",golems:"Gólems"};
-const defaultRpg: RpgSettings = {enabled:true,activities:Object.fromEntries(rpgKeys.map(key=>[key,{enabled:true,cooldown_seconds:300,reward_xp:10}])) as RpgSettings["activities"],zones:defaultRpgZones,items:defaultRpgItems};
+const defaultRpg: RpgSettings = {enabled:true,activities:Object.fromEntries(rpgKeys.map(key=>[key,{enabled:true,cooldown_seconds:300,reward_xp:10}])) as RpgSettings["activities"],zones:defaultRpgZones,items:defaultRpgItems,recipes:defaultRpgRecipes};
 type ShopItem = {
   item_key: string; name: string; description: string; category: string;
   price: number; stock: number | null; weekly_only: boolean; active: boolean;
@@ -64,7 +65,7 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
     setLoading(true);
     fetch("/api/discord/guilds/" + guildId + "/economy",{credentials:"same-origin",cache:"no-store"})
       .then(async response => { const data=await response.json().catch(()=>({})); if(!response.ok) throw new Error(data.error||t.error); return data; })
-      .then(data => { if(active) { setItems(data.items||[]); setRpg({...defaultRpg,...(data.rpg||{}),activities:{...defaultRpg.activities,...(data.rpg?.activities||{})},zones:Array.isArray(data.rpg?.zones)?data.rpg.zones:defaultRpgZones,items:Array.isArray(data.rpg?.items)?data.rpg.items:defaultRpgItems}); setRoleSalaries(Array.isArray(data.role_salaries)?data.role_salaries:[]); setRobbery({...defaultRobbery,...(data.robbery||{})}); setActivityRewards({chat:{...defaultActivityRewards.chat,...(data.activity_rewards?.chat||{})},voice:{...defaultActivityRewards.voice,...(data.activity_rewards?.voice||{})}}); setActivities(Object.fromEntries((["work","crime","slut"] as const).map(command=>[command,Object.fromEntries((["success","failure"] as const).map(result=>{const value=data.activities?.[command]?.[result];return [result,Array.isArray(value)?value:typeof value==="string"?[value]:defaultActivities[command][result]];}))])) as ActivityMessages); } })
+      .then(data => { if(active) { setItems(data.items||[]); setRpg({...defaultRpg,...(data.rpg||{}),activities:{...defaultRpg.activities,...(data.rpg?.activities||{})},zones:Array.isArray(data.rpg?.zones)?data.rpg.zones:defaultRpgZones,items:Array.isArray(data.rpg?.items)?data.rpg.items:defaultRpgItems,recipes:Array.isArray(data.rpg?.recipes)?data.rpg.recipes:defaultRpgRecipes}); setRoleSalaries(Array.isArray(data.role_salaries)?data.role_salaries:[]); setRobbery({...defaultRobbery,...(data.robbery||{})}); setActivityRewards({chat:{...defaultActivityRewards.chat,...(data.activity_rewards?.chat||{})},voice:{...defaultActivityRewards.voice,...(data.activity_rewards?.voice||{})}}); setActivities(Object.fromEntries((["work","crime","slut"] as const).map(command=>[command,Object.fromEntries((["success","failure"] as const).map(result=>{const value=data.activities?.[command]?.[result];return [result,Array.isArray(value)?value:typeof value==="string"?[value]:defaultActivities[command][result]];}))])) as ActivityMessages); } })
       .catch(error => { if(active) setMessage(error.message); })
       .finally(() => { if(active) setLoading(false); });
     return () => { active=false; };
@@ -109,6 +110,7 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
       </section>
       <EconomyRpgZonesManager language={language} zones={rpg.zones} onChange={zones=>setRpg(v=>({...v,zones}))} disabled={!rpg.enabled}/>
       <EconomyRpgItemsManager language={language} items={rpg.items} onChange={items=>setRpg(v=>({...v,items}))} disabled={!rpg.enabled}/>
+      <EconomyRpgRecipesManager language={language} recipes={rpg.recipes} items={rpg.items} onChange={recipes=>setRpg(v=>({...v,recipes}))} disabled={!rpg.enabled}/>
       <section className="content-card community-role-card levels-card">
         <div className="card-heading"><div><h3>Recompensas por actividad · FREE</h3><p>Premia la participación real en chat y voz. Los límites diarios y los intervalos reducen el farmeo.</p></div></div>
         <div className="community-form-grid levels-fields">
