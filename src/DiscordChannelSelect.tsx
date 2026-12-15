@@ -10,6 +10,7 @@ type Props = {
   className?: string;
   disabled?: boolean;
   includeAnnouncements?: boolean;
+  allowedTypes?: number[];
 };
 
 const channelRequests = new Map<string, { expiresAt: number; promise: Promise<Channel[]> }>();
@@ -41,7 +42,7 @@ const words: Record<string, { loading: string; choose: string; empty: string; er
   pt: { loading: "A carregar canais…", choose: "Seleciona um canal", empty: "Não há canais disponíveis. Verifica se o NEXUS BOT está ligado e sincronizado.", error: "Não foi possível carregar os canais.", unavailable: "Canal guardado (indisponível atualmente)" }
 };
 
-export default function DiscordChannelSelect({ guildId, value, onChange, language, className = "community-input", disabled = false, includeAnnouncements = true }: Props) {
+export default function DiscordChannelSelect({ guildId, value, onChange, language, className = "community-input", disabled = false, includeAnnouncements = true, allowedTypes }: Props) {
   const t = words[language] || words.es;
   const [channels, setChannels] = useState<Channel[]>([]);
   const [loading, setLoading] = useState(false);
@@ -53,22 +54,23 @@ export default function DiscordChannelSelect({ guildId, value, onChange, languag
     setLoading(true);
     setError("");
     loadGuildChannels(guildId)
-      .then((items) => { if (active) setChannels(items.filter((channel) => includeAnnouncements || channel.type === 0)); })
+      .then((items) => { if (active) setChannels(items); })
       .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : t.error); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [guildId, includeAnnouncements, language]);
 
-  const selectedMissing = value && !channels.some((channel) => channel.id === value);
+  const visibleChannels = channels.filter(channel => allowedTypes ? allowedTypes.includes(channel.type) : (includeAnnouncements || channel.type === 0));
+  const selectedMissing = value && !visibleChannels.some((channel) => channel.id === value);
   return (
     <>
       <select className={className} value={value} disabled={disabled || loading} onChange={(event) => onChange(event.target.value)}>
         <option value="">{loading ? t.loading : t.choose}</option>
         {selectedMissing && <option value={value}># {value} · {t.unavailable}</option>}
-        {channels.map((channel) => <option key={channel.id} value={channel.id}># {channel.name}</option>)}
+        {visibleChannels.map((channel) => <option key={channel.id} value={channel.id}>{channel.type === 4 ? "▰ " : "# "}{channel.name}</option>)}
       </select>
       {error && <span className="field-hint">{error}</span>}
-      {!loading && !error && channels.length === 0 && <span className="field-hint">{t.empty}</span>}
+      {!loading && !error && visibleChannels.length === 0 && <span className="field-hint">{t.empty}</span>}
     </>
   );
 }
