@@ -1,0 +1,93 @@
+import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
+
+const PREFIX = "invites:config:";
+const ADMINISTRATOR = 0x8n;
+const MANAGE_GUILD = 0x20n;
+const DEFAULT_CONFIG = {
+  invites_enabled: false,
+  vanity_enabled: false,
+  welcome_channel_id: null,
+  log_channel_id: null,
+  welcome_message: "¡Bienvenido/a {user}! Invitado por {inviter}.",
+  welcome_image_url: "",
+  vanity_levels: [
+    { level: 1, requiredUses: 25, roleId: null, rewardText: "Rol exclusivo + insignia Bronce" },
+    { level: 2, requiredUses: 100, roleId: null, rewardText: "Rol exclusivo + recompensa Plata" },
+    { level: 3, requiredUses: 250, roleId: null, rewardText: "Rol exclusivo + recompensa Oro" }
+  ]
+};
+
+async function authorizeGuild(request, env, guildId) {
+  const session = await getSession(request, env);
+  if (!session) return { error: json({ error: "Inicia sesión con Discord para continuar." }, 401) };
+  const cacheKey = `invites:permission:${session.sessionId}:${guildId}`;
+  const cached = await env.AUTH_SESSIONS.get(cacheKey);
+  let guild = null;
+  if (cached) { try { guild = JSON.parse(cached); } catch { guild = null; } }
+  if (!guild) {
+    const guilds = await discordFetch("/users/@me/guilds", session.accessToken);
+    const found = guilds.find(item => item.id === guildId);
+    if (!found) return { error: json({ error: "No tienes acceso a este servidor." }, 403) };
+    guild = { id: found.id, owner: Boolean(found.owner), permissions: found.permissions || "0" };
+    await env.AUTH_SESSIONS.put(cacheKey, JSON.stringify(guild), { expirationTtl: 120 });
+  }
+  const permissions = BigInt(guild.permissions || "0");
+  if (!guild.owner && (permissions & ADMINISTRATOR) !== ADMINISTRATOR && (permissions & MANAGE_GUILD) !== MANAGE_GUILD)
+    return { error: json({ error: "Necesitas permisos para gestionar el servidor." }, 403) };
+  return { session, guild };
+}
+
+function validate(config) {
+  if (!config || typeof config !== "object" || Array.isArray(config)) return "La configuración debe ser un objeto JSON.";
+  const allowed = new Set(Object.keys(DEFAULT_CONFIG));
+  for (const key of Object.keys(config)) if (!allowed.has(key)) return "Campo no permitido: " + key;
+  for (const key of ["invites_enabled", "vanity_enabled"])
+    if (key in config && typeof config[key] !== "boolean") return key + " debe ser booleano.";
+  for (const key of ["welcome_channel_id", "log_channel_id"])
+    if (key in config && config[key] !== null && (typeof config[key] !== "string" || !/^\\d{17,20}$/.test(config[key]))) return "El ID del canal no es válido.";
+  if ("welcome_message" in config && (typeof config.welcome_message !== "string" || !config.welcome_message.trim() || config.welcome_message.length > 1000)) return "El mensaje debe tener entre 1 y 1000 caracteres.";
+  if ("welcome_image_url" in config && (typeof config.welcome_image_url !== "string" || config.welcome_image_url.length > 2048 || (config.welcome_image_url && !/^https:\\/\\//i.test(config.welcome_image_url)))) return "La imagen debe utilizar una URL HTTPS válida.";
+  if ("vanity_levels" in config) {
+    if (!Array.isArray(config.vanity_levels) || config.vanity_levels.length !== 3) return "Debes configurar exactamente los tres niveles Vanity.";
+    const expected = [1,2,3];
+    for (let i=0;i<3;i++) {
+      const item=config.vanity_levels[i];
+      if (!item || item.level !== expected[i] || !Number.isInteger(item.requiredUses) || item.requiredUses < 1 || item.requiredUses > 1000000)
+        return "Revisa los requisitos de los niveles Vanity.";
+      if (item.roleId !== null && (typeof item.roleId !== "string" || !/^\\d{17,20}$/.test(item.roleId))) return "Hay un ID de rol Vanity no válido.";
+      if (typeof item.rewardText !== "string" || item.rewardText.length > 500) return "La descripción de la recompensa es demasiado larga.";
+    }
+    if (!(config.vanity_levels[0].requiredUses < config.vanity_levels[1].requiredUses && config.vanity_levels[1].requiredUses < config.vanity_levels[2].requiredUses))
+      return "Los requisitos deben aumentar de un nivel al siguiente.";
+  }
+  return null;
+}
+
+export async function onRequestGet({ request, env, params }) {
+  const guildId=params.guildId;
+  if (!/^\\d{17,20}$/.test(guildId || "")) return json({error:"ID de servidor no válido."},400);
+  const access=await authorizeGuild(request,env,guildId);
+  if(access.error) return access.error;
+  const raw=await env.AUTH_SESSIONS.get(PREFIX+guildId);
+  if(!raw) return json({config:DEFAULT_CONFIG,updatedAt:null});
+  try { return json(JSON.parse(raw)); } catch { return json({error:"La configuración guardada no es válida."},500); }
+}
+
+export async function onRequestPut({ request, env, params }) {
+  const guildId=params.guildId;
+  if (!/^\\d{17,20}$/.test(guildId || "")) return json({error:"ID de servidor no válido."},400);
+  const access=await authorizeGuild(request,env,guildId);
+  if(access.error) return access.error;
+  let body;
+  try { body=await request.json(); } catch { return json({error:"El cuerpo debe ser JSON válido."},400); }
+  const error=validate(body);
+  if(error) return json({error},400);
+  const key=PREFIX+guildId;
+  let current={config:DEFAULT_CONFIG};
+  const raw=await env.AUTH_SESSIONS.get(key);
+  if(raw) { try { current=JSON.parse(raw); } catch { current={config:DEFAULT_CONFIG}; } }
+  const config={...DEFAULT_CONFIG,...(current.config||{}),...body};
+  const saved={guildId,config,updatedAt:new Date().toISOString()};
+  await env.AUTH_SESSIONS.put(key,JSON.stringify(saved));
+  return json({success:true,...saved});
+}
