@@ -4,6 +4,7 @@ import type { NexusLanguage } from "./data/moduleTranslations";
 type Props = { onBack: () => void; language: NexusLanguage; guildId: string };
 type RobberySettings = { success_chance_percent:number; cooldown_minutes:number; max_amount:number; fine_percent:number };
 type ActivityMessages = { work:{success:string[];failure:string[]}; crime:{success:string[];failure:string[]}; slut:{success:string[];failure:string[]} };
+type SalarySetting = { role_id:string; amount:number; enabled:boolean };
 type ActivityRewards = { chat:{enabled:boolean;reward:number;cooldown_seconds:number;daily_limit:number}; voice:{enabled:boolean;reward:number;interval_minutes:number;daily_limit:number} };
 const defaultActivities: ActivityMessages = {
   work:{success:["{user}, has terminado tu jornada y ganado {amount} monedas. Saldo: {balance}.","¡Buen trabajo, {user}! Recibes {amount} monedas. Ahora tienes {balance}.","{user}, turno completado: +{amount} monedas.","Nómina lista, {user}: {amount} monedas para tu monedero."],failure:["{user}, hoy no ha salido bien tu jornada.","Mala jornada, {user}. Esta vez te vas sin cobrar.","{user}, el turno ha sido complicado y no has conseguido recompensa.","Hoy no era tu día, {user}. No has ganado monedas."]},
@@ -44,6 +45,8 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
   const [robbery,setRobbery] = useState<RobberySettings>(defaultRobbery);
   const [activities,setActivities] = useState<ActivityMessages>(defaultActivities);
   const [activityRewards,setActivityRewards] = useState<ActivityRewards>(defaultActivityRewards);
+  const [roleSalaries,setRoleSalaries] = useState<SalarySetting[]>([]);
+  const [salaryDraft,setSalaryDraft] = useState<SalarySetting>({role_id:"",amount:100,enabled:true});
   const [loading,setLoading] = useState(false);
   const [saving,setSaving] = useState(false);
   const [message,setMessage] = useState("");
@@ -53,7 +56,7 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
     setLoading(true);
     fetch("/api/discord/guilds/" + guildId + "/economy",{credentials:"same-origin",cache:"no-store"})
       .then(async response => { const data=await response.json().catch(()=>({})); if(!response.ok) throw new Error(data.error||t.error); return data; })
-      .then(data => { if(active) { setItems(data.items||[]); setRobbery({...defaultRobbery,...(data.robbery||{})}); setActivityRewards({chat:{...defaultActivityRewards.chat,...(data.activity_rewards?.chat||{})},voice:{...defaultActivityRewards.voice,...(data.activity_rewards?.voice||{})}}); setActivities(Object.fromEntries((["work","crime","slut"] as const).map(command=>[command,Object.fromEntries((["success","failure"] as const).map(result=>{const value=data.activities?.[command]?.[result];return [result,Array.isArray(value)?value:typeof value==="string"?[value]:defaultActivities[command][result]];}))])) as ActivityMessages); } })
+      .then(data => { if(active) { setItems(data.items||[]); setRoleSalaries(Array.isArray(data.role_salaries)?data.role_salaries:[]); setRobbery({...defaultRobbery,...(data.robbery||{})}); setActivityRewards({chat:{...defaultActivityRewards.chat,...(data.activity_rewards?.chat||{})},voice:{...defaultActivityRewards.voice,...(data.activity_rewards?.voice||{})}}); setActivities(Object.fromEntries((["work","crime","slut"] as const).map(command=>[command,Object.fromEntries((["success","failure"] as const).map(result=>{const value=data.activities?.[command]?.[result];return [result,Array.isArray(value)?value:typeof value==="string"?[value]:defaultActivities[command][result]];}))])) as ActivityMessages); } })
       .catch(error => { if(active) setMessage(error.message); })
       .finally(() => { if(active) setLoading(false); });
     return () => { active=false; };
@@ -72,7 +75,7 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
     if(!guildId||saving) return;
     setSaving(true); setMessage("");
     try {
-      const response=await fetch("/api/discord/guilds/"+guildId+"/economy",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({items,robbery,activities,activity_rewards:activityRewards})});
+      const response=await fetch("/api/discord/guilds/"+guildId+"/economy",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({items,robbery,activities,activity_rewards:activityRewards,role_salaries:roleSalaries})});
       const data=await response.json().catch(()=>({}));
       if(!response.ok) throw new Error(data.error||t.error);
       setItems(data.items||items); setMessage(t.saved);
@@ -96,6 +99,16 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
           <label className="field-label">Intervalo activo en voz (minutos)<input type="number" min="5" max="120" value={activityRewards.voice.interval_minutes} onChange={e=>setActivityRewards(v=>({...v,voice:{...v.voice,interval_minutes:Number(e.target.value)}}))}/></label>
           <label className="field-label">Límite diario de monedas por voz<input type="number" min="1" max="1000000" value={activityRewards.voice.daily_limit} onChange={e=>setActivityRewards(v=>({...v,voice:{...v.voice,daily_limit:Number(e.target.value)}}))}/></label>
         </div>
+      </section>
+      <section className="content-card community-role-card levels-card">
+        <div className="card-heading"><div><h3>Salarios por roles · FREE</h3><p>Los miembros cobran automáticamente una vez al día. Si tienen varios roles salariales, reciben únicamente el salario más alto.</p></div></div>
+        <div className="community-form-grid levels-fields">
+          <label className="field-label">ID del rol<input value={salaryDraft.role_id} maxLength={20} placeholder="ID del rol de Discord" onChange={e=>setSalaryDraft(v=>({...v,role_id:e.target.value.trim()}))}/></label>
+          <label className="field-label">Salario diario en monedas<input type="number" min="1" max="10000000" value={salaryDraft.amount} onChange={e=>setSalaryDraft(v=>({...v,amount:Number(e.target.value)}))}/></label>
+          <label className="field-label"><span><input type="checkbox" checked={salaryDraft.enabled} onChange={e=>setSalaryDraft(v=>({...v,enabled:e.target.checked}))}/> Salario activo</span></label>
+          <button type="button" className="secondary-button" onClick={()=>{if(!/^\d{17,20}$/.test(salaryDraft.role_id)||!Number.isSafeInteger(salaryDraft.amount)||salaryDraft.amount<1||salaryDraft.amount>10000000||roleSalaries.some(item=>item.role_id===salaryDraft.role_id)){setMessage("Comprueba el ID del rol, el salario y que no esté repetido.");return;}setRoleSalaries(v=>[...v,{...salaryDraft}]);setSalaryDraft({role_id:"",amount:100,enabled:true});setMessage("");}}>Añadir salario</button>
+        </div>
+        {roleSalaries.length===0 ? <div className="empty-state">Todavía no hay salarios configurados.</div> : <div className="economy-item-list">{roleSalaries.map(item=><div className="economy-item-row" key={item.role_id}><div><strong>Rol {item.role_id}</strong><small>{item.amount.toLocaleString("es-ES")} monedas al día</small></div><div className="economy-item-actions"><label><input type="checkbox" checked={item.enabled} onChange={e=>setRoleSalaries(v=>v.map(x=>x.role_id===item.role_id?{...x,enabled:e.target.checked}:x))}/> Activo</label><button type="button" className="secondary-button" onClick={()=>setRoleSalaries(v=>v.filter(x=>x.role_id!==item.role_id))}>Eliminar</button></div></div>)}</div>}
       </section>
       <section className="content-card community-role-card levels-card">
         <div className="card-heading"><div><h3>Mensajes personalizados · FREE</h3><p>El propietario y los administradores pueden configurar hasta 20 respuestas para cada resultado. Escribe una respuesta por línea; NEXUS BOT elegirá una al azar. Variables: {"{user}"}, {"{amount}"}, {"{balance}"}, {"{fine}"}.</p></div></div>
