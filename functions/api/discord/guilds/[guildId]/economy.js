@@ -60,7 +60,7 @@ function validate(body) {
   if (!Array.isArray(roleSalaries) || roleSalaries.length > 100) return "Puedes configurar hasta 100 salarios por servidor.";
   const salaryRoles = new Set();
   for (const salary of roleSalaries) {
-    if (!salary || typeof salary.role_id !== "string" || !/^\\d{17,20}$/.test(salary.role_id)) return "Cada salario necesita un ID de rol válido.";
+    if (!salary || typeof salary.role_id !== "string" || !/^\d{17,20}$/.test(salary.role_id)) return "Cada salario necesita un ID de rol válido.";
     if (salaryRoles.has(salary.role_id)) return "No puedes repetir roles en los salarios.";
     salaryRoles.add(salary.role_id);
     if (!Number.isSafeInteger(salary.amount) || salary.amount < 1 || salary.amount > 10000000 || typeof salary.enabled !== "boolean") return "Cada salario debe tener una cantidad entre 1 y 10.000.000 monedas y un estado válido.";
