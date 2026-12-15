@@ -6,6 +6,7 @@ const RPG_ITEMS_KEY = "economy:rpg:items:global";
 const RPG_RECIPES_KEY = "economy:rpg:recipes:global";
 const RPG_PETS_KEY = "economy:rpg:pets:global";
 const RPG_PET_SETTINGS_KEY = "economy:rpg:pet-settings:global";
+const RPG_PROFESSIONS_KEY = "economy:rpg:professions:global";
 const ADMINISTRATOR = 0x8n;
 const MANAGE_GUILD = 0x20n;
 const CATEGORIES = new Set(["roles","objects","experience","customization","packs","weekly"]);
@@ -123,6 +124,26 @@ function validate(body) {
     }
     if (activeWeight < 1) return "Debe existir al menos una especie activa con peso de aparición mayor que cero.";
   }
+  if (rpg.professions !== undefined) {
+    if (!Array.isArray(rpg.professions) || rpg.professions.length < 1 || rpg.professions.length > 200) return "El catálogo admite entre 1 y 200 profesiones.";
+    const keys = new Set();
+    for (const p of rpg.professions) {
+      if (!p || !/^[a-z0-9_]{2,80}$/.test(p.profession_key || "") || keys.has(p.profession_key)) return "Cada profesión necesita una clave única válida.";
+      keys.add(p.profession_key);
+      if (typeof p.name !== "string" || !p.name.trim() || p.name.length > 120 || typeof p.description !== "string" || p.description.length > 500 ||
+          typeof p.emoji !== "string" || !p.emoji.trim() || p.emoji.length > 12 || typeof p.active !== "boolean" ||
+          !Number.isSafeInteger(p.required_level) || p.required_level < 1 || p.required_level > 10000 ||
+          !Number.isSafeInteger(p.max_level) || p.max_level < 1 || p.max_level > 10000 || p.max_level < p.required_level ||
+          !Number.isSafeInteger(p.base_reward) || p.base_reward < 0 || p.base_reward > 100000000 ||
+          !Number.isSafeInteger(p.xp_per_shift) || p.xp_per_shift < 0 || p.xp_per_shift > 1000000 ||
+          !Number.isSafeInteger(p.cooldown_seconds) || p.cooldown_seconds < 0 || p.cooldown_seconds > 604800 ||
+          !Number.isSafeInteger(p.shift_duration_minutes) || p.shift_duration_minutes < 1 || p.shift_duration_minutes > 1440 ||
+          !Number.isSafeInteger(p.streak_bonus_percent) || p.streak_bonus_percent < 0 || p.streak_bonus_percent > 100 ||
+          !Number.isSafeInteger(p.promotion_every_levels) || p.promotion_every_levels < 1 || p.promotion_every_levels > 10000 ||
+          !Array.isArray(p.tasks) || p.tasks.length < 1 || p.tasks.length > 20 || p.tasks.some(task => typeof task !== "string" || !task.trim() || task.length > 180))
+        return "Los datos de una profesión no son válidos.";
+    }
+  }
   if (rpg.pet_settings !== undefined) {
     const s = rpg.pet_settings;
     const ranges = {egg_price:[1,1000000000],food_price:[1,1000000000],xp_per_level:[1,1000000],care_hunger_reduction:[1,100],care_happiness_gain:[1,100],training_xp:[1,1000000],training_cooldown_seconds:[60,604800],training_happiness_cost:[0,100],training_hunger_gain:[0,100],adventure_min_reward:[0,100000000],adventure_max_reward:[0,100000000],adventure_xp:[0,1000000],adventure_cooldown_seconds:[60,604800],adventure_hunger_cost:[0,100],adventure_happiness_gain:[0,100],adventure_max_hunger:[0,100],adventure_min_happiness:[0,100]};
@@ -198,7 +219,7 @@ export async function onRequestGet({ request, env, params }) {
   if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
-  const [raw, globalZonesRaw, globalItemsRaw, globalRecipesRaw, globalPetsRaw, globalPetSettingsRaw] = await Promise.all([env.AUTH_SESSIONS.get(PREFIX + guildId), env.AUTH_SESSIONS.get(RPG_ZONES_KEY), env.AUTH_SESSIONS.get(RPG_ITEMS_KEY), env.AUTH_SESSIONS.get(RPG_RECIPES_KEY), env.AUTH_SESSIONS.get(RPG_PETS_KEY), env.AUTH_SESSIONS.get(RPG_PET_SETTINGS_KEY)]);
+  const [raw, globalZonesRaw, globalItemsRaw, globalRecipesRaw, globalPetsRaw, globalPetSettingsRaw, globalProfessionsRaw] = await Promise.all([env.AUTH_SESSIONS.get(PREFIX + guildId), env.AUTH_SESSIONS.get(RPG_ZONES_KEY), env.AUTH_SESSIONS.get(RPG_ITEMS_KEY), env.AUTH_SESSIONS.get(RPG_RECIPES_KEY), env.AUTH_SESSIONS.get(RPG_PETS_KEY), env.AUTH_SESSIONS.get(RPG_PET_SETTINGS_KEY), env.AUTH_SESSIONS.get(RPG_PROFESSIONS_KEY)]);
   let globalZones = null;
   if (globalZonesRaw) { try { globalZones = JSON.parse(globalZonesRaw); } catch { return json({ error: "El catálogo global de zonas no es válido." }, 500); } }
   let globalItems = null;
@@ -209,8 +230,8 @@ export async function onRequestGet({ request, env, params }) {
   if (globalPetsRaw) { try { globalPets = JSON.parse(globalPetsRaw); } catch { return json({ error: "El catálogo global de mascotas RPG no es válido." }, 500); } }
   let globalPetSettings = null;
   if (globalPetSettingsRaw) { try { globalPetSettings = JSON.parse(globalPetSettingsRaw); } catch { return json({ error: "Los ajustes globales de mascotas RPG no son válidos." }, 500); } }
-  if (!raw) return json({ guildId, items: [], robbery: { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, activities: {}, rpg: { ...DEFAULT_RPG, zones: globalZones, items: globalItems, recipes: globalRecipes, pets: globalPets, pet_settings: globalPetSettings }, activity_rewards: { chat: { enabled: true, reward: 5, cooldown_seconds: 60, daily_limit: 300 }, voice: { enabled: true, reward: 10, interval_minutes: 10, daily_limit: 300 } }, role_salaries: [], updatedAt: null });
-  try { const saved = JSON.parse(raw); return json({ ...saved, rpg: { ...(saved.rpg || DEFAULT_RPG), zones: globalZones, items: globalItems, recipes: globalRecipes, pets: globalPets, pet_settings: globalPetSettings } }); } catch { return json({ error: "El catálogo guardado no es válido." }, 500); }
+  if (!raw) return json({ guildId, items: [], robbery: { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, activities: {}, rpg: { ...DEFAULT_RPG, zones: globalZones, items: globalItems, recipes: globalRecipes, pets: globalPets, pet_settings: globalPetSettings, professions: globalProfessions }, activity_rewards: { chat: { enabled: true, reward: 5, cooldown_seconds: 60, daily_limit: 300 }, voice: { enabled: true, reward: 10, interval_minutes: 10, daily_limit: 300 } }, role_salaries: [], updatedAt: null });
+  try { const saved = JSON.parse(raw); return json({ ...saved, rpg: { ...(saved.rpg || DEFAULT_RPG), zones: globalZones, items: globalItems, recipes: globalRecipes, pets: globalPets, pet_settings: globalPetSettings, professions: globalProfessions } }); } catch { return json({ error: "El catálogo guardado no es válido." }, 500); }
 }
 
 export async function onRequestPut({ request, env, params }) {
@@ -247,5 +268,5 @@ export async function onRequestPut({ request, env, params }) {
   await Promise.all([env.AUTH_SESSIONS.put(RPG_ZONES_KEY, JSON.stringify(rpgZones)), env.AUTH_SESSIONS.put(RPG_ITEMS_KEY, JSON.stringify(rpgItems)), env.AUTH_SESSIONS.put(RPG_RECIPES_KEY, JSON.stringify(rpgRecipes)), env.AUTH_SESSIONS.put(RPG_PETS_KEY, JSON.stringify(rpgPets)), ...(rpgPetSettings ? [env.AUTH_SESSIONS.put(RPG_PET_SETTINGS_KEY, JSON.stringify(rpgPetSettings))] : [])]);
   const saved = { guildId, items: body.items, robbery, activities, rpg: { enabled: rpg.enabled, activities: rpg.activities }, activity_rewards, role_salaries, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(PREFIX + guildId, JSON.stringify(saved));
-  return json({ success: true, ...saved, rpg: { ...saved.rpg, zones: rpgZones, items: rpgItems, recipes: rpgRecipes, pets: rpgPets, pet_settings: rpgPetSettings } });
+  return json({ success: true, ...saved, rpg: { ...saved.rpg, zones: rpgZones, items: rpgItems, recipes: rpgRecipes, pets: rpgPets, pet_settings: rpgPetSettings, professions: rpgProfessions } });
 }
