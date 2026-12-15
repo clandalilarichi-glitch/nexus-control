@@ -65,7 +65,8 @@ function validate(body) {
     for (const key of ["success", "failure"]) {
       if (messages[key] !== undefined) {
         const list = Array.isArray(messages[key]) ? messages[key] : [messages[key]];
-        if (!list.length || list.length > 20 || list.some(message => typeof message !== "string" || !message.trim() || message.length > 1500))
+        const nonEmpty = list.filter(message => typeof message === "string" && message.trim());
+        if (!nonEmpty.length || nonEmpty.length > 20 || nonEmpty.some(message => message.length > 1500))
           return "Cada resultado debe contener entre 1 y 20 mensajes de hasta 1.500 caracteres cada uno.";
       }
     }
@@ -101,7 +102,7 @@ export async function onRequestPut({ request, env, params }) {
     command,
     Object.fromEntries(["success", "failure"].map(result => {
       const value = body.activities?.[command]?.[result];
-      return [result, Array.isArray(value) ? value : typeof value === "string" ? [value] : []];
+      return [result, (Array.isArray(value) ? value : typeof value === "string" ? [value] : []).filter(message => typeof message === "string" && message.trim())];
     }))
   ]));
   const saved = { guildId, items: body.items, robbery, activities, updatedAt: new Date().toISOString() };
