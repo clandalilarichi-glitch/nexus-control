@@ -78,7 +78,7 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
     <div className="page-heading"><div><span className="eyebrow">{t.eyebrow}</span><h1>{t.title}</h1><p>{t.desc}</p></div></div>
     {loading ? <section className="content-card community-role-card"><div className="empty-state">{t.loading}</div></section> : <>
       <section className="content-card community-role-card levels-card">
-        <div className="card-heading"><div><h3>Mensajes personalizados · FREE</h3><p>El propietario y los administradores pueden adaptar las respuestas. Variables: {user}, {amount}, {balance}, {fine}.</p></div></div>
+        <div className="card-heading"><div><h3>Mensajes personalizados · FREE</h3><p>El propietario y los administradores pueden adaptar las respuestas. Variables: {"{user}"}, {"{amount}"}, {"{balance}"}, {"{fine}"}.</p></div></div>
         <div className="community-form-grid levels-fields">
           {(["work","crime","slut"] as const).flatMap(command=>(["success","failure"] as const).map(result=><label className="field-label" key={command+"-"+result}>/{command} · {result==="success"?"Éxito":"Fallo"}<textarea rows={3} maxLength={1500} value={activities[command][result]} onChange={e=>setActivities(v=>({...v,[command]:{...v[command],[result]:e.target.value}}))}/></label>))}
         </div>
