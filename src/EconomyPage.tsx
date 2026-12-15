@@ -33,7 +33,8 @@ const robberyLabels: Record<string, Record<string,string>> = {
   it:{title:"Furti · impostazioni FREE",desc:"Configura i limiti di /rob per questo server.",chance:"Probabilità di successo (%)",cooldown:"Cooldown (minuti)",max:"Monete massime per furto",fine:"Multa in caso di fallimento (%)"},
   pt:{title:"Roubos · configuração FREE",desc:"Configura os limites do comando /rob para este servidor.",chance:"Probabilidade de sucesso (%)",cooldown:"Cooldown (minutos)",max:"Máximo de moedas por roubo",fine:"Multa em caso de falha (%)"}
 };
-const defaultActivityRewards: ActivityRewards = { chat:{enabled:true,reward:5,cooldown_seconds:60,daily_limit:300}, voice:{enabled:true,reward:10,interval_minutes:10,daily_limit:300} };\nconst blank = (): ShopItem => ({ item_key:"", name:"", description:"", category:"objects", price:100, stock:null, weekly_only:false, active:true, metadata:{} });
+const defaultActivityRewards: ActivityRewards = { chat:{enabled:true,reward:5,cooldown_seconds:60,daily_limit:300}, voice:{enabled:true,reward:10,interval_minutes:10,daily_limit:300} };
+const blank = (): ShopItem => ({ item_key:"", name:"", description:"", category:"objects", price:100, stock:null, weekly_only:false, active:true, metadata:{} });
 
 export default function EconomyPage({ onBack, language, guildId }: Props) {
   const t = labels[language] || labels.es;
@@ -41,7 +42,8 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
   const [items,setItems] = useState<ShopItem[]>([]);
   const [draft,setDraft] = useState<ShopItem>(blank());
   const [robbery,setRobbery] = useState<RobberySettings>(defaultRobbery);
-  const [activities,setActivities] = useState<ActivityMessages>(defaultActivities);\n  const [activityRewards,setActivityRewards] = useState<ActivityRewards>(defaultActivityRewards);
+  const [activities,setActivities] = useState<ActivityMessages>(defaultActivities);
+  const [activityRewards,setActivityRewards] = useState<ActivityRewards>(defaultActivityRewards);
   const [loading,setLoading] = useState(false);
   const [saving,setSaving] = useState(false);
   const [message,setMessage] = useState("");
