@@ -3,8 +3,12 @@ import type { NexusLanguage } from "./data/moduleTranslations";
 
 type Props = { onBack: () => void; language: NexusLanguage; guildId: string };
 type RobberySettings = { success_chance_percent:number; cooldown_minutes:number; max_amount:number; fine_percent:number };
-type ActivityMessages = { work:{success:string;failure:string}; crime:{success:string;failure:string}; slut:{success:string;failure:string} };
-const defaultActivities: ActivityMessages = { work:{success:"{user}, has trabajado y ganado {amount} monedas. Saldo: {balance}.",failure:"{user}, hoy no ha salido bien tu jornada."}, crime:{success:"{user}, el golpe ha salido bien: {amount} monedas.",failure:"{user}, te han descubierto y has pagado {fine} monedas."}, slut:{success:"{user}, has tenido un día de suerte y has ganado {amount} monedas.",failure:"{user}, hoy no has tenido suerte."} };
+type ActivityMessages = { work:{success:string[];failure:string[]}; crime:{success:string[];failure:string[]}; slut:{success:string[];failure:string[]} };
+const defaultActivities: ActivityMessages = {
+  work:{success:["{user}, has terminado tu jornada y ganado {amount} monedas. Saldo: {balance}.","¡Buen trabajo, {user}! Recibes {amount} monedas. Ahora tienes {balance}.","{user}, turno completado: +{amount} monedas.","Nómina lista, {user}: {amount} monedas para tu monedero."],failure:["{user}, hoy no ha salido bien tu jornada.","Mala jornada, {user}. Esta vez te vas sin cobrar.","{user}, el turno ha sido complicado y no has conseguido recompensa.","Hoy no era tu día, {user}. No has ganado monedas."]},
+  crime:{success:["{user}, el golpe ha salido bien: {amount} monedas.","¡Botín conseguido, {user}! Ganas {amount} monedas.","{user}, has conseguido escapar con {amount} monedas.","Operación exitosa: {user} consigue {amount} monedas."],failure:["{user}, te han descubierto y has pagado {fine} monedas.","¡Te han pillado, {user}! La multa es de {fine} monedas.","{user}, la operación ha fallado. Pierdes {fine} monedas.","Mala suerte, {user}: la multa asciende a {fine} monedas."]},
+  slut:{success:["{user}, has tenido un día de suerte y has ganado {amount} monedas.","¡Premio para {user}! Has conseguido {amount} monedas.","{user}, tu aventura ha salido genial: +{amount} monedas.","La suerte está de tu lado, {user}. Te llevas {amount} monedas."],failure:["{user}, hoy no has tenido suerte.","Esta vez la suerte no te ha acompañado, {user}.","{user}, esta aventura no ha dado recompensa.","Vaya, {user}... hoy te quedas sin premio."]}
+};
 type ShopItem = {
   item_key: string; name: string; description: string; category: string;
   price: number; stock: number | null; weekly_only: boolean; active: boolean;
@@ -46,7 +50,7 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
     setLoading(true);
     fetch("/api/discord/guilds/" + guildId + "/economy",{credentials:"same-origin",cache:"no-store"})
       .then(async response => { const data=await response.json().catch(()=>({})); if(!response.ok) throw new Error(data.error||t.error); return data; })
-      .then(data => { if(active) { setItems(data.items||[]); setRobbery({...defaultRobbery,...(data.robbery||{})}); setActivities({...defaultActivities,...(data.activities||{})}); } })
+      .then(data => { if(active) { setItems(data.items||[]); setRobbery({...defaultRobbery,...(data.robbery||{})}); setActivities(Object.fromEntries((["work","crime","slut"] as const).map(command=>[command,Object.fromEntries((["success","failure"] as const).map(result=>{const value=data.activities?.[command]?.[result];return [result,Array.isArray(value)?value:typeof value==="string"?[value]:defaultActivities[command][result]];}))])) as ActivityMessages); } })
       .catch(error => { if(active) setMessage(error.message); })
       .finally(() => { if(active) setLoading(false); });
     return () => { active=false; };
@@ -78,9 +82,9 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
     <div className="page-heading"><div><span className="eyebrow">{t.eyebrow}</span><h1>{t.title}</h1><p>{t.desc}</p></div></div>
     {loading ? <section className="content-card community-role-card"><div className="empty-state">{t.loading}</div></section> : <>
       <section className="content-card community-role-card levels-card">
-        <div className="card-heading"><div><h3>Mensajes personalizados · FREE</h3><p>El propietario y los administradores pueden adaptar las respuestas. Variables: {"{user}"}, {"{amount}"}, {"{balance}"}, {"{fine}"}.</p></div></div>
+        <div className="card-heading"><div><h3>Mensajes personalizados · FREE</h3><p>El propietario y los administradores pueden configurar hasta 20 respuestas para cada resultado. Escribe una respuesta por línea; NEXUS BOT elegirá una al azar. Variables: {"{user}"}, {"{amount}"}, {"{balance}"}, {"{fine}"}.</p></div></div>
         <div className="community-form-grid levels-fields">
-          {(["work","crime","slut"] as const).flatMap(command=>(["success","failure"] as const).map(result=><label className="field-label" key={command+"-"+result}>/{command} · {result==="success"?"Éxito":"Fallo"}<textarea rows={3} maxLength={1500} value={activities[command][result]} onChange={e=>setActivities(v=>({...v,[command]:{...v[command],[result]:e.target.value}}))}/></label>))}
+          {(["work","crime","slut"] as const).flatMap(command=>(["success","failure"] as const).map(result=><label className="field-label" key={command+"-"+result}>/{command} · {result==="success"?"Éxito":"Fallo"}<textarea rows={6} maxLength={30000} placeholder="Una respuesta por línea (máximo 20)" value={activities[command][result].join("\n")} onChange={e=>setActivities(v=>({...v,[command]:{...v[command],[result]:e.target.value.split("\n").slice(0,20).map(line=>line.slice(0,1500))}}))}/><small>{activities[command][result].filter(line=>line.trim()).length}/20 respuestas</small></label>))}
         </div>
       </section>
       <section className="content-card community-role-card levels-card">
