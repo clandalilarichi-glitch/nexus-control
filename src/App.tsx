@@ -11,6 +11,7 @@ import { localizeCategory, localizeModules, type NexusLanguage } from "./data/mo
 import CommunityPage from "./CommunityPage";
 import ModerationPage from "./ModerationPage";
 import LevelsPage from "./LevelsPage";
+import TicketsPage from "./TicketsPage";
 import NewsPage from "./NewsPage";
 
 type View = "overview" | "servers" | "modules" | "premium" | "moderation" | "users" | "settings" | "faq" | "support" | "news";
@@ -434,6 +435,7 @@ function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModu
   const [enabled, setEnabled] = useState(false);
   if (module.id === "comunidad") return <CommunityPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "niveles") return <LevelsPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "tickets") return <TicketsPage onBack={onBack} language={language} guildId={guildId}/>;
   const copy:Record<string,string[]> = {
     es:["Volver a módulos","CONFIGURACIÓN","Estado del módulo","Activa o desactiva esta herramienta en el servidor seleccionado.","Activar módulo","Vista previa de configuración","Los cambios todavía no se guardan ni se envían a NEXUS BOT. Primero conectaremos Discord y la API segura.","Opciones específicas","Este módulo tendrá sus propios ajustes, permisos, canales y automatizaciones. Los campos se implementarán según las funciones reales del módulo.","Configuración avanzada","Próximamente","Categoría","Plan","Premium previsto","Por definir","Guardado","No conectado"],
     en:["Back to modules","SETTINGS","Module status","Enable or disable this tool on the selected server.","Enable module","Configuration preview","Changes are not saved or sent to NEXUS BOT yet. First, we'll connect Discord and the secure API.","Specific options","This module will have its own settings, permissions, channels and automations. Fields will be implemented according to the module's actual features.","Advanced settings","Coming soon","Category","Plan","Premium planned","To be defined","Saved","Not connected"],
