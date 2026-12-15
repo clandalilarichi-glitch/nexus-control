@@ -57,6 +57,13 @@ function validate(body) {
     if (item.category === "experience" && (!Number.isSafeInteger(metadata.xp_amount) || metadata.xp_amount < 1 || metadata.xp_amount > 1000000000)) return "Los artículos de experiencia necesitan una cantidad de XP entre 1 y 1.000.000.000.";
   }
   const robbery = body.robbery || { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 };
+  const activities = body.activities || {};
+  if (!activities || typeof activities !== "object" || Array.isArray(activities)) return "La configuración de mensajes de actividad no es válida.";
+  for (const command of ["work", "crime", "slut"]) {
+    const messages = activities[command] || {};
+    if (!messages || typeof messages !== "object" || Array.isArray(messages)) return "Los mensajes de " + command + " no son válidos.";
+    for (const key of ["success", "failure"]) if (messages[key] !== undefined && (typeof messages[key] !== "string" || messages[key].length > 1500)) return "Cada mensaje puede tener como máximo 1.500 caracteres.";
+  }
   if (!Number.isSafeInteger(robbery.success_chance_percent) || robbery.success_chance_percent < 1 || robbery.success_chance_percent > 100) return "La probabilidad de éxito debe estar entre 1 y 100 %.";
   if (!Number.isSafeInteger(robbery.cooldown_minutes) || robbery.cooldown_minutes < 1 || robbery.cooldown_minutes > 10080) return "El cooldown debe estar entre 1 y 10.080 minutos.";
   if (!Number.isSafeInteger(robbery.max_amount) || robbery.max_amount < 1 || robbery.max_amount > 1000000000) return "El límite máximo debe estar entre 1 y 1.000.000.000 monedas.";
@@ -70,7 +77,7 @@ export async function onRequestGet({ request, env, params }) {
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
   const raw = await env.AUTH_SESSIONS.get(PREFIX + guildId);
-  if (!raw) return json({ guildId, items: [], robbery: { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, updatedAt: null });
+  if (!raw) return json({ guildId, items: [], robbery: { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, activities: {}, updatedAt: null });
   try { return json(JSON.parse(raw)); } catch { return json({ error: "El catálogo guardado no es válido." }, 500); }
 }
 
@@ -84,7 +91,7 @@ export async function onRequestPut({ request, env, params }) {
   const error = validate(body);
   if (error) return json({ error }, 400);
   const robbery = body.robbery || { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 };
-  const saved = { guildId, items: body.items, robbery, updatedAt: new Date().toISOString() };
+  const saved = { guildId, items: body.items, robbery, activities, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(PREFIX + guildId, JSON.stringify(saved));
   return json({ success: true, ...saved });
 }
