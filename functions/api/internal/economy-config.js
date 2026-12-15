@@ -31,7 +31,7 @@ export async function onRequestGet({ request, env }) {
       try {
         const value = JSON.parse(raw);
         if (value?.guildId && Array.isArray(value.items) && value.updatedAt)
-          configs.push({ guildId: value.guildId, items: value.items, robbery: value.robbery || { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, activities: value.activities || {}, activity_rewards: value.activity_rewards || { chat: { enabled: true, reward: 5, cooldown_seconds: 60, daily_limit: 300 }, voice: { enabled: true, reward: 10, interval_minutes: 10, daily_limit: 300 } }, role_salaries: value.role_salaries || [], updatedAt: value.updatedAt });
+          configs.push({ guildId: value.guildId, items: value.items, robbery: value.robbery || { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, activities: value.activities || {}, rpg: value.rpg || { enabled: true, activities: {} }, activity_rewards: value.activity_rewards || { chat: { enabled: true, reward: 5, cooldown_seconds: 60, daily_limit: 300 }, voice: { enabled: true, reward: 10, interval_minutes: 10, daily_limit: 300 } }, role_salaries: value.role_salaries || [], updatedAt: value.updatedAt });
       } catch { /* Ignorar configuraciones dañadas. */ }
     }
     cursor = page.list_complete ? undefined : page.cursor;
