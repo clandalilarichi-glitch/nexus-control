@@ -1,0 +1,77 @@
+import { useEffect, useState } from "react";
+import type { NexusLanguage } from "./data/moduleTranslations";
+
+type Props = { onBack: () => void; language: NexusLanguage; guildId: string };
+type Config = {
+  enabled: boolean; panel_channel_id: string | null; category_id: string | null;
+  staff_role_ids: string[]; log_channel_id: string | null; image_url: string;
+  panel_title: string; panel_description: string;
+  support_enabled: boolean; reports_enabled: boolean; questions_enabled: boolean;
+};
+const defaults: Config = {
+  enabled:false,panel_channel_id:null,category_id:null,staff_role_ids:[],log_channel_id:null,image_url:"",
+  panel_title:"Centro de tickets",panel_description:"Selecciona el tipo de solicitud que necesitas abrir.",
+  support_enabled:true,reports_enabled:true,questions_enabled:true
+};
+const labels: Record<string, Record<string,string>> = {
+ es:{back:"Volver a módulos",eyebrow:"CONFIGURACIÓN DEL SERVIDOR",title:"Tickets",desc:"Configura el panel de apertura y la gestión privada de solicitudes.",enabled:"Activar módulo",enabledDesc:"Publica el panel de tickets en el canal seleccionado.",panel:"Panel de apertura",channel:"ID del canal del panel",category:"ID de la categoría de tickets",panelTitle:"Título del panel",panelDesc:"Descripción del panel",image:"URL de imagen personalizada (opcional)",types:"Tipos de tickets",support:"Soporte",reports:"Reportes",questions:"Dudas",staff:"Gestión del staff",roles:"IDs de roles de staff (uno por línea)",logs:"ID del canal de registros (opcional)",save:"Guardar configuración",loading:"Cargando configuración…",saving:"Guardando…",saved:"Configuración guardada. NEXUS BOT la recibirá automáticamente.",error:"No se pudo guardar la configuración.",hint:"Pega los IDs de Discord. Puedes copiarlos con el modo desarrollador activado."},
+ en:{back:"Back to modules",eyebrow:"SERVER SETTINGS",title:"Tickets",desc:"Configure the opening panel and private request management.",enabled:"Enable module",enabledDesc:"Publish the ticket panel in the selected channel.",panel:"Opening panel",channel:"Panel channel ID",category:"Ticket category ID",panelTitle:"Panel title",panelDesc:"Panel description",image:"Custom image URL (optional)",types:"Ticket types",support:"Support",reports:"Reports",questions:"Questions",staff:"Staff management",roles:"Staff role IDs (one per line)",logs:"Log channel ID (optional)",save:"Save settings",loading:"Loading settings…",saving:"Saving…",saved:"Settings saved. NEXUS BOT will receive them automatically.",error:"Could not save settings.",hint:"Paste Discord IDs. Enable Developer Mode to copy them."},
+ fr:{back:"Retour aux modules",eyebrow:"PARAMÈTRES DU SERVEUR",title:"Tickets",desc:"Configurez le panneau d'ouverture et la gestion privée des demandes.",enabled:"Activer le module",enabledDesc:"Publier le panneau dans le salon sélectionné.",panel:"Panneau d'ouverture",channel:"ID du salon du panneau",category:"ID de la catégorie des tickets",panelTitle:"Titre du panneau",panelDesc:"Description du panneau",image:"URL d'image personnalisée (facultative)",types:"Types de tickets",support:"Assistance",reports:"Signalements",questions:"Questions",staff:"Gestion du staff",roles:"IDs des rôles du staff (un par ligne)",logs:"ID du salon des journaux (facultatif)",save:"Enregistrer",loading:"Chargement…",saving:"Enregistrement…",saved:"Paramètres enregistrés. NEXUS BOT les recevra automatiquement.",error:"Impossible d’enregistrer.",hint:"Collez les IDs Discord. Activez le mode développeur pour les copier."},
+ de:{back:"Zurück zu Modulen",eyebrow:"SERVER-EINSTELLUNGEN",title:"Tickets",desc:"Konfiguriere das Eröffnungspanel und die private Bearbeitung.",enabled:"Modul aktivieren",enabledDesc:"Veröffentliche das Ticketpanel im ausgewählten Kanal.",panel:"Eröffnungspanel",channel:"Kanal-ID des Panels",category:"Kategorie-ID der Tickets",panelTitle:"Paneltitel",panelDesc:"Panelbeschreibung",image:"Eigene Bild-URL (optional)",types:"Tickettypen",support:"Support",reports:"Meldungen",questions:"Fragen",staff:"Teamverwaltung",roles:"Team-Rollen-IDs (eine pro Zeile)",logs:"Protokollkanal-ID (optional)",save:"Einstellungen speichern",loading:"Laden…",saving:"Speichern…",saved:"Gespeichert. NEXUS BOT erhält die Einstellungen automatisch.",error:"Speichern fehlgeschlagen.",hint:"Discord-IDs einfügen. Entwicklermodus zum Kopieren aktivieren."},
+ it:{back:"Torna ai moduli",eyebrow:"IMPOSTAZIONI SERVER",title:"Ticket",desc:"Configura il pannello di apertura e la gestione privata delle richieste.",enabled:"Attiva modulo",enabledDesc:"Pubblica il pannello ticket nel canale selezionato.",panel:"Pannello di apertura",channel:"ID canale del pannello",category:"ID categoria dei ticket",panelTitle:"Titolo del pannello",panelDesc:"Descrizione del pannello",image:"URL immagine personalizzata (facoltativo)",types:"Tipi di ticket",support:"Supporto",reports:"Segnalazioni",questions:"Domande",staff:"Gestione staff",roles:"ID ruoli staff (uno per riga)",logs:"ID canale registri (facoltativo)",save:"Salva configurazione",loading:"Caricamento…",saving:"Salvataggio…",saved:"Configurazione salvata. NEXUS BOT la riceverà automaticamente.",error:"Impossibile salvare.",hint:"Incolla gli ID Discord. Attiva la modalità sviluppatore per copiarli."},
+ pt:{back:"Voltar aos módulos",eyebrow:"DEFINIÇÕES DO SERVIDOR",title:"Tickets",desc:"Configura o painel de abertura e a gestão privada dos pedidos.",enabled:"Ativar módulo",enabledDesc:"Publicar o painel de tickets no canal selecionado.",panel:"Painel de abertura",channel:"ID do canal do painel",category:"ID da categoria dos tickets",panelTitle:"Título do painel",panelDesc:"Descrição do painel",image:"URL de imagem personalizada (opcional)",types:"Tipos de tickets",support:"Suporte",reports:"Denúncias",questions:"Dúvidas",staff:"Gestão da equipa",roles:"IDs dos cargos da equipa (um por linha)",logs:"ID do canal de registos (opcional)",save:"Guardar configuração",loading:"A carregar…",saving:"A guardar…",saved:"Configuração guardada. O NEXUS BOT irá recebê-la automaticamente.",error:"Não foi possível guardar.",hint:"Cola os IDs do Discord. Ativa o modo de programador para os copiar."}
+};
+
+export default function TicketsPage({onBack,language,guildId}:Props) {
+ const t=labels[language]||labels.es;
+ const [config,setConfig]=useState<Config>(defaults);
+ const [rolesText,setRolesText]=useState("");
+ const [loading,setLoading]=useState(false);
+ const [saving,setSaving]=useState(false);
+ const [message,setMessage]=useState("");
+ useEffect(()=>{
+  if(!guildId)return;
+  let active=true;setLoading(true);
+  fetch("/api/discord/guilds/"+guildId+"/tickets",{credentials:"same-origin",cache:"no-store"})
+   .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||t.error);return data.config||defaults;})
+   .then(value=>{if(!active)return;setConfig({...defaults,...value});setRolesText((value.staff_role_ids||[]).join("\n"));})
+   .catch(error=>{if(active)setMessage(error.message);})
+   .finally(()=>{if(active)setLoading(false);});
+  return()=>{active=false;};
+ },[guildId]);
+ const save=async()=>{
+  setSaving(true);setMessage("");
+  try{
+   const staff_role_ids=rolesText.split(/\\r?\\n/).map(v=>v.trim()).filter(Boolean);
+   const payload={...config,staff_role_ids};
+   const response=await fetch("/api/discord/guilds/"+guildId+"/tickets",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+   const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||t.error);
+   setConfig({...defaults,...data.config});setRolesText((data.config.staff_role_ids||[]).join("\n"));setMessage(t.saved);
+  }catch(error){setMessage(error instanceof Error?error.message:t.error);}
+  finally{setSaving(false);}
+ };
+ if(!guildId)return <div className="empty-state">{t.desc}</div>;
+ const field=(label:string,value:string,onChange:(v:string)=>void,placeholder="",type="text")=><label className="field-label">{label}<input className="community-input" type={type} value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder}/></label>;
+ return <div className="levels-page">
+  <button className="back-link" onClick={onBack}>‹ {t.back}</button>
+  <div className="page-heading"><div><span className="eyebrow">{t.eyebrow}</span><h1>{t.title}</h1><p>{t.desc}</p></div></div>
+  {loading?<section className="content-card community-role-card"><div className="empty-state">{t.loading}</div></section>:<>
+   <section className="content-card community-role-card levels-card"><div className="card-heading"><div><h3>{t.enabled}</h3><p>{t.enabledDesc}</p></div><button type="button" className={`toggle ${config.enabled?"toggle-on":""}`} role="switch" aria-checked={config.enabled} onClick={()=>setConfig(v=>({...v,enabled:!v.enabled}))}><span/></button></div></section>
+   <section className="content-card community-role-card levels-card"><div className="card-heading"><div><h3>{t.panel}</h3><p>{t.hint}</p></div></div><div className="community-form-grid levels-fields">
+    {field(t.channel,config.panel_channel_id||"",v=>setConfig(s=>({...s,panel_channel_id:v||null})),"123456789012345678")}
+    {field(t.category,config.category_id||"",v=>setConfig(s=>({...s,category_id:v||null})),"123456789012345678")}
+    {field(t.panelTitle,config.panel_title,v=>setConfig(s=>({...s,panel_title:v})))}
+    {field(t.panelDesc,config.panel_description,v=>setConfig(s=>({...s,panel_description:v})))}
+    {field(t.image,config.image_url,v=>setConfig(s=>({...s,image_url:v})),"https://ejemplo.com/imagen.png","url")}
+   </div></section>
+   <section className="content-card community-role-card levels-card"><div className="card-heading"><div><h3>{t.types}</h3></div></div><div className="moderation-settings">
+    {(["support_enabled","reports_enabled","questions_enabled"] as const).map((key,i)=><div className="moderation-settings-row" key={key}><b>{[t.support,t.reports,t.questions][i]}</b><button type="button" className={`toggle ${config[key]?"toggle-on":""}`} role="switch" aria-checked={config[key]} onClick={()=>setConfig(s=>({...s,[key]:!s[key]}))}><span/></button></div>)}
+   </div></section>
+   <section className="content-card community-role-card levels-card"><div className="card-heading"><div><h3>{t.staff}</h3></div></div><div className="community-form-grid levels-fields">
+    <label className="field-label">{t.roles}<textarea className="community-input" rows={4} value={rolesText} onChange={e=>setRolesText(e.target.value)} placeholder="123456789012345678"/></label>
+    {field(t.logs,config.log_channel_id||"",v=>setConfig(s=>({...s,log_channel_id:v||null})),"123456789012345678")}
+   </div></section>
+   <section className="levels-save-row"><button className="primary-button" onClick={save} disabled={saving}>{saving?t.saving:t.save}</button>{message&&<span className="soft-status">{message}</span>}</section>
+  </>}
+ </div>;
+}
