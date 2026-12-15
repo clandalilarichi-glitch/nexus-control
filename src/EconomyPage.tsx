@@ -94,6 +94,18 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
     <div className="page-heading"><div><span className="eyebrow">{t.eyebrow}</span><h1>{t.title}</h1><p>{t.desc}</p></div></div>
     {loading ? <section className="content-card community-role-card"><div className="empty-state">{t.loading}</div></section> : <>
       <section className="content-card community-role-card levels-card">
+        <div className="card-heading"><div><h3>Economía RPG · configuración del servidor</h3><p>Activa o pausa los sistemas RPG en esta comunidad. Monedas, inventario y progreso personal siguen siendo globales.</p></div></div>
+        <label className="field-label"><span><input type="checkbox" checked={rpg.enabled} onChange={e=>setRpg(v=>({...v,enabled:e.target.checked}))}/> Activar Economía RPG en este servidor</span></label>
+        <div className="economy-item-list">{rpgKeys.map(key=><div className="economy-item-row" key={key}>
+          <div><strong>{rpgNames[key]}</strong><small>Configura el tiempo de espera y la experiencia por acción.</small></div>
+          <div className="economy-item-actions">
+            <label><input type="checkbox" checked={rpg.activities[key].enabled} disabled={!rpg.enabled} onChange={e=>setRpg(v=>({...v,activities:{...v.activities,[key]:{...v.activities[key],enabled:e.target.checked}}}))}/> Activo</label>
+            <label>Cooldown (seg.)<input type="number" min="0" max="86400" value={rpg.activities[key].cooldown_seconds} disabled={!rpg.enabled} onChange={e=>setRpg(v=>({...v,activities:{...v.activities,[key]:{...v.activities[key],cooldown_seconds:Number(e.target.value)}}}))}/></label>
+            <label>XP por acción<input type="number" min="0" max="1000000" value={rpg.activities[key].reward_xp} disabled={!rpg.enabled} onChange={e=>setRpg(v=>({...v,activities:{...v.activities,[key]:{...v.activities[key],reward_xp:Number(e.target.value)}}}))}/></label>
+          </div>
+        </div>)}</div>
+      </section>
+      <section className="content-card community-role-card levels-card">
         <div className="card-heading"><div><h3>Recompensas por actividad · FREE</h3><p>Premia la participación real en chat y voz. Los límites diarios y los intervalos reducen el farmeo.</p></div></div>
         <div className="community-form-grid levels-fields">
           <label className="field-label"><span><input type="checkbox" checked={activityRewards.chat.enabled} onChange={e=>setActivityRewards(v=>({...v,chat:{...v.chat,enabled:e.target.checked}}))}/> Activar recompensas por mensajes</span></label>
