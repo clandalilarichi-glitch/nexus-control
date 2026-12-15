@@ -164,9 +164,10 @@ export async function onRequestPut({ request, env, params }) {
     chat: { enabled: chatReward.enabled, reward: chatReward.reward, cooldown_seconds: chatReward.cooldown_seconds, daily_limit: chatReward.daily_limit },
     voice: { enabled: voiceReward.enabled, reward: voiceReward.reward, interval_minutes: voiceReward.interval_minutes, daily_limit: voiceReward.daily_limit }
   };
-  const rpgZones = (body.rpg || DEFAULT_RPG).zones || [];
+  const rpg = body.rpg || DEFAULT_RPG;
+  const rpgZones = rpg.zones || [];
   await env.AUTH_SESSIONS.put(RPG_ZONES_KEY, JSON.stringify(rpgZones));
-  const saved = { guildId, items: body.items, robbery, activities, rpg: { enabled: body.rpg.enabled, activities: body.rpg.activities }, activity_rewards, role_salaries, updatedAt: new Date().toISOString() };
+  const saved = { guildId, items: body.items, robbery, activities, rpg: { enabled: rpg.enabled, activities: rpg.activities }, activity_rewards, role_salaries, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(PREFIX + guildId, JSON.stringify(saved));
   return json({ success: true, ...saved, rpg: { ...saved.rpg, zones: rpgZones } });
 }
