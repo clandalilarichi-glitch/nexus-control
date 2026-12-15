@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { NexusLanguage } from "./data/moduleTranslations";
 import type { RpgItem } from "./EconomyRpgItemsManager";
 
