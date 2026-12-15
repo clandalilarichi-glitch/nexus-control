@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { NexusLanguage } from "./data/moduleTranslations";
+import DiscordChannelSelect from "./DiscordChannelSelect";
 
 type Props = { onBack: () => void; language: NexusLanguage; guildId: string };
 type Config = {
@@ -58,8 +59,8 @@ export default function TicketsPage({onBack,language,guildId}:Props) {
   {loading?<section className="content-card community-role-card"><div className="empty-state">{t.loading}</div></section>:<>
    <section className="content-card community-role-card levels-card"><div className="card-heading"><div><h3>{t.enabled}</h3><p>{t.enabledDesc}</p></div><button type="button" className={`toggle ${config.enabled?"toggle-on":""}`} role="switch" aria-checked={config.enabled} onClick={()=>setConfig(v=>({...v,enabled:!v.enabled}))}><span/></button></div></section>
    <section className="content-card community-role-card levels-card"><div className="card-heading"><div><h3>{t.panel}</h3><p>{t.hint}</p></div></div><div className="community-form-grid levels-fields">
-    {field(t.channel,config.panel_channel_id||"",v=>setConfig(s=>({...s,panel_channel_id:v||null})),"123456789012345678")}
-    {field(t.category,config.category_id||"",v=>setConfig(s=>({...s,category_id:v||null})),"123456789012345678")}
+    <label className="field-label">{t.channel}<DiscordChannelSelect guildId={guildId} value={config.panel_channel_id||""} onChange={v=>setConfig(s=>({...s,panel_channel_id:v||null}))} language={language} allowedTypes={[0,5]}/></label>
+    <label className="field-label">{t.category}<DiscordChannelSelect guildId={guildId} value={config.category_id||""} onChange={v=>setConfig(s=>({...s,category_id:v||null}))} language={language} allowedTypes={[4]}/></label>
     {field(t.panelTitle,config.panel_title,v=>setConfig(s=>({...s,panel_title:v})))}
     {field(t.panelDesc,config.panel_description,v=>setConfig(s=>({...s,panel_description:v})))}
     {field(t.image,config.image_url,v=>setConfig(s=>({...s,image_url:v})),"https://ejemplo.com/imagen.png","url")}
@@ -69,7 +70,7 @@ export default function TicketsPage({onBack,language,guildId}:Props) {
    </div></section>
    <section className="content-card community-role-card levels-card"><div className="card-heading"><div><h3>{t.staff}</h3></div></div><div className="community-form-grid levels-fields">
     <label className="field-label">{t.roles}<textarea className="community-input" rows={4} value={rolesText} onChange={e=>setRolesText(e.target.value)} placeholder="123456789012345678"/></label>
-    {field(t.logs,config.log_channel_id||"",v=>setConfig(s=>({...s,log_channel_id:v||null})),"123456789012345678")}
+    <label className="field-label">{t.logs}<DiscordChannelSelect guildId={guildId} value={config.log_channel_id||""} onChange={v=>setConfig(s=>({...s,log_channel_id:v||null}))} language={language} allowedTypes={[0,5]}/></label>
    </div></section>
    <section className="levels-save-row"><button className="primary-button" onClick={save} disabled={saving}>{saving?t.saving:t.save}</button>{message&&<span className="soft-status">{message}</span>}</section>
   </>}
