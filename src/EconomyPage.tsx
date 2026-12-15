@@ -38,7 +38,7 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
   },[guildId]);
   const addItem = () => {
     const key=draft.item_key.trim().toLowerCase();
-    if(!/^[a-z0-9_-]{2,60}$/.test(key) || !draft.name.trim() || !Number.isSafeInteger(draft.price) || draft.price<1 || (draft.category==="roles"&&!/^\\d{17,20}$/.test(String(draft.metadata?.role_id||""))) || (draft.category==="experience"&&(!Number.isSafeInteger(Number(draft.metadata?.xp_amount))||Number(draft.metadata?.xp_amount)<1))) {
+    if(!/^[a-z0-9_-]{2,60}$/.test(key) || !draft.name.trim() || !Number.isSafeInteger(draft.price) || draft.price<1 || (draft.category==="roles"&&!/^\d{17,20}$/.test(String(draft.metadata?.role_id||""))) || (draft.category==="experience"&&(!Number.isSafeInteger(Number(draft.metadata?.xp_amount))||Number(draft.metadata?.xp_amount)<1))) {
       setMessage("Usa una clave de 2–60 caracteres (letras, números, guion o guion bajo), un nombre y un precio válido.");
       return;
     }
