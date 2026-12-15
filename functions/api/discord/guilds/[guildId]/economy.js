@@ -2,6 +2,7 @@ import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
 
 const PREFIX = "economy:config:";
 const RPG_ZONES_KEY = "economy:rpg:zones:global";
+const RPG_ITEMS_KEY = "economy:rpg:items:global";
 const ADMINISTRATOR = 0x8n;
 const MANAGE_GUILD = 0x20n;
 const CATEGORIES = new Set(["roles","objects","experience","customization","packs","weekly"]);
@@ -63,6 +64,21 @@ function validate(body) {
   if (!rpg || typeof rpg !== "object" || Array.isArray(rpg) || typeof rpg.enabled !== "boolean" ||
       !rpg.activities || typeof rpg.activities !== "object" || Array.isArray(rpg.activities))
     return "La configuración de Economía RPG no es válida.";
+  if (rpg.items !== undefined) {
+    if (!Array.isArray(rpg.items) || rpg.items.length > 500) return "El catálogo RPG admite hasta 500 objetos.";
+    const itemKeys = new Set();
+    const itemTypes = ["material","fish","ore","wood","tool","bait","consumable","egg","pet","recipe","treasure","furniture","collectible","other"];
+    const rarities = ["common","uncommon","rare","epic","legendary","mythic"];
+    for (const item of rpg.items) {
+      if (!item || !/^[a-z0-9_]{2,80}$/.test(item.item_key || "") || itemKeys.has(item.item_key)) return "Cada objeto RPG necesita una clave única válida.";
+      itemKeys.add(item.item_key);
+      if (typeof item.name !== "string" || !item.name.trim() || item.name.length > 120 || typeof item.description !== "string" || item.description.length > 500) return "El nombre o descripción de un objeto RPG no son válidos.";
+      if (!itemTypes.includes(item.item_type) || !rarities.includes(item.rarity)) return "El tipo o rareza de un objeto RPG no son válidos.";
+      if (typeof item.stackable !== "boolean" || !Number.isSafeInteger(item.max_stack) || item.max_stack < 1 || item.max_stack > 1000000 || !Number.isSafeInteger(item.base_value) || item.base_value < 0 || item.base_value > 1000000000 || typeof item.sellable !== "boolean" || typeof item.tradable !== "boolean" || typeof item.active !== "boolean") return "Los valores, apilado o permisos de un objeto RPG no son válidos.";
+      if (!item.stackable && item.max_stack !== 1) return "Los objetos no apilables deben tener máximo de pila igual a 1.";
+      if (item.metadata !== undefined && (!item.metadata || typeof item.metadata !== "object" || Array.isArray(item.metadata))) return "Los metadatos de un objeto RPG deben ser un objeto.";
+    }
+  }
   if (rpg.zones !== undefined) {
     if (!Array.isArray(rpg.zones) || rpg.zones.length > 200) return "El gestor de zonas admite hasta 200 zonas.";
     const zoneKeys = new Set();
@@ -132,11 +148,13 @@ export async function onRequestGet({ request, env, params }) {
   if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
-  const [raw, globalZonesRaw] = await Promise.all([env.AUTH_SESSIONS.get(PREFIX + guildId), env.AUTH_SESSIONS.get(RPG_ZONES_KEY)]);
+  const [raw, globalZonesRaw, globalItemsRaw] = await Promise.all([env.AUTH_SESSIONS.get(PREFIX + guildId), env.AUTH_SESSIONS.get(RPG_ZONES_KEY), env.AUTH_SESSIONS.get(RPG_ITEMS_KEY)]);
   let globalZones = null;
   if (globalZonesRaw) { try { globalZones = JSON.parse(globalZonesRaw); } catch { return json({ error: "El catálogo global de zonas no es válido." }, 500); } }
-  if (!raw) return json({ guildId, items: [], robbery: { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, activities: {}, rpg: { ...DEFAULT_RPG, zones: globalZones }, activity_rewards: { chat: { enabled: true, reward: 5, cooldown_seconds: 60, daily_limit: 300 }, voice: { enabled: true, reward: 10, interval_minutes: 10, daily_limit: 300 } }, role_salaries: [], updatedAt: null });
-  try { const saved = JSON.parse(raw); return json({ ...saved, rpg: { ...(saved.rpg || DEFAULT_RPG), zones: globalZones } }); } catch { return json({ error: "El catálogo guardado no es válido." }, 500); }
+  let globalItems = null;
+  if (globalItemsRaw) { try { globalItems = JSON.parse(globalItemsRaw); } catch { return json({ error: "El catálogo global de objetos RPG no es válido." }, 500); } }
+  if (!raw) return json({ guildId, items: [], robbery: { success_chance_percent: 50, cooldown_minutes: 60, max_amount: 5000, fine_percent: 25 }, activities: {}, rpg: { ...DEFAULT_RPG, zones: globalZones, items: globalItems }, activity_rewards: { chat: { enabled: true, reward: 5, cooldown_seconds: 60, daily_limit: 300 }, voice: { enabled: true, reward: 10, interval_minutes: 10, daily_limit: 300 } }, role_salaries: [], updatedAt: null });
+  try { const saved = JSON.parse(raw); return json({ ...saved, rpg: { ...(saved.rpg || DEFAULT_RPG), zones: globalZones, items: globalItems } }); } catch { return json({ error: "El catálogo guardado no es válido." }, 500); }
 }
 
 export async function onRequestPut({ request, env, params }) {
@@ -166,8 +184,9 @@ export async function onRequestPut({ request, env, params }) {
   };
   const rpg = body.rpg || DEFAULT_RPG;
   const rpgZones = rpg.zones || [];
-  await env.AUTH_SESSIONS.put(RPG_ZONES_KEY, JSON.stringify(rpgZones));
+  const rpgItems = rpg.items || [];
+  await Promise.all([env.AUTH_SESSIONS.put(RPG_ZONES_KEY, JSON.stringify(rpgZones)), env.AUTH_SESSIONS.put(RPG_ITEMS_KEY, JSON.stringify(rpgItems))]);
   const saved = { guildId, items: body.items, robbery, activities, rpg: { enabled: rpg.enabled, activities: rpg.activities }, activity_rewards, role_salaries, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(PREFIX + guildId, JSON.stringify(saved));
-  return json({ success: true, ...saved, rpg: { ...saved.rpg, zones: rpgZones } });
+  return json({ success: true, ...saved, rpg: { ...saved.rpg, zones: rpgZones, items: rpgItems } });
 }
