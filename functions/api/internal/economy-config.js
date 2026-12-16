@@ -60,6 +60,6 @@ export async function onRequestGet({ request, env }) {
   return json({ configs, rpg_zones: rpgZones, rpg_items: rpgItems, rpg_recipes: rpgRecipes, rpg_pets: rpgPets, rpg_pet_settings: rpgPetSettings, rpg_professions: rpgProfessions, rpg_missions: rpgMissions, rpg_bosses: rpgBosses, rpg_races: rpgRaces, count: configs.length, updatedAt: new Date().toISOString() });
   } catch (error) {
     console.error("[NEXUS CONTROL] Error interno en economy-config.js:", error?.stack || error?.message || error);
-    return json({ error: "Error interno al consultar la configuración.", endpoint: "economy-config.js" }, 500);
+    return json({ error: "Error interno al consultar la configuración.", endpoint: "economy-config.js", detail: String(error?.message || error || "Error desconocido") }, 500);
   }
 }
