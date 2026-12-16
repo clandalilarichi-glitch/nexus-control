@@ -62,6 +62,7 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
   const [salaryDraft,setSalaryDraft] = useState<SalarySetting>({role_id:"",amount:100,enabled:true});
   const [loading,setLoading] = useState(false);
   const [saving,setSaving] = useState(false);
+  const [canManageGlobalRpgCatalogs,setCanManageGlobalRpgCatalogs] = useState(false);
   const [message,setMessage] = useState("");
   useEffect(() => {
     if (!guildId) return;
@@ -69,7 +70,7 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
     setLoading(true);
     fetch("/api/discord/guilds/" + guildId + "/economy",{credentials:"same-origin",cache:"no-store"})
       .then(async response => { const data=await response.json().catch(()=>({})); if(!response.ok) throw new Error(data.error||t.error); return data; })
-      .then(data => { if(active) { setItems(data.items||[]); setRpg({...defaultRpg,...(data.rpg||{}),activities:{...defaultRpg.activities,...(data.rpg?.activities||{})},zones:Array.isArray(data.rpg?.zones)?data.rpg.zones:defaultRpgZones,items:Array.isArray(data.rpg?.items)?data.rpg.items:defaultRpgItems,recipes:Array.isArray(data.rpg?.recipes)?data.rpg.recipes:defaultRpgRecipes,pets:Array.isArray(data.rpg?.pets)?data.rpg.pets:defaultRpgPets,pet_settings:{...defaultRpgPetSettings,...(data.rpg?.pet_settings||{})},professions:Array.isArray(data.rpg?.professions)?data.rpg.professions.map((p:RpgProfession)=>({...p,minigame_type:p.minigame_type||"precision",difficulty:Number(p.difficulty||1)})):defaultRpgProfessions,missions:Array.isArray(data.rpg?.missions)?data.rpg.missions:defaultRpgMissions,market_settings:{...defaultRpgMarketSettings,...(data.rpg?.market_settings||{})}}); setRoleSalaries(Array.isArray(data.role_salaries)?data.role_salaries:[]); setRobbery({...defaultRobbery,...(data.robbery||{})}); setActivityRewards({chat:{...defaultActivityRewards.chat,...(data.activity_rewards?.chat||{})},voice:{...defaultActivityRewards.voice,...(data.activity_rewards?.voice||{})}}); setActivities(Object.fromEntries((["work","crime","slut"] as const).map(command=>[command,Object.fromEntries((["success","failure"] as const).map(result=>{const value=data.activities?.[command]?.[result];return [result,Array.isArray(value)?value:typeof value==="string"?[value]:defaultActivities[command][result]];}))])) as ActivityMessages); } })
+      .then(data => { if(active) { setItems(data.items||[]); setCanManageGlobalRpgCatalogs(Boolean(data.can_manage_global_rpg_catalogs)); setRpg({...defaultRpg,...(data.rpg||{}),activities:{...defaultRpg.activities,...(data.rpg?.activities||{})},zones:Array.isArray(data.rpg?.zones)?data.rpg.zones:defaultRpgZones,items:Array.isArray(data.rpg?.items)?data.rpg.items:defaultRpgItems,recipes:Array.isArray(data.rpg?.recipes)?data.rpg.recipes:defaultRpgRecipes,pets:Array.isArray(data.rpg?.pets)?data.rpg.pets:defaultRpgPets,pet_settings:{...defaultRpgPetSettings,...(data.rpg?.pet_settings||{})},professions:Array.isArray(data.rpg?.professions)?data.rpg.professions.map((p:RpgProfession)=>({...p,minigame_type:p.minigame_type||"precision",difficulty:Number(p.difficulty||1)})):defaultRpgProfessions,missions:Array.isArray(data.rpg?.missions)?data.rpg.missions:defaultRpgMissions,market_settings:{...defaultRpgMarketSettings,...(data.rpg?.market_settings||{})}}); setRoleSalaries(Array.isArray(data.role_salaries)?data.role_salaries:[]); setRobbery({...defaultRobbery,...(data.robbery||{})}); setActivityRewards({chat:{...defaultActivityRewards.chat,...(data.activity_rewards?.chat||{})},voice:{...defaultActivityRewards.voice,...(data.activity_rewards?.voice||{})}}); setActivities(Object.fromEntries((["work","crime","slut"] as const).map(command=>[command,Object.fromEntries((["success","failure"] as const).map(result=>{const value=data.activities?.[command]?.[result];return [result,Array.isArray(value)?value:typeof value==="string"?[value]:defaultActivities[command][result]];}))])) as ActivityMessages); } })
       .catch(error => { if(active) setMessage(error.message); })
       .finally(() => { if(active) setLoading(false); });
     return () => { active=false; };
@@ -112,12 +113,13 @@ export default function EconomyPage({ onBack, language, guildId }: Props) {
           </div>
         </div>)}</div>
       </section>
-      <EconomyRpgZonesManager language={language} zones={rpg.zones} onChange={zones=>setRpg(v=>({...v,zones}))} disabled={!rpg.enabled}/>
-      <EconomyRpgItemsManager language={language} items={rpg.items} onChange={items=>setRpg(v=>({...v,items}))} disabled={!rpg.enabled}/>
-      <EconomyRpgRecipesManager language={language} recipes={rpg.recipes} items={rpg.items} onChange={recipes=>setRpg(v=>({...v,recipes}))} disabled={!rpg.enabled}/>
-      <EconomyRpgPetsManager language={language} species={rpg.pets} onChange={pets=>setRpg(v=>({...v,pets}))} settings={rpg.pet_settings} onSettingsChange={pet_settings=>setRpg(v=>({...v,pet_settings}))} disabled={!rpg.enabled}/>
-      <EconomyRpgProfessionsManager language={language} professions={rpg.professions} onChange={professions=>setRpg(v=>({...v,professions}))} disabled={!rpg.enabled}/>
-       <EconomyRpgMissionsManager language={language} missions={rpg.missions} items={rpg.items} onChange={missions=>setRpg(v=>({...v,missions}))} disabled={!rpg.enabled}/>
+      {!canManageGlobalRpgCatalogs&&<div className="empty-state">Los catálogos globales RPG son de solo lectura. Solo la cuenta propietaria de NEXUS puede modificarlos; la configuración propia de este servidor sigue disponible.</div>}
+      <EconomyRpgZonesManager language={language} zones={rpg.zones} onChange={zones=>setRpg(v=>({...v,zones}))} disabled={!rpg.enabled||!canManageGlobalRpgCatalogs}/>
+      <EconomyRpgItemsManager language={language} items={rpg.items} onChange={items=>setRpg(v=>({...v,items}))} disabled={!rpg.enabled||!canManageGlobalRpgCatalogs}/>
+      <EconomyRpgRecipesManager language={language} recipes={rpg.recipes} items={rpg.items} onChange={recipes=>setRpg(v=>({...v,recipes}))} disabled={!rpg.enabled||!canManageGlobalRpgCatalogs}/>
+      <EconomyRpgPetsManager language={language} species={rpg.pets} onChange={pets=>setRpg(v=>({...v,pets}))} settings={rpg.pet_settings} onSettingsChange={pet_settings=>setRpg(v=>({...v,pet_settings}))} disabled={!rpg.enabled||!canManageGlobalRpgCatalogs}/>
+      <EconomyRpgProfessionsManager language={language} professions={rpg.professions} onChange={professions=>setRpg(v=>({...v,professions}))} disabled={!rpg.enabled||!canManageGlobalRpgCatalogs}/>
+       <EconomyRpgMissionsManager language={language} missions={rpg.missions} items={rpg.items} onChange={missions=>setRpg(v=>({...v,missions}))} disabled={!rpg.enabled||!canManageGlobalRpgCatalogs}/>
        <EconomyRpgMarketManager language={language} settings={rpg.market_settings} onChange={market_settings=>setRpg(v=>({...v,market_settings}))} disabled={!rpg.enabled}/>
       <section className="content-card community-role-card levels-card">
         <div className="card-heading"><div><h3>Recompensas por actividad · FREE</h3><p>Premia la participación real en chat y voz. Los límites diarios y los intervalos reducen el farmeo.</p></div></div>
