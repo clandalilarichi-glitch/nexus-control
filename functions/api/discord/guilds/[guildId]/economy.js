@@ -12,7 +12,7 @@ const ADMINISTRATOR = 0x8n;
 const MANAGE_GUILD = 0x20n;
 const CATEGORIES = new Set(["roles","objects","experience","customization","packs","weekly"]);
 const RPG_ACTIVITIES = ["fishing","mining","exploration","woodcutting","crafting","pets","professions","market","clubs","golems"];
-const DEFAULT_MARKET_SETTINGS = { enabled:true, listing_fee_percent:2, sale_tax_percent:5, max_active_listings:10, listing_duration_hours:168, min_unit_price:1, max_unit_price:100000000, allow_auctions:true, auction_min_increment:10, auction_duration_hours:48, max_quantity:10000 };\nconst DEFAULT_RPG = { enabled: true, activities: Object.fromEntries(RPG_ACTIVITIES.map(key => [key, { enabled: true, cooldown_seconds: 300, reward_xp: 10 }])), market_settings: DEFAULT_MARKET_SETTINGS };
+const DEFAULT_MARKET_SETTINGS = { enabled:true, listing_fee_percent:2, sale_tax_percent:5, max_active_listings:10, listing_duration_hours:168, min_unit_price:1, max_unit_price:100000000, allow_auctions:false, auction_min_increment:10, auction_duration_hours:48, max_quantity:10000 };\nconst DEFAULT_RPG = { enabled: true, activities: Object.fromEntries(RPG_ACTIVITIES.map(key => [key, { enabled: true, cooldown_seconds: 300, reward_xp: 10 }])), market_settings: DEFAULT_MARKET_SETTINGS };
 
 async function authorizeGuild(request, env, guildId) {
   const session = await getSession(request, env);
