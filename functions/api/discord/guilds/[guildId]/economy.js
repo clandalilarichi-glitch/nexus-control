@@ -91,6 +91,10 @@ function validate(body) {
       if (!item.stackable && item.max_stack !== 1) return "Los objetos no apilables deben tener máximo de pila igual a 1.";
       if (item.metadata !== undefined && (!item.metadata || typeof item.metadata !== "object" || Array.isArray(item.metadata))) return "Los metadatos de un objeto RPG deben ser un objeto.";
       if (item.item_type === "tool" && (!Number.isSafeInteger(item.metadata?.max_durability) || item.metadata.max_durability < 1 || item.metadata.max_durability > 10000 || !["fishing","mining","woodcutting"].includes(item.metadata?.tool_category))) return "Las herramientas necesitan durabilidad y una categoría válidas.";
+      if (item.item_type === "consumable" && item.metadata?.use_effect !== undefined) {
+        const effect = item.metadata.use_effect;
+        if (!effect || !["restore_energy","grant_xp"].includes(effect.type) || !Number.isSafeInteger(effect.amount) || effect.amount < 1 || effect.amount > 10000) return "Los consumibles solo pueden restaurar energía o conceder entre 1 y 10.000 XP.";
+      }
     }
   }
   if (rpg.recipes !== undefined) {
