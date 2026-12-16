@@ -78,3 +78,24 @@ export async function onRequestPut({ request, env, params }) {
   await env.AUTH_SESSIONS.put(key, JSON.stringify(saved));
   return json({ success: true, ...saved });
 }
+
+export async function onRequestPost({ request, env, params }) {
+  const guildId = params.guildId;
+  if (!/^\\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
+  const access = await authorizeGuild(request, env, guildId);
+  if (access.error) return access.error;
+  const actorUserId = access.session.user?.id || access.session.discordUser?.id || access.session.userId || access.session.discordId;
+  if (!/^\\d{17,20}$/.test(actorUserId || "")) return json({ error: "No se pudo identificar tu cuenta de Discord. Vuelve a iniciar sesión." }, 401);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "El cuerpo debe ser JSON válido." }, 400); }
+  const { targetUserId, operation } = body || {};
+  const amount = body?.amount === undefined ? 0 : Number(body.amount);
+  if (!/^\\d{17,20}$/.test(targetUserId || "")) return json({ error: "Introduce un ID de usuario de Discord válido." }, 400);
+  if (!["add", "remove", "reset"].includes(operation)) return json({ error: "Operación de XP no válida." }, 400);
+  if (!Number.isSafeInteger(amount) || amount < 0 || amount > 1000000000 || (operation !== "reset" && amount < 1))
+    return json({ error: "La cantidad debe estar entre 1 y 1.000.000.000 XP." }, 400);
+  const actionId = crypto.randomUUID();
+  const action = { actionId, guildId, targetUserId, actorUserId, operation, amount, status: "pending", createdAt: new Date().toISOString() };
+  await env.AUTH_SESSIONS.put("levels:action:" + guildId + ":" + actionId, JSON.stringify(action), { expirationTtl: 60 * 60 * 24 * 7 });
+  return json({ success: true, actionId, status: "pending", message: "Solicitud enviada a NEXUS BOT. Se aplicará en cuanto el bot la procese." }, 202);
+}
