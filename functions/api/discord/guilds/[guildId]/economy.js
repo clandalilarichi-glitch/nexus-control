@@ -148,7 +148,7 @@ function validate(body) {
     }
   }
   if (rpg.missions !== undefined) {
-    if (!Array.isArray(rpg.missions) || rpg.missions.length < 1 || rpg.missions.length > 500) return "El catálogo admite entre 1 y 500 misiones RPG.";
+    if (!Array.isArray(rpg.missions) || rpg.missions.length > 500) return "El catálogo admite entre 1 y 500 misiones RPG.";
     const keys = new Set();
     const objectives = new Set(["fishing","mining","exploration","woodcutting","crafting","pet_adventure","profession_work","trading","golem_collect","chat_messages"]);
     const availableItems = new Set((Array.isArray(rpg.items) ? rpg.items : []).filter(item => item.active).map(item => item.item_key));
