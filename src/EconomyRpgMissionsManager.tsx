@@ -18,7 +18,7 @@ export type RpgMission = {
 
 export const missionObjectives = [
   "fishing","mining","exploration","woodcutting","crafting",
-  "pet_adventure","profession_work"
+  "pet_adventure","profession_work","trading"
 ] as const;
 
 export const defaultRpgMissions: RpgMission[] = [
@@ -41,12 +41,12 @@ const translations:Record<string,Record<string,string>>={
 };
 const blank=():RpgMission=>({mission_key:"",title:"",description:"",mission_type:"daily",objective_type:"fishing",target:5,reward_coins:100,reward_xp:20,reward_items:[],starts_at:null,ends_at:null,active:true});
 const objectiveLabels:Record<string,Record<string,string>>={
- es:{fishing:"Pesca",mining:"Minería",exploration:"Exploración",woodcutting:"Tala",crafting:"Fabricación",pet_adventure:"Aventuras de mascotas",profession_work:"Turnos profesionales"},
- en:{fishing:"Fishing",mining:"Mining",exploration:"Exploration",woodcutting:"Woodcutting",crafting:"Crafting",pet_adventure:"Pet adventures",profession_work:"Profession shifts"},
- fr:{fishing:"Pêche",mining:"Minage",exploration:"Exploration",woodcutting:"Bûcheronnage",crafting:"Fabrication",pet_adventure:"Aventures des animaux",profession_work:"Services professionnels"},
- de:{fishing:"Angeln",mining:"Bergbau",exploration:"Erkundung",woodcutting:"Holzfällen",crafting:"Herstellung",pet_adventure:"Haustier-Abenteuer",profession_work:"Berufsschichten"},
- it:{fishing:"Pesca",mining:"Estrazione",exploration:"Esplorazione",woodcutting:"Taglio legna",crafting:"Creazione",pet_adventure:"Avventure mascotte",profession_work:"Turni professionali"},
- pt:{fishing:"Pesca",mining:"Mineração",exploration:"Exploração",woodcutting:"Corte de madeira",crafting:"Criação",pet_adventure:"Aventuras de mascotes",profession_work:"Turnos profissionais"}
+ es:{fishing:"Pesca",mining:"Minería",exploration:"Exploración",woodcutting:"Tala",crafting:"Fabricación",pet_adventure:"Aventuras de mascotas",profession_work:"Turnos profesionales",trading:"Comercio en el mercado"},
+ en:{fishing:"Fishing",mining:"Mining",exploration:"Exploration",woodcutting:"Woodcutting",crafting:"Crafting",pet_adventure:"Pet adventures",profession_work:"Profession shifts",trading:"Market trades"},
+ fr:{fishing:"Pêche",mining:"Minage",exploration:"Exploration",woodcutting:"Bûcheronnage",crafting:"Fabrication",pet_adventure:"Aventures des animaux",profession_work:"Services professionnels",trading:"Échanges au marché"},
+ de:{fishing:"Angeln",mining:"Bergbau",exploration:"Erkundung",woodcutting:"Holzfällen",crafting:"Herstellung",pet_adventure:"Haustier-Abenteuer",profession_work:"Berufsschichten",trading:"Markthandel"},
+ it:{fishing:"Pesca",mining:"Estrazione",exploration:"Esplorazione",woodcutting:"Taglio legna",crafting:"Creazione",pet_adventure:"Avventure mascotte",profession_work:"Turni professionali",trading:"Scambi al mercato"},
+ pt:{fishing:"Pesca",mining:"Mineração",exploration:"Exploração",woodcutting:"Corte de madeira",crafting:"Criação",pet_adventure:"Aventuras de mascotes",profession_work:"Turnos profissionais",trading:"Trocas no mercado"}
 };
 function toDateInput(value:string|null){if(!value)return "";const date=new Date(value);return Number.isNaN(date.getTime())?"":new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 function fromDateInput(value:string){return value?new Date(value).toISOString():null;}
