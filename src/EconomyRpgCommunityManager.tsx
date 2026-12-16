@@ -68,7 +68,7 @@ export default function EconomyRpgCommunityManager({language,clubs,onClubsChange
         {numberField(t.upgradeCost,golems.upgrade_base_cost,1,100000000,v=>onGolemsChange({...golems,upgrade_base_cost:v}))}
         {numberField(t.maxLevel,golems.max_level,1,100,v=>onGolemsChange({...golems,max_level:v}))}
       </div>
-      <div className="field-label">{t.activities}<div className="economy-item-actions">{activities.map(([key,label])=><label key={key}><input type="checkbox" disabled={disabled} checked={golems.allowed_activities.includes(key)} onChange={e=>onGolemsChange({...golems,allowed_activities:e.target.checked?[...golems.allowed_activities,key]:golems.allowed_activities.filter(x=>x!==key)})}/> {label}</label>)}</div></div>
+      <div className="field-label">{t.activities}<div className="economy-item-actions">{activities.map(([key,label])=><label key={key}><input type="checkbox" disabled={disabled} checked={golems.allowed_activities.includes(key)} onChange={e=>{const next=e.target.checked?[...golems.allowed_activities,key]:golems.allowed_activities.filter(x=>x!==key);if(next.length)onGolemsChange({...golems,allowed_activities:next});}}/> {label}</label>)}</div></div>
       <p className="field-hint">{t.hint}</p>
     </section>
   </>;
