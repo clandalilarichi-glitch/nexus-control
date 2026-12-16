@@ -11,7 +11,7 @@ const RPG_MISSIONS_KEY = "economy:rpg:missions:global";
 const ADMINISTRATOR = 0x8n;
 const MANAGE_GUILD = 0x20n;
 const CATEGORIES = new Set(["roles","objects","experience","customization","packs","weekly"]);
-const RPG_ACTIVITIES = ["fishing","mining","exploration","woodcutting","crafting","pets","professions","market","clubs","golems"];
+const RPG_ACTIVITIES = ["fishing","mining","exploration","woodcutting","hunting","crafting","pets","professions","market","clubs","golems"];
 const DEFAULT_MARKET_SETTINGS = { enabled:true, listing_fee_percent:2, sale_tax_percent:5, max_active_listings:10, listing_duration_hours:168, min_unit_price:1, max_unit_price:100000000, allow_auctions:false, auction_min_increment:10, auction_duration_hours:48, max_quantity:10000 };
 const DEFAULT_CLUB_SETTINGS = { enabled:true, creation_cost:5000, max_members:25, xp_per_coin_donated:1, level_xp_base:1000, bank_deposit_limit:1000000, allow_member_deposits:true, allow_member_withdrawals:false, upgrades_enabled:true, upgrade_cost_multiplier:2 };
 const DEFAULT_GOLEM_SETTINGS = { enabled:true, purchase_cost:10000, max_per_user:3, collection_interval_minutes:60, max_storage_per_golem:100, maintenance_interval_hours:24, maintenance_cost:250, upgrade_base_cost:2500, max_level:10, allowed_activities:["fishing","mining","exploration","woodcutting"] };
@@ -163,7 +163,7 @@ function validate(body) {
   if (rpg.missions !== undefined) {
     if (!Array.isArray(rpg.missions) || rpg.missions.length > 500) return "El catálogo admite entre 1 y 500 misiones RPG.";
     const keys = new Set();
-    const objectives = new Set(["fishing","mining","exploration","woodcutting","crafting","pet_adventure","profession_work","trading","club_contribution","golem_collect"]);
+    const objectives = new Set(["fishing","mining","exploration","woodcutting","crafting","pet_adventure","profession_work","trading","club_contribution","golem_collect","hunting"]);
     const availableItems = new Set((Array.isArray(rpg.items) ? rpg.items : []).filter(item => item.active).map(item => item.item_key));
     for (const mission of rpg.missions) {
       if (!mission || !/^[a-z0-9_]{2,100}$/.test(mission.mission_key || "") || keys.has(mission.mission_key)) return "Cada misión necesita una clave única válida.";
@@ -220,7 +220,7 @@ function validate(body) {
       if (!zone || typeof zone !== "object" || !/^[a-z0-9_]{2,80}$/.test(zone.location_key || "") || zoneKeys.has(zone.location_key)) return "Cada zona necesita una clave única válida.";
       zoneKeys.add(zone.location_key);
       if (typeof zone.name !== "string" || !zone.name.trim() || zone.name.length > 120 || typeof zone.description !== "string" || zone.description.length > 500) return "El nombre o la descripción de una zona no son válidos.";
-      if (!["fishing","mining","exploration","woodcutting"].includes(zone.activity_type)) return "El tipo de actividad de una zona no es válido.";
+      if (!["fishing","mining","exploration","woodcutting","hunting"].includes(zone.activity_type)) return "El tipo de actividad de una zona no es válido.";
       if (!Number.isSafeInteger(zone.required_level) || zone.required_level < 1 || zone.required_level > 10000 || !Number.isSafeInteger(zone.energy_cost) || zone.energy_cost < 0 || zone.energy_cost > 1000 || !Number.isSafeInteger(zone.cooldown_seconds) || zone.cooldown_seconds < 0 || zone.cooldown_seconds > 86400 || typeof zone.active !== "boolean") return "Los requisitos de nivel, energía, cooldown o estado de una zona no son válidos.";
       if (typeof zone.prerequisite_location_key !== "string" || zone.prerequisite_location_key.length > 80 || typeof zone.required_tool_key !== "string" || zone.required_tool_key.length > 80) return "Los requisitos de zona o herramienta no son válidos.";
     }
