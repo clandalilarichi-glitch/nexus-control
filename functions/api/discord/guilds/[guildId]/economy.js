@@ -14,7 +14,8 @@ const CATEGORIES = new Set(["roles","objects","experience","customization","pack
 const RPG_ACTIVITIES = ["fishing","mining","exploration","woodcutting","crafting","pets","professions","market","clubs","golems"];
 const DEFAULT_MARKET_SETTINGS = { enabled:true, listing_fee_percent:2, sale_tax_percent:5, max_active_listings:10, listing_duration_hours:168, min_unit_price:1, max_unit_price:100000000, allow_auctions:false, auction_min_increment:10, auction_duration_hours:48, max_quantity:10000 };
 const DEFAULT_CLUB_SETTINGS = { enabled:true, creation_cost:5000, max_members:25, xp_per_coin_donated:1, level_xp_base:1000, bank_deposit_limit:1000000, allow_member_deposits:true, allow_member_withdrawals:false, upgrades_enabled:true, upgrade_cost_multiplier:2 };
-const DEFAULT_GOLEM_SETTINGS = { enabled:true, purchase_cost:10000, max_per_user:3, collection_interval_minutes:60, max_storage_per_golem:100, maintenance_interval_hours:24, maintenance_cost:250, upgrade_base_cost:2500, max_level:10, allowed_activities:["fishing","mining","exploration","woodcutting"] };\nconst DEFAULT_RPG = { enabled: true, activities: Object.fromEntries(RPG_ACTIVITIES.map(key => [key, { enabled: true, cooldown_seconds: 300, reward_xp: 10 }])), market_settings: DEFAULT_MARKET_SETTINGS };
+const DEFAULT_GOLEM_SETTINGS = { enabled:true, purchase_cost:10000, max_per_user:3, collection_interval_minutes:60, max_storage_per_golem:100, maintenance_interval_hours:24, maintenance_cost:250, upgrade_base_cost:2500, max_level:10, allowed_activities:["fishing","mining","exploration","woodcutting"] };
+const DEFAULT_RPG = { enabled: true, activities: Object.fromEntries(RPG_ACTIVITIES.map(key => [key, { enabled: true, cooldown_seconds: 300, reward_xp: 10 }])), market_settings: DEFAULT_MARKET_SETTINGS, clubs_settings: DEFAULT_CLUB_SETTINGS, golems_settings: DEFAULT_GOLEM_SETTINGS };
 
 async function authorizeGuild(request, env, guildId) {
   const session = await getSession(request, env);
