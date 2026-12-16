@@ -61,7 +61,6 @@ export default function EconomyRpgMarketManager({language,settings,onChange,disa
       {number("auction_duration_hours",1,168,t.auctionDuration)}
       {number("max_quantity",1,1000000,t.quantity)}
     </div>
-    <label className="field-label"><span><input type="checkbox" checked={settings.allow_auctions} disabled={disabled||!settings.enabled} onChange={event=>onChange({...settings,allow_auctions:event.target.checked})}/> {t.auctions}</span></label>
     <p className="field-hint">{t.note}</p>
   </section>;
 }
