@@ -100,6 +100,7 @@ function App() {
           if (typeof saved.notificationsEnabled === "boolean") setNotificationsEnabled(saved.notificationsEnabled);
           if (Array.isArray(saved.activity)) setActivity(saved.activity.slice(0, 8));
           if (Array.isArray(saved.notifications)) setNotifications(saved.notifications.slice(0, 50));
+          if (typeof saved.selectedGuildId === "string") setSelectedGuildId(saved.selectedGuildId);
         }
         setPreferencesSyncReady(true);
       })
@@ -114,11 +115,11 @@ function App() {
         method: "PUT",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ language, theme, notificationsEnabled, activity, notifications }),
+        body: JSON.stringify({ language, theme, notificationsEnabled, activity, notifications, selectedGuildId }),
       }).catch(() => undefined);
     }, 700);
     return () => window.clearTimeout(timeout);
-  }, [authUser?.id, preferencesSyncReady, language, theme, notificationsEnabled, activity, notifications]);
+  }, [authUser?.id, preferencesSyncReady, language, theme, notificationsEnabled, activity, notifications, selectedGuildId]);
 
 
 
@@ -171,13 +172,18 @@ function App() {
 
   useEffect(() => {
     let active = true;
-    const checkApi = () => {
-      fetch("/api/public/health", { cache: "no-store" })
-        .then(async (response) => {
-          const data = response.ok ? await response.json() : null;
-          if (active) setApiStatus(data?.status === "ok" ? "online" : "offline");
-        })
-        .catch(() => { if (active) setApiStatus("offline"); });
+    const checkApi = async () => {
+      try {
+        const [healthResponse, botResponse] = await Promise.all([
+          fetch("/api/public/health", { cache: "no-store" }),
+          fetch("/api/public/bot-stats", { cache: "no-store" }),
+        ]);
+        const health = healthResponse.ok ? await healthResponse.json() : null;
+        const bot = botResponse.ok ? await botResponse.json() : null;
+        if (active) setApiStatus(health?.status === "ok" && bot?.available === true ? "online" : "offline");
+      } catch {
+        if (active) setApiStatus("offline");
+      }
     };
     checkApi();
     const interval = window.setInterval(checkApi, 60000);
@@ -286,7 +292,7 @@ function App() {
           ) : view === "news" ? (
             <NewsPage language={language}/>
           ) : (
-            <SettingsPage authUser={authUser} language={language} theme={theme} setTheme={setTheme} notificationsEnabled={notificationsEnabled} setNotificationsEnabled={setNotificationsEnabled} setLanguage={(nextLanguage) => { setLanguage(nextLanguage); recordActivity("Idioma actualizado", ({es:"Idioma del panel cambiado",en:"Dashboard language changed",fr:"Langue du tableau de bord modifiée",de:"Dashboard-Sprache geändert",it:"Lingua della dashboard modificata",pt:"Idioma do painel alterado"} as Record<string,string>)[nextLanguage] || "Idioma cambiado"); }}/>
+            <SettingsPage authUser={authUser} apiStatus={apiStatus} language={language} theme={theme} setTheme={setTheme} notificationsEnabled={notificationsEnabled} setNotificationsEnabled={setNotificationsEnabled} setLanguage={(nextLanguage) => { setLanguage(nextLanguage); recordActivity("Idioma actualizado", ({es:"Idioma del panel cambiado",en:"Dashboard language changed",fr:"Langue du tableau de bord modifiée",de:"Dashboard-Sprache geändert",it:"Lingua della dashboard modificata",pt:"Idioma do painel alterado"} as Record<string,string>)[nextLanguage] || "Idioma cambiado"); }}/>
           )}
           <footer className="footer"><span>© 2026 NEXUS CONTROL</span><span>{({es:"Construido para comunidades.",en:"Built for communities.",fr:"Conçu pour les communautés.",de:"Für Communities entwickelt.",it:"Creato per le community.",pt:"Criado para comunidades."} as Record<string,string>)[language]} <b>{({es:"Hecho con propósito.",en:"Made with purpose.",fr:"Fait avec conviction.",de:"Mit Sinn entwickelt.",it:"Creato con uno scopo.",pt:"Feito com propósito."} as Record<string,string>)[language]}</b></span><span>v1.0</span></footer>
         </div>
@@ -454,7 +460,7 @@ function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModu
 
   return <><button className="back-link" onClick={onBack}>‹ {c[0]}</button><PageHeading eyebrow={`${c[1]} · ${localizeCategory(module.category, language).toUpperCase()}`} title={module.name} description={module.description}/><div className="detail-layout"><section className="content-card detail-main"><div className="detail-title-row"><div><h3>{c[2]}</h3><p>{c[3]}</p></div><button className={`toggle ${enabled ? "toggle-on" : ""}`} onClick={() => setEnabled(!enabled)} aria-label={c[4]}><span/></button></div><div className="notice-box"><LockKeyhole size={18}/><div><b>{c[5]}</b><p>{c[6]}</p></div></div><div className="coming-settings"><h3>{c[7]}</h3><p>{c[8]}</p><div className="placeholder-row"><span>{c[9]}</span><span>{c[10]}</span></div></div></section><aside className="content-card detail-side"><div className="module-symbol large"><ModuleGlyph id={module.id}/></div><h3>{module.name}</h3><p>{module.description}</p><div className="detail-meta"><span>{c[11]}</span><b>{localizeCategory(module.category, language)}</b></div><div className="detail-meta"><span>{c[12]}</span><b>FREE + PREMIUM</b></div><div className="detail-meta"><span>{c[15]}</span><b className="not-saved">{c[16]}</b></div></aside></div></>;
 }
-function SettingsPage({ authUser, language, setLanguage, theme, setTheme, notificationsEnabled, setNotificationsEnabled }: { authUser: { username: string; globalName?: string | null } | null; language: NexusLanguage; setLanguage: (v: NexusLanguage) => void; theme: "nexus" | "light"; setTheme: (v: "nexus" | "light") => void; notificationsEnabled: boolean; setNotificationsEnabled: (v: boolean) => void }) {
+function SettingsPage({ authUser, apiStatus, language, setLanguage, theme, setTheme, notificationsEnabled, setNotificationsEnabled }: { authUser: { username: string; globalName?: string | null } | null; apiStatus: "checking" | "online" | "offline"; language: NexusLanguage; setLanguage: (v: NexusLanguage) => void; theme: "nexus" | "light"; setTheme: (v: "nexus" | "light") => void; notificationsEnabled: boolean; setNotificationsEnabled: (v: boolean) => void }) {
   const copy: Record<string,string[]> = {
     es:["PREFERENCIAS","Configuración general","Administra tus preferencias, tu cuenta y el estado de los servicios de NEXUS CONTROL.","Cuenta y acceso","Tu identidad de Discord y el acceso al panel.","Cuenta de Discord","Inicia sesión para administrar tus servidores.","Conectada","No conectada","Idioma del panel","Estado de las conexiones","Servicios y componentes de la plataforma.","Autenticación Discord","Inicio de sesión OAuth2 y sesión protegida mediante Cloudflare KV.","Implementada","API de NEXUS BOT","Comunicación segura entre el panel y el bot.","Pendiente de conexión","Persistencia de preferencias","Con tu sesión de Discord, el idioma, el tema, las notificaciones y el historial se sincronizan entre dispositivos. Los ajustes de servidor siguen pendientes.","Parcial","Preferencias del panel","Personaliza cómo utilizas NEXUS CONTROL.","Apariencia","Interfaz oscura NEXUS","Tema visual actual del panel.","Notificaciones","Centro de notificaciones del panel.","Disponible","Preferencias de servidor","Ajustes que se aplicarán al servidor seleccionado.","Configuración por servidor","Los canales, permisos y automatizaciones se gestionan desde cada módulo.","Pendiente de conexión","Seguridad de la cuenta","Protección de tu sesión y acceso.","Sesión protegida","La sesión de Discord se gestiona mediante autenticación segura.","Activa","Los cambios de servidor estarán disponibles cuando conectemos NEXUS BOT.","Almacenamiento de sesión","La sesión se gestiona mediante Cloudflare KV.","Implementado"],
     en:["PREFERENCES","General settings","Manage your preferences, account and NEXUS CONTROL service status.","Account and access","Your Discord identity and access to the dashboard.","Discord account","Sign in to manage your servers.","Connected","Not connected","Dashboard language","Connection status","Platform services and components.","Discord authentication","OAuth2 sign-in and session protected through Cloudflare KV.","Implemented","NEXUS BOT API","Secure communication between the dashboard and the bot.","Awaiting connection","Preference storage","With your Discord session, language, theme, notifications and activity history sync across devices. Server settings are still pending.","Partial","Dashboard preferences","Customize how you use NEXUS CONTROL.","Appearance","NEXUS dark interface","Current dashboard visual theme.","Notifications","Dashboard notification center.","Available","Server preferences","Settings that will apply to the selected server.","Server configuration","Channels, permissions and automations are managed from each module.","Awaiting connection","Account security","Protection for your session and access.","Protected session","Your Discord session is managed through secure authentication.","Active","Server changes will be available once NEXUS BOT is connected.","Session storage","The session is managed through Cloudflare KV.","Implemented"],
@@ -476,7 +482,7 @@ function SettingsPage({ authUser, language, setLanguage, theme, setTheme, notifi
     </section>
     <section className="content-card settings-section"><div className="card-heading"><div><h3>{c[10]}</h3><p>{c[11]}</p></div><Activity size={18}/></div>
       <div className="setting-row"><div><b>{c[12]}</b><p>{c[13]}</p></div><span className="soft-status">{c[14]}</span></div>
-      <div className="setting-row"><div><b>{c[15]}</b><p>{c[16]}</p></div><span className="soft-status status-pending">{c[17]}</span></div>
+      <div className="setting-row"><div><b>{c[15]}</b><p>{c[16]}</p></div><span className={`soft-status ${apiStatus === "online" ? "" : "status-pending"}`}>{apiStatus === "online" ? ({es:"Conectada",en:"Connected",fr:"Connectée",de:"Verbunden",it:"Connessa",pt:"Ligada"} as Record<string,string>)[language] : apiStatus === "checking" ? ({es:"Comprobando…",en:"Checking…",fr:"Vérification…",de:"Wird geprüft…",it:"Verifica…",pt:"A verificar…"} as Record<string,string>)[language] : ({es:"Sin conexión",en:"Disconnected",fr:"Déconnectée",de:"Getrennt",it:"Disconnessa",pt:"Desligada"} as Record<string,string>)[language]}</span></div>
       <div className="setting-row"><div><b>{c[18]}</b><p>{c[19]}</p></div><span className="soft-status status-pending">{c[20]}</span></div>
     </section>
     <section className="content-card settings-section security-settings-card"><div className="card-heading"><div><h3>{c[34]}</h3><p>{c[35]}</p></div><ShieldCheck size={18}/></div>
