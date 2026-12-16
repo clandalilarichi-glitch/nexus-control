@@ -35,8 +35,29 @@ const ALLOWED_FIELDS = new Set([
   "guide_content",
   "guide_publish_requested_at", "guide_image_url",
   "daily_questions_enabled", "daily_questions_channel_id", "daily_questions_frequency", "daily_questions_time", "daily_questions_custom", "daily_questions_image_url",
-  "role_panel"
+  "role_panel",
+  "role_panels"
 ]);
+
+function validateRolePanel(panel) {
+  if (!panel || typeof panel !== "object" || Array.isArray(panel)) return "Cada panel debe ser un objeto.";
+  if (typeof panel.id !== "string" || !/^[a-zA-Z0-9_-]{1,40}$/.test(panel.id)) return "El identificador de un panel no es válido.";
+  if (typeof panel.enabled !== "boolean") return "El estado de un panel no es válido.";
+  if (!panel.enabled) return null;
+  if (typeof panel.channel_id !== "string" || !/^\\d{17,20}$/.test(panel.channel_id)) return "El canal de un panel no es válido.";
+  if (panel.image_url !== undefined && panel.image_url !== null) {
+    if (typeof panel.image_url !== "string" || panel.image_url.length > 2048) return "La imagen de un panel debe ser una URL válida.";
+    try { const imageUrl = new URL(panel.image_url); if (!["http:","https:"].includes(imageUrl.protocol)) return "La imagen de un panel debe usar HTTP o HTTPS."; }
+    catch { return "La imagen de un panel debe ser una URL válida."; }
+  }
+  if (typeof panel.title !== "string" || !panel.title.trim() || panel.title.length > 80) return "El título de cada panel debe tener entre 1 y 80 caracteres.";
+  if (!["buttons","menu"].includes(panel.type)) return "El tipo de un panel no es válido.";
+  if (!["single","multiple"].includes(panel.selection_mode)) return "El modo de selección de un panel no es válido.";
+  if (!Array.isArray(panel.role_options) || panel.role_options.length < 1 || panel.role_options.length > 25) return "Cada panel debe incluir entre 1 y 25 roles.";
+  if (panel.role_options.some(role => !role || typeof role.name !== "string" || !role.name.trim() || role.name.length > 80 || typeof role.roleId !== "string" || !/^\\d{17,20}$/.test(role.roleId))) return "Revisa los nombres e IDs de los roles.";
+  if (new Set(panel.role_options.map(role => role.roleId)).size !== panel.role_options.length) return "No puedes repetir roles dentro del mismo panel.";
+  return null;
+}
 
 function validateConfig(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
@@ -81,22 +102,17 @@ function validateConfig(input) {
     }
 
     if (key === "role_panel") {
-      if (!value || typeof value !== "object" || Array.isArray(value)) return "role_panel debe ser un objeto.";
-      if (value.enabled === false) continue;
-      if (value.enabled !== true) return "El estado del panel no es válido.";
-      if (typeof value.channel_id !== "string" || !/^\d{17,20}$/.test(value.channel_id)) return "El canal del panel no es válido.";
-      if (value.image_url !== undefined && value.image_url !== null) {
-        if (typeof value.image_url !== "string" || value.image_url.length > 2048) return "La imagen del panel debe ser una URL válida."; 
-        try { const imageUrl = new URL(value.image_url); if (!["http:", "https:"].includes(imageUrl.protocol)) return "La imagen del panel debe usar HTTP o HTTPS."; } catch { return "La imagen del panel debe ser una URL válida."; }
+      const legacyError = validateRolePanel({ id: "default", ...value });
+      if (legacyError) return legacyError;
+    }
+    if (key === "role_panels") {
+      if (!Array.isArray(value) || value.length > 20) return "Puedes configurar hasta 20 paneles de roles.";
+      const ids = value.map(panel => panel?.id);
+      if (new Set(ids).size !== ids.length) return "No puedes repetir identificadores de panel.";
+      for (const panel of value) {
+        const panelError = validateRolePanel(panel);
+        if (panelError) return panelError;
       }
-      if (typeof value.title !== "string" || !value.title.trim() || value.title.length > 80) return "El título del panel debe tener entre 1 y 80 caracteres.";
-      if (!["buttons", "menu"].includes(value.type)) return "El tipo de panel no es válido.";
-      if (!["single", "multiple"].includes(value.selection_mode)) return "El modo de selección no es válido.";
-      if (!Array.isArray(value.role_options) || value.role_options.length < 1 || value.role_options.length > 25) return "El panel debe incluir entre 1 y 25 roles.";
-      if (value.role_options.some((role) => !role || typeof role.name !== "string" || !role.name.trim() || role.name.length > 80 || typeof role.roleId !== "string" || !/^\d{17,20}$/.test(role.roleId))) {
-        return "Revisa los nombres e IDs de los roles del panel.";
-      }
-      if (new Set(value.role_options.map((role) => role.roleId)).size !== value.role_options.length) return "No puedes repetir roles en el mismo panel.";
     }
   }
 
