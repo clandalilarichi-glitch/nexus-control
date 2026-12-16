@@ -18,7 +18,7 @@ export type RpgMission = {
 
 export const missionObjectives = [
   "fishing","mining","exploration","woodcutting","crafting",
-  "pet_adventure","profession_work","trading"
+  "pet_adventure","profession_work","trading","club_contribution","golem_collect"
 ] as const;
 
 export const defaultRpgMissions: RpgMission[] = [
@@ -27,7 +27,10 @@ export const defaultRpgMissions: RpgMission[] = [
   {mission_key:"weekly_explore_10",title:"Explorador incansable",description:"Completa 10 expediciones.",mission_type:"weekly",objective_type:"exploration",target:10,reward_coins:550,reward_xp:100,reward_items:[],starts_at:null,ends_at:null,active:true},
   {mission_key:"weekly_craft_5",title:"Artesano",description:"Fabrica 5 objetos en el taller.",mission_type:"weekly",objective_type:"crafting",target:5,reward_coins:600,reward_xp:120,reward_items:[],starts_at:null,ends_at:null,active:true},
   {mission_key:"weekly_pet_adventure_5",title:"Aventuras con tu mascota",description:"Completa 5 aventuras con tu mascota.",mission_type:"weekly",objective_type:"pet_adventure",target:5,reward_coins:650,reward_xp:130,reward_items:[],starts_at:null,ends_at:null,active:true},
-  {mission_key:"weekly_profession_5",title:"Profesional",description:"Completa 5 turnos profesionales.",mission_type:"weekly",objective_type:"profession_work",target:5,reward_coins:500,reward_xp:100,reward_items:[],starts_at:null,ends_at:null,active:true}
+  {mission_key:"weekly_profession_5",title:"Profesional",description:"Completa 5 turnos profesionales.",mission_type:"weekly",objective_type:"profession_work",target:5,reward_coins:500,reward_xp:100,reward_items:[],starts_at:null,ends_at:null,active:true},
+  {mission_key:"weekly_trade_3",title:"Comerciante del mercado",description:"Completa 3 operaciones en el mercado RPG.",mission_type:"weekly",objective_type:"trading",target:3,reward_coins:500,reward_xp:100,reward_items:[],starts_at:null,ends_at:null,active:true},
+  {mission_key:"weekly_club_3",title:"Espíritu de equipo",description:"Realiza 3 aportaciones al banco o almacén de tu club.",mission_type:"weekly",objective_type:"club_contribution",target:3,reward_coins:450,reward_xp:90,reward_items:[],starts_at:null,ends_at:null,active:true},
+  {mission_key:"weekly_golem_5",title:"Supervisor de autómatas",description:"Recoge recursos de tus gólems 5 veces.",mission_type:"weekly",objective_type:"golem_collect",target:5,reward_coins:550,reward_xp:110,reward_items:[],starts_at:null,ends_at:null,active:true}
 ];
 
 type Props={language:NexusLanguage;missions:RpgMission[];onChange:(missions:RpgMission[])=>void;items:{item_key:string;name:string;active:boolean}[];disabled?:boolean};
@@ -41,12 +44,12 @@ const translations:Record<string,Record<string,string>>={
 };
 const blank=():RpgMission=>({mission_key:"",title:"",description:"",mission_type:"daily",objective_type:"fishing",target:5,reward_coins:100,reward_xp:20,reward_items:[],starts_at:null,ends_at:null,active:true});
 const objectiveLabels:Record<string,Record<string,string>>={
- es:{fishing:"Pesca",mining:"Minería",exploration:"Exploración",woodcutting:"Tala",crafting:"Fabricación",pet_adventure:"Aventuras de mascotas",profession_work:"Turnos profesionales",trading:"Comercio en el mercado"},
- en:{fishing:"Fishing",mining:"Mining",exploration:"Exploration",woodcutting:"Woodcutting",crafting:"Crafting",pet_adventure:"Pet adventures",profession_work:"Profession shifts",trading:"Market trades"},
- fr:{fishing:"Pêche",mining:"Minage",exploration:"Exploration",woodcutting:"Bûcheronnage",crafting:"Fabrication",pet_adventure:"Aventures des animaux",profession_work:"Services professionnels",trading:"Échanges au marché"},
- de:{fishing:"Angeln",mining:"Bergbau",exploration:"Erkundung",woodcutting:"Holzfällen",crafting:"Herstellung",pet_adventure:"Haustier-Abenteuer",profession_work:"Berufsschichten",trading:"Markthandel"},
- it:{fishing:"Pesca",mining:"Estrazione",exploration:"Esplorazione",woodcutting:"Taglio legna",crafting:"Creazione",pet_adventure:"Avventure mascotte",profession_work:"Turni professionali",trading:"Scambi al mercato"},
- pt:{fishing:"Pesca",mining:"Mineração",exploration:"Exploração",woodcutting:"Corte de madeira",crafting:"Criação",pet_adventure:"Aventuras de mascotes",profession_work:"Turnos profissionais",trading:"Trocas no mercado"}
+ es:{fishing:"Pesca",mining:"Minería",exploration:"Exploración",woodcutting:"Tala",crafting:"Fabricación",pet_adventure:"Aventuras de mascotas",profession_work:"Turnos profesionales",trading:"Comercio en el mercado",club_contribution:"Aportaciones al club",golem_collect:"Recolecciones de gólems"},
+ en:{fishing:"Fishing",mining:"Mining",exploration:"Exploration",woodcutting:"Woodcutting",crafting:"Crafting",pet_adventure:"Pet adventures",profession_work:"Profession shifts",trading:"Market trades",club_contribution:"Club contributions",golem_collect:"Golem collections"},
+ fr:{fishing:"Pêche",mining:"Minage",exploration:"Exploration",woodcutting:"Bûcheronnage",crafting:"Fabrication",pet_adventure:"Aventures des animaux",profession_work:"Services professionnels",trading:"Échanges au marché",club_contribution:"Contributions au club",golem_collect:"Collectes des golems"},
+ de:{fishing:"Angeln",mining:"Bergbau",exploration:"Erkundung",woodcutting:"Holzfällen",crafting:"Herstellung",pet_adventure:"Haustier-Abenteuer",profession_work:"Berufsschichten",trading:"Markthandel",club_contribution:"Clubbeiträge",golem_collect:"Golem-Sammlungen"},
+ it:{fishing:"Pesca",mining:"Estrazione",exploration:"Esplorazione",woodcutting:"Taglio legna",crafting:"Creazione",pet_adventure:"Avventure mascotte",profession_work:"Turni professionali",trading:"Scambi al mercato",club_contribution:"Contributi al club",golem_collect:"Raccolte dei golem"},
+ pt:{fishing:"Pesca",mining:"Mineração",exploration:"Exploração",woodcutting:"Corte de madeira",crafting:"Criação",pet_adventure:"Aventuras de mascotes",profession_work:"Turnos profissionais",trading:"Trocas no mercado",club_contribution:"Contribuições para o clube",golem_collect:"Recolhas dos gólems"}
 };
 function toDateInput(value:string|null){if(!value)return "";const date=new Date(value);return Number.isNaN(date.getTime())?"":new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 function fromDateInput(value:string){return value?new Date(value).toISOString():null;}
