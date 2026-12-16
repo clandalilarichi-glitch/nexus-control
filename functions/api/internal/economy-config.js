@@ -33,6 +33,39 @@ export async function onRequestGet({ request, env }) {
   if (!supplied || !(await safeEqual(supplied, secret))) return json({ error: "No autorizado." }, 401);
   if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
   const records = await readBotGuildRecords(env, PREFIX);
+
+  const readJson = async (key, fallback) => {
+    const raw = await env.AUTH_SESSIONS.get(key);
+    if (!raw) return fallback;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      throw new Error("El dato global de Economía no contiene JSON válido: " + key);
+    }
+  };
+
+  const [
+    rpgZones,
+    rpgItems,
+    rpgRecipes,
+    rpgPets,
+    rpgPetSettings,
+    rpgProfessions,
+    rpgMissions,
+    rpgBosses,
+    rpgRaces
+  ] = await Promise.all([
+    readJson(RPG_ZONES_KEY, []),
+    readJson(RPG_ITEMS_KEY, []),
+    readJson(RPG_RECIPES_KEY, []),
+    readJson(RPG_PETS_KEY, []),
+    readJson(RPG_PET_SETTINGS_KEY, null),
+    readJson(RPG_PROFESSIONS_KEY, []),
+    readJson(RPG_MISSIONS_KEY, []),
+    readJson(RPG_BOSSES_KEY, []),
+    readJson(RPG_RACES_KEY, [])
+  ]);
+
   const configs = records.flatMap((value) => {
     if (!value?.guildId || !Array.isArray(value.items) || !value.updatedAt) return [];
     return [{
