@@ -36,13 +36,6 @@ function readType(payload) {
   return payload?.type || payload?.data?.type || payload?.event || "upvote";
 }
 
-function readEventId(payload, signature, rawBody, trace) {
-  const voteId = payload?.data?.id || payload?.eventId || payload?.event_id;
-  if (voteId && /^[a-zA-Z0-9:_-]{8,128}$/.test(String(voteId))) return String(voteId);
-  if (/^[a-zA-Z0-9:_-]{8,128}$/.test(trace)) return trace;
-  return toHex(new Uint8Array(0)); // replaced below with a deterministic body hash
-}
-
 export async function onRequestPost({ request, env }) {
   try {
     if (!env.TOPGG_WEBHOOK_SECRET) return json({ error: "El webhook de Top.gg no está configurado." },503);
