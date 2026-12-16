@@ -1,4 +1,5 @@
 import { json } from "../../_lib/auth.js";
+import { readBotGuildRecords } from "../../_lib/bot-guild-records.js";
 
 const PREFIX = "levels:config:";
 
@@ -23,20 +24,8 @@ export async function onRequestGet({ request, env }) {
   const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
   if (!supplied || !(await safeEqual(supplied, secret))) return json({ error: "No autorizado." }, 401);
   if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
-  const configs = [];
-  let cursor;
-  do {
-    const page = await env.AUTH_SESSIONS.list({ prefix: PREFIX, cursor, limit: 1000 });
-    for (const key of page.keys) {
-      const raw = await env.AUTH_SESSIONS.get(key.name);
-      if (!raw) continue;
-      try {
-        const value = JSON.parse(raw);
-        if (value?.guildId && value?.config && value?.updatedAt) configs.push(value);
-      } catch { /* Ignorar entradas dañadas. */ }
-    }
-    cursor = page.list_complete ? undefined : page.cursor;
-  } while (cursor);
+  const records = await readBotGuildRecords(env, PREFIX);
+  const configs = records.filter((value) => value?.guildId && value?.config && value?.updatedAt);
   return json({ configs, count: configs.length, updatedAt: new Date().toISOString() });
   } catch (error) {
     console.error("[NEXUS CONTROL] Error interno en levels-config.js:", error?.stack || error?.message || error);
