@@ -72,7 +72,12 @@ function validate(body) {
   if (!rpg || typeof rpg !== "object" || Array.isArray(rpg) || typeof rpg.enabled !== "boolean" ||
       !rpg.activities || typeof rpg.activities !== "object" || Array.isArray(rpg.activities))
     return "La configuración de Economía RPG no es válida.";
-  const market = { ...DEFAULT_MARKET_SETTINGS, ...(rpg.market_settings || {}) };\n  const marketRanges = { listing_fee_percent:[0,25], sale_tax_percent:[0,25], max_active_listings:[1,100], listing_duration_hours:[1,720], min_unit_price:[1,1000000000], max_unit_price:[1,1000000000], auction_min_increment:[1,1000000000], auction_duration_hours:[1,168], max_quantity:[1,1000000] };\n  if (typeof market.enabled !== "boolean" || typeof market.allow_auctions !== "boolean") return "La configuración del mercado RPG no es válida.";\n  for (const [key,[min,max]] of Object.entries(marketRanges)) if (!Number.isSafeInteger(market[key]) || market[key] < min || market[key] > max) return "Ajuste de mercado RPG no válido: " + key + ".";\n  if (market.min_unit_price > market.max_unit_price) return "El precio mínimo no puede superar el precio máximo.";\n  if (rpg.items !== undefined) {
+  const market = { ...DEFAULT_MARKET_SETTINGS, ...(rpg.market_settings || {}) };
+  const marketRanges = { listing_fee_percent:[0,25], sale_tax_percent:[0,25], max_active_listings:[1,100], listing_duration_hours:[1,720], min_unit_price:[1,1000000000], max_unit_price:[1,1000000000], auction_min_increment:[1,1000000000], auction_duration_hours:[1,168], max_quantity:[1,1000000] };
+  if (typeof market.enabled !== "boolean" || typeof market.allow_auctions !== "boolean") return "La configuración del mercado RPG no es válida.";
+  for (const [key,[min,max]] of Object.entries(marketRanges)) if (!Number.isSafeInteger(market[key]) || market[key] < min || market[key] > max) return "Ajuste de mercado RPG no válido: " + key + ".";
+  if (market.min_unit_price > market.max_unit_price) return "El precio mínimo no puede superar el precio máximo.";
+  if (rpg.items !== undefined) {
     if (!Array.isArray(rpg.items) || rpg.items.length > 500) return "El catálogo RPG admite hasta 500 objetos.";
     const itemKeys = new Set();
     const itemTypes = ["material","fish","ore","wood","tool","bait","consumable","egg","pet","recipe","treasure","furniture","collectible","other"];
