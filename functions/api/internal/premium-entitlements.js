@@ -16,6 +16,7 @@ async function safeEqual(left, right) {
 }
 
 export async function onRequestGet({ request, env }) {
+  try {
   const secret = env.BOT_STATS_SECRET;
   if (!secret) return json({ error: "La integración del bot no está configurada." }, 503);
   const authorization = request.headers.get("Authorization") || "";
@@ -43,4 +44,8 @@ export async function onRequestGet({ request, env }) {
   } while (cursor);
 
   return json({ entitlements, count: entitlements.length, updatedAt: new Date().toISOString() });
+  } catch (error) {
+    console.error("[NEXUS CONTROL] Error interno en premium-entitlements.js:", error?.stack || error?.message || error);
+    return json({ error: "Error interno al consultar la configuración.", endpoint: "premium-entitlements.js" }, 500);
+  }
 }
