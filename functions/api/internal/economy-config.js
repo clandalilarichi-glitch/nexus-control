@@ -30,7 +30,7 @@ export async function onRequestGet({ request, env }) {
   if (!supplied || !(await safeEqual(supplied, secret))) return json({ error: "No autorizado." }, 401);
   if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
   const configs = [];
-  let rpgZones = null, rpgItems = null, rpgRecipes = null, rpgPets = null, rpgPetSettings = null, rpgProfessions = null, rpgMissions = null;
+  let rpgZones = null, rpgItems = null, rpgRecipes = null, rpgPets = null, rpgPetSettings = null, rpgProfessions = null, rpgMissions = null, rpgBosses = null;
   const [zonesRaw,itemsRaw,recipesRaw,petsRaw,petSettingsRaw,professionsRaw,missionsRaw,bossesRaw] = await Promise.all([env.AUTH_SESSIONS.get(RPG_ZONES_KEY),env.AUTH_SESSIONS.get(RPG_ITEMS_KEY),env.AUTH_SESSIONS.get(RPG_RECIPES_KEY),env.AUTH_SESSIONS.get(RPG_PETS_KEY),env.AUTH_SESSIONS.get(RPG_PET_SETTINGS_KEY),env.AUTH_SESSIONS.get(RPG_PROFESSIONS_KEY),env.AUTH_SESSIONS.get(RPG_MISSIONS_KEY),env.AUTH_SESSIONS.get(RPG_BOSSES_KEY)]);
   if (zonesRaw) { try { rpgZones = JSON.parse(zonesRaw); } catch { return json({ error: "El catálogo global de zonas no es válido." }, 500); } }
   if (itemsRaw) { try { rpgItems = JSON.parse(itemsRaw); } catch { return json({ error: "El catálogo global de objetos RPG no es válido." }, 500); } }
@@ -39,6 +39,7 @@ export async function onRequestGet({ request, env }) {
   if (petSettingsRaw) { try { rpgPetSettings = JSON.parse(petSettingsRaw); } catch { return json({ error: "Los ajustes globales de mascotas RPG no son válidos." }, 500); } }
   if (professionsRaw) { try { rpgProfessions = JSON.parse(professionsRaw).map(p => ({ ...p, minigame_type: p.minigame_type || "precision", difficulty: Number(p.difficulty || 1) })); } catch { return json({ error: "El catálogo global de profesiones RPG no es válido." }, 500); } }
   if (missionsRaw) { try { rpgMissions = JSON.parse(missionsRaw); } catch { return json({ error: "El catálogo global de misiones RPG no es válido." }, 500); } }
+  if (bossesRaw) { try { rpgBosses = JSON.parse(bossesRaw); } catch { return json({ error: "El catálogo global de jefes RPG no es válido." }, 500); } }
   let cursor;
   do {
     const page = await env.AUTH_SESSIONS.list({ prefix: PREFIX, cursor, limit: 1000 });
