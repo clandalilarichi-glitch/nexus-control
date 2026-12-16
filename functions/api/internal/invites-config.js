@@ -15,6 +15,7 @@ async function safeEqual(left, right) {
 }
 
 export async function onRequestGet({request,env}) {
+  try {
   const secret=env.BOT_STATS_SECRET;
   if(!secret) return json({error:"La integración del bot no está configurada."},503);
   const authorization=request.headers.get("Authorization")||"";
@@ -36,4 +37,8 @@ export async function onRequestGet({request,env}) {
     cursor=page.list_complete?undefined:page.cursor;
   } while(cursor);
   return json({configs,count:configs.length,updatedAt:new Date().toISOString()});
+  } catch (error) {
+    console.error("[NEXUS CONTROL] Error interno en invites-config.js:", error?.stack || error?.message || error);
+    return json({ error: "Error interno al consultar la configuración.", endpoint: "invites-config.js" }, 500);
+  }
 }
