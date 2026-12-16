@@ -7,6 +7,7 @@ const DEFAULT_CONFIG = {
   enabled: false,
   verification_channel_id: null,
   verified_role_id: "",
+  unverified_role_id: "",
   log_channel_id: null,
   method: "buttons",
   question_prompt: "¿Cuánto es 3 + 4?",
@@ -46,6 +47,8 @@ function validate(config) {
   for (const key of ["verification_channel_id", "log_channel_id"])
     if (key in config && config[key] !== null && (typeof config[key] !== "string" || !/^\d{17,20}$/.test(config[key]))) return "El ID del canal no es válido.";
   if ("verified_role_id" in config && typeof config.verified_role_id !== "string" && config.verified_role_id !== null) return "El ID del rol no es válido.";
+  if ("unverified_role_id" in config && typeof config.unverified_role_id !== "string" && config.unverified_role_id !== null) return "El ID del rol sin verificar no es válido.";
+  if (config.unverified_role_id && !/^\d{17,20}$/.test(config.unverified_role_id)) return "El ID del rol sin verificar no es válido.";
   if (config.verified_role_id && !/^\d{17,20}$/.test(config.verified_role_id)) return "El ID del rol no es válido.";
   if ("method" in config && !["buttons","captcha","questions"].includes(config.method)) return "El método de verificación no es válido.";
   if ("question_prompt" in config && (typeof config.question_prompt !== "string" || !config.question_prompt.trim() || config.question_prompt.length > 300)) return "La pregunta debe tener entre 1 y 300 caracteres.";
@@ -59,6 +62,8 @@ function validate(config) {
   if (config.enabled === true) {
     if (typeof config.verification_channel_id !== "string" || !/^\d{17,20}$/.test(config.verification_channel_id)) return "Selecciona un canal de verificación válido.";
     if (typeof config.verified_role_id !== "string" || !/^\d{17,20}$/.test(config.verified_role_id)) return "Introduce un ID de rol verificado válido.";
+    if (typeof config.unverified_role_id !== "string" || !/^\d{17,20}$/.test(config.unverified_role_id)) return "Introduce un ID de rol sin verificar válido.";
+    if (config.unverified_role_id === config.verified_role_id) return "Los roles verificado y sin verificar deben ser distintos.";
   }
   return null;
 }
