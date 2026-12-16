@@ -15,7 +15,7 @@ export async function readBotGuildRecords(env, prefix) {
   }
 
   const guildIds = Array.isArray(stats.guildIds)
-    ? [...new Set(stats.guildIds.filter((id) => typeof id === "string" && /^\\d{17,20}$/.test(id)))]
+    ? [...new Set(stats.guildIds.filter((id) => typeof id === "string" && /^\d{17,20}$/.test(id)))]
     : [];
 
   if (guildIds.length === 0) return [];
