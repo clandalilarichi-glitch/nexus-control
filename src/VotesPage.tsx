@@ -57,8 +57,11 @@ export default function VotesPage({onBack,language,guildId}:Props) {
         <div className="card-heading"><div><h3>{t[9]}</h3></div><button type="button" className={"toggle "+(config.show_public_notice?"toggle-on":"")} role="switch" aria-checked={config.show_public_notice} onClick={()=>setConfig(v=>({...v,show_public_notice:!v.show_public_notice}))}><span/></button></div>
       </section>
       <section className="content-card community-role-card levels-card">
-        <div className="card-heading"><div><h3>{t[16]}</h3><p>{t[18]}</p></div></div>
-        <div className="soft-status">500 🪙 + 100 XP por voto · +250 🪙 cada 3 votos consecutivos · objetivo semanal: 7 votos (+1.500 🪙 y 300 XP).</div>
+        <div className="card-heading"><div><h3>{({en:"Recommended rewards",fr:"Récompenses recommandées",de:"Empfohlene Belohnungen",it:"Ricompense consigliate",pt:"Recompensas recomendadas"} as Record<string,string>)[language] || "Recompensas recomendadas"}</h3><p>{t[16]}</p></div></div>
+      </section>
+      <section className="content-card community-role-card levels-card">
+        <div className="card-heading"><div><h3>{t[18]}</h3><p>{t[19]}</p></div></div>
+        <div className="soft-status">/api/webhooks/topgg</div>
       </section>
       <section className="levels-save-row"><button className="primary-button" onClick={save} disabled={saving}>{saving?t[12]:t[10]}</button>{message&&<span className="soft-status">{message}</span>}</section>
     </>}
