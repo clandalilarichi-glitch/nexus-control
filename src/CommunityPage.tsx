@@ -5,6 +5,7 @@ import DiscordChannelSelect from "./DiscordChannelSelect";
 
 type Props = { onBack: () => void; language: NexusLanguage; guildId: string };
 type RoleOption = { name: string; id: string };
+type RolePanel = { id: string; enabled: boolean; channel_id: string; image_url: string | null; title: string; type: "buttons" | "menu"; selection_mode: "single" | "multiple"; role_options: { name: string; roleId: string }[] };
 
 const words: Record<string, string[]> = {
   es:["Volver a módulos","CONFIGURACIÓN DEL SERVIDOR","Comunidad","Gestiona la entrada, los canales y la participación de los miembros.","CONFIGURACIÓN CONECTADA","Los ajustes de bienvenida, despedida y autoroles se guardan en NEXUS CONTROL. Los paneles de roles se guardan aquí y NEXUS BOT los publica en Discord.","Bienvenidas","Enviar un mensaje personalizado al entrar.","Despedidas","Enviar un mensaje al abandonar el servidor.","Autoroles","Asignar roles automáticamente al entrar.","Paneles de roles","Crea paneles para que los miembros elijan sus roles.","Tipo de panel","Botones","Menú desplegable","Selección","Un solo rol","Varios roles","Título del panel","Nombre del rol","ID del rol de Discord","Añadir rol","Todavía no has añadido roles.","Roles configurados","Vista previa del panel","Guardar configuración","Pendiente de conexión","Cada servidor tendrá su propia configuración independiente.","Canal donde publicar el panel (ID)","Panel guardado. NEXUS BOT lo publicará o actualizará en Discord.","Publicar panel","Desactivar panel","Panel desactivado. NEXUS BOT dejará de aceptar selecciones y retirará los controles del mensaje.", "Imagen personalizada (opcional)"],
@@ -18,6 +19,8 @@ const words: Record<string, string[]> = {
 export default function CommunityPage({ onBack, language, guildId }: Props) {
   const c = words[language] ?? words.es;
   const [type, setType] = useState<"buttons" | "menu">("buttons");
+  const [panels, setPanels] = useState<RolePanel[]>([]);
+  const [selectedPanelId, setSelectedPanelId] = useState("default");
   const [selection, setSelection] = useState<"single" | "multiple">("single");
   const [title, setTitle] = useState("Elige tus roles");
   const [name, setName] = useState("");
@@ -55,61 +58,77 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
     setRoles(current => [...current, { name: name.trim(), id: roleId.trim() }]);
     setName(""); setRoleId("");
   };
-  const savePanel = async () => {
-    if (!/^\d{17,20}$/.test(channelId.trim()) || roles.length === 0 || panelSaving) {
-      setPanelMessage("Indica un ID de canal válido y añade al menos un rol.");
+  const createPanel = () => {
+    if (panels.length >= 20) {
+      setPanelMessage("Puedes crear hasta 20 paneles por servidor.");
       return;
     }
-    setPanelSaving(true);
-    setPanelMessage("");
+    const id = "panel-" + crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+    const next: RolePanel = { id, enabled: false, channel_id: "", image_url: null, title: "Elige tus roles", type: "buttons", selection_mode: "single", role_options: [] };
+    setPanels(current => [...current, next]);
+    setSelectedPanelId(id);
+    setPanelEnabled(false); setChannelId(""); setImageUrl(""); setTitle(next.title);
+    setType("buttons"); setSelection("single"); setRoles([]); setPanelMessage("");
+  };
+  const savePanel = async () => {
+    if (!/^\\d{17,20}$/.test(channelId.trim()) || roles.length === 0 || panelSaving) {
+      setPanelMessage("Indica un canal válido y añade al menos un rol.");
+      return;
+    }
+    setPanelSaving(true); setPanelMessage("");
+    const currentPanel: RolePanel = {
+      id: selectedPanelId, enabled: true, channel_id: channelId.trim(), image_url: imageUrl.trim() || null,
+      title: title.trim() || "Elige tus roles", type, selection_mode: selection,
+      role_options: roles.map(role => ({ name: role.name, roleId: role.id }))
+    };
+    const next = [...panels.filter(panel => panel.id !== selectedPanelId), currentPanel];
     try {
       const response = await fetch("/api/discord/guilds/" + guildId + "/community", {
-        method: "PUT",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          role_panel: {
-            enabled: true,
-            channel_id: channelId.trim(),
-            image_url: imageUrl.trim() || null,
-            title: title.trim() || "Elige tus roles",
-            type,
-            selection_mode: selection,
-            role_options: roles.map((role) => ({ name: role.name, roleId: role.id }))
-          }
-        })
+        method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role_panels: next })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "No se pudo guardar el panel.");
-      setPanelEnabled(true);
-      setPanelMessage(c[31]);
+      setPanels(next); setPanelEnabled(true); setPanelMessage(c[31]);
     } catch (error) {
       setPanelMessage(error instanceof Error ? error.message : "Error al guardar el panel.");
-    } finally {
-      setPanelSaving(false);
-    }
+    } finally { setPanelSaving(false); }
   };
   const disablePanel = async () => {
     if (!guildId || panelSaving || !panelEnabled) return;
-    setPanelSaving(true);
-    setPanelMessage("");
+    setPanelSaving(true); setPanelMessage("");
+    const next = panels.map(panel => panel.id === selectedPanelId ? { ...panel, enabled: false } : panel);
     try {
       const response = await fetch("/api/discord/guilds/" + guildId + "/community", {
-        method: "PUT", credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role_panel: { enabled: false } })
+        method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role_panels: next })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "No se pudo desactivar el panel.");
-      setPanelEnabled(false);
-      setPanelMessage(c[34]);
+      setPanels(next); setPanelEnabled(false); setPanelMessage(c[34]);
     } catch (error) {
       setPanelMessage(error instanceof Error ? error.message : "Error al desactivar el panel.");
     } finally { setPanelSaving(false); }
   };
+  const selectPanel = (id: string) => {
+    setSelectedPanelId(id);
+    const panel = panels.find(item => item.id === id);
+    if (!panel) return;
+    setPanelEnabled(panel.enabled); setChannelId(panel.channel_id || ""); setImageUrl(panel.image_url || "");
+    setTitle(panel.title); setType(panel.type); setSelection(panel.selection_mode);
+    setRoles(panel.role_options.map(role => ({ name: role.name, id: role.roleId })));
+    setPanelMessage("");
+  };
   const rolePanel = (
     <section className="content-card community-role-card">
       <div className="card-heading"><div><h3>{c[12]}</h3><p>{c[13]}</p></div><span className="step-count">{roles.length}/25</span></div>
+      <div className="community-choice-row">
+        <select className="community-input" value={selectedPanelId} onChange={e=>selectPanel(e.target.value)}>
+          {panels.map(panel=><option key={panel.id} value={panel.id}>{panel.title || "Panel"} · {panel.enabled ? "Activo" : "Desactivado"}</option>)}
+          {!panels.length && <option value="default">Nuevo panel</option>}
+        </select>
+        <button className="primary-button" onClick={createPanel} disabled={panels.length>=20 || panelSaving}>＋ Nuevo panel</button>
+      </div>
       <div className="community-form-grid">
         <label>{c[14]}<div className="community-choice-row"><button className={"filter-chip "+(type==="buttons"?"selected":"")} onClick={()=>setType("buttons")}>{c[15]}</button><button className={"filter-chip "+(type==="menu"?"selected":"")} onClick={()=>setType("menu")}>{c[16]} <span className="eyebrow">PREMIUM</span></button></div></label>
         {type==="menu" && <label>{c[17]}<div className="community-choice-row"><button className={"filter-chip "+(selection==="single"?"selected":"")} onClick={()=>setSelection("single")}>{c[18]}</button><button className={"filter-chip "+(selection==="multiple"?"selected":"")} onClick={()=>setSelection("multiple")}>{c[19]} <span className="eyebrow">PREMIUM</span></button></div></label>}
@@ -122,7 +141,7 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
       <div className="community-panel-preview"><span className="eyebrow">{c[26]}</span><h3>{title||c[20]}</h3>{roles.map(role=><span className="community-preview-role" key={role.id}>{role.name}</span>)}{roles.length===0&&<p>{c[24]}</p>}</div>
       <label>{c[30]}<DiscordChannelSelect guildId={guildId} language={language} value={channelId} onChange={setChannelId} className="community-input"/></label>
       <label>{c[35]}<input className="community-input" type="url" value={imageUrl} onChange={e=>setImageUrl(e.target.value.trim())} placeholder="https://…"/></label>
-      <div className="community-save-row"><span>{panelMessage}</span><div className="community-choice-row"><button className="primary-button" onClick={savePanel} disabled={panelSaving || !channelId.trim() || roles.length===0}>{panelSaving ? "Guardando…" : c[32]}</button>{panelEnabled && <button className="filter-chip" onClick={disablePanel} disabled={panelSaving}>{c[33]}</button>}</div></div><p className="community-independent">{c[29]}</p>
+      <div className="community-save-row"><span>{panelMessage}</span><div className="community-choice-row"><button className="primary-button" onClick={savePanel} disabled={panelSaving || !channelId.trim() || roles.length===0}>{panelSaving ? "Guardando…" : c[32]}</button>{panelEnabled && <button className="filter-chip" onClick={disablePanel} disabled={panelSaving}>{c[33]}</button>}</div></div><p className="community-independent">{c[29]} · {panels.length}/20 paneles</p>
     </section>
   );
   return <>
