@@ -46,6 +46,6 @@ export async function onRequestGet({ request, env }) {
   return json({ entitlements, count: entitlements.length, updatedAt: new Date().toISOString() });
   } catch (error) {
     console.error("[NEXUS CONTROL] Error interno en premium-entitlements.js:", error?.stack || error?.message || error);
-    return json({ error: "Error interno al consultar la configuración.", endpoint: "premium-entitlements.js" }, 500);
+    return json({ error: "Error interno al consultar la configuración.", endpoint: "premium-entitlements.js", detail: String(error?.message || error || "Error desconocido") }, 500);
   }
 }
