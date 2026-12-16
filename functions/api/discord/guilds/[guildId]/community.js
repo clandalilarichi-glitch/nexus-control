@@ -44,7 +44,7 @@ function validateRolePanel(panel) {
   if (typeof panel.id !== "string" || !/^[a-zA-Z0-9_-]{1,40}$/.test(panel.id)) return "El identificador de un panel no es válido.";
   if (typeof panel.enabled !== "boolean") return "El estado de un panel no es válido.";
   if (!panel.enabled) return null;
-  if (typeof panel.channel_id !== "string" || !/^\\d{17,20}$/.test(panel.channel_id)) return "El canal de un panel no es válido.";
+  if (typeof panel.channel_id !== "string" || !/^\d{17,20}$/.test(panel.channel_id)) return "El canal de un panel no es válido.";
   if (panel.image_url !== undefined && panel.image_url !== null) {
     if (typeof panel.image_url !== "string" || panel.image_url.length > 2048) return "La imagen de un panel debe ser una URL válida.";
     try { const imageUrl = new URL(panel.image_url); if (!["http:","https:"].includes(imageUrl.protocol)) return "La imagen de un panel debe usar HTTP o HTTPS."; }
@@ -54,7 +54,7 @@ function validateRolePanel(panel) {
   if (!["buttons","menu"].includes(panel.type)) return "El tipo de un panel no es válido.";
   if (!["single","multiple"].includes(panel.selection_mode)) return "El modo de selección de un panel no es válido.";
   if (!Array.isArray(panel.role_options) || panel.role_options.length < 1 || panel.role_options.length > 25) return "Cada panel debe incluir entre 1 y 25 roles.";
-  if (panel.role_options.some(role => !role || typeof role.name !== "string" || !role.name.trim() || role.name.length > 80 || typeof role.roleId !== "string" || !/^\\d{17,20}$/.test(role.roleId))) return "Revisa los nombres e IDs de los roles.";
+  if (panel.role_options.some(role => !role || typeof role.name !== "string" || !role.name.trim() || role.name.length > 80 || typeof role.roleId !== "string" || !/^\d{17,20}$/.test(role.roleId))) return "Revisa los nombres e IDs de los roles.";
   if (new Set(panel.role_options.map(role => role.roleId)).size !== panel.role_options.length) return "No puedes repetir roles dentro del mismo panel.";
   return null;
 }
