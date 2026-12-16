@@ -19,6 +19,7 @@ function normalizePreferences(value) {
   const language = LANGUAGES.includes(value.language) ? value.language : "es";
   const theme = THEMES.includes(value.theme) ? value.theme : "nexus";
   const notificationsEnabled = typeof value.notificationsEnabled === "boolean" ? value.notificationsEnabled : true;
+  const selectedGuildId = typeof value.selectedGuildId === "string" && /^\\d{17,20}$/.test(value.selectedGuildId) ? value.selectedGuildId : "";
   const activity = Array.isArray(value.activity)
     ? value.activity.slice(0, 8).filter((item) =>
         item && typeof item.id === "string" && typeof item.title === "string" &&
@@ -43,7 +44,7 @@ function normalizePreferences(value) {
         read: item.read,
       }))
     : [];
-  return { language, theme, notificationsEnabled, activity, notifications, updatedAt: new Date().toISOString() };
+  return { language, theme, notificationsEnabled, activity, notifications, selectedGuildId, updatedAt: new Date().toISOString() };
 }
 
 export async function onRequestGet({ request, env }) {
