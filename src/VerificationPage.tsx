@@ -95,4 +95,4 @@ export default function VerificationPage({ onBack, language, guildId }: { onBack
    <div className="form-actions"><button className="primary-button" type="button" disabled={saving} onClick={save}>{saving?t[20]:t[18]}</button>{message&&<span className="soft-status">{message}</span>}</div>
   </>}
  </div>;
-}, "Resposta correta (apenas método de perguntas)"
+}
