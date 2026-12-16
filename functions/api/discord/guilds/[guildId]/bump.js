@@ -10,7 +10,10 @@ const DEFAULT_CONFIG = {
   invite_url: "",
   cooldown_seconds: 7200,
   disboard_enabled: false,
-  disboard_channel_id: null
+  disboard_channel_id: null,
+  premium_rewards_enabled: false,
+  reward_role_id: null,
+  reward_every: 5
 };
 
 async function authorizeGuild(request, env, guildId) {
@@ -44,6 +47,9 @@ function validate(config) {
   if ("invite_url" in config && (typeof config.invite_url !== "string" || config.invite_url.length > 2048 || (config.invite_url && !/^https:\/\/\//i.test(config.invite_url)))) return "El enlace de invitación debe ser una URL HTTPS válida.";
   if ("cooldown_seconds" in config && (!Number.isInteger(config.cooldown_seconds) || config.cooldown_seconds < 60 || config.cooldown_seconds > 604800)) return "El enfriamiento debe estar entre 1 minuto y 7 días.";
   if ("disboard_enabled" in config && typeof config.disboard_enabled !== "boolean") return "disboard_enabled debe ser booleano.";
+  if ("premium_rewards_enabled" in config && typeof config.premium_rewards_enabled !== "boolean") return "premium_rewards_enabled debe ser booleano.";
+  if ("reward_role_id" in config && config.reward_role_id !== null && (typeof config.reward_role_id !== "string" || !/^[0-9]{17,20}$/.test(config.reward_role_id))) return "El ID del rol de recompensa no es válido.";
+  if ("reward_every" in config && (!Number.isInteger(config.reward_every) || config.reward_every < 2 || config.reward_every > 100)) return "La frecuencia de recompensa debe estar entre 2 y 100 bumps.";
   return null;
 }
 
