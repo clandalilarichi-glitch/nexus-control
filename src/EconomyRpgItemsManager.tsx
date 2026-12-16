@@ -36,7 +36,10 @@ item("tool_wooden_rod","Caña de pesca sencilla","Una caña básica fabricada en
 item("tool_wooden_pickaxe","Pico de madera reforzado","Un pico artesanal para trabajos mineros básicos.","tool","common",65,{stackable:false,max_stack:1,metadata:{max_durability:35,tool_category:"mining"}}),
 item("tool_wooden_axe","Hacha de madera reforzada","Un hacha artesanal para trabajos de tala.","tool","common",55,{stackable:false,max_stack:1,metadata:{max_durability:35,tool_category:"woodcutting"}}),
 item("egg_mysterious","Huevo misterioso","Un huevo que puede incubar una mascota de distintas rarezas.","egg","rare",500,{stackable:false,max_stack:1,sellable:false,tradable:false,metadata:{hatch_minutes:30}}),
-item("pet_food","Comida para mascotas","Alimento nutritivo para cuidar a tus compañeros.","consumable","common",15,{max_stack:99,metadata:{pet_food:true}})
+item("pet_food","Comida para mascotas","Alimento nutritivo para cuidar a tus compañeros.","consumable","common",15,{max_stack:99,metadata:{pet_food:true}}),
+ item("hunt_wolf_pelt","Piel de lobo","Una piel resistente obtenida durante una cacería.","material","common",35),
+ item("hunt_boar_tusk","Colmillo de jabalí","Un colmillo duro y apreciado por artesanos.","material","uncommon",65),
+ item("hunt_shadow_fang","Colmillo sombrío","Un raro trofeo de una criatura de las zonas más peligrosas.","treasure","epic",240)
 ];
 
 const tr:Record<NexusLanguage,Record<string,string>>={
