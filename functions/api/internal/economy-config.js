@@ -24,6 +24,7 @@ async function safeEqual(left, right) {
 }
 
 export async function onRequestGet({ request, env }) {
+  try {
   const secret = env.BOT_STATS_SECRET;
   if (!secret) return json({ error: "La integración del bot no está configurada." }, 503);
   const authorization = request.headers.get("Authorization") || "";
@@ -57,4 +58,8 @@ export async function onRequestGet({ request, env }) {
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
   return json({ configs, rpg_zones: rpgZones, rpg_items: rpgItems, rpg_recipes: rpgRecipes, rpg_pets: rpgPets, rpg_pet_settings: rpgPetSettings, rpg_professions: rpgProfessions, rpg_missions: rpgMissions, rpg_bosses: rpgBosses, rpg_races: rpgRaces, count: configs.length, updatedAt: new Date().toISOString() });
+  } catch (error) {
+    console.error("[NEXUS CONTROL] Error interno en economy-config.js:", error?.stack || error?.message || error);
+    return json({ error: "Error interno al consultar la configuración.", endpoint: "economy-config.js" }, 500);
+  }
 }
