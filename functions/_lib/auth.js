@@ -109,9 +109,13 @@ export async function discordFetch(path, accessToken) {
       const limited = await response.clone().json().catch(() => ({}));
       retryAfter = Number(limited.retry_after || 1);
     }
-    const waitMs = Math.min(Math.max(retryAfter * 1000, 250), 5000);
-    await new Promise((resolve) => setTimeout(resolve, waitMs));
-    response = await request();
+    // Respeta Retry-After de Discord, incluidos los valores fraccionarios.
+    // Si el límite exige una espera larga, no hagas una segunda petición prematura.
+    const waitMs = Math.max(retryAfter * 1000, 250);
+    if (Number.isFinite(waitMs) && waitMs <= 10000) {
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+      response = await request();
+    }
   }
   if (!response.ok) throw new Error(`Discord API respondió ${response.status}`);
   return response.json();
