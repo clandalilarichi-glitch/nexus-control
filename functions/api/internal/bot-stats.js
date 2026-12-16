@@ -44,13 +44,14 @@ export async function onRequestPost({ request, env }) {
     return json({ error: "estimatedUserCount debe ser un entero entre 0 y 1000000000." }, 400);
   }
 
-  if (!Array.isArray(guildIds) || guildIds.length !== guildCount || guildIds.length > 100000 ||
-      guildIds.some((id) => typeof id !== "string" || !/^\\d{17,20}$/.test(id)) ||
-      new Set(guildIds).size !== guildIds.length) {
+  if (guildIds !== undefined && guildIds !== null &&
+      (!Array.isArray(guildIds) || guildIds.length !== guildCount || guildIds.length > 100000 ||
+       guildIds.some((id) => typeof id !== "string" || !/^\\d{17,20}$/.test(id)) ||
+       new Set(guildIds).size !== guildIds.length)) {
     return json({ error: "guildIds debe contener los IDs únicos de los servidores del bot." }, 400);
   }
 
-  const stats = { guildCount, estimatedUserCount, guildIds, updatedAt: new Date().toISOString() };
+  const stats = { guildCount, estimatedUserCount, guildIds: Array.isArray(guildIds) ? guildIds : null, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(STATS_KEY, JSON.stringify(stats));
   return json({ success: true, ...stats });
 }
