@@ -749,3 +749,10 @@ label{line-height:1.45}
 .economy-item-actions input,.levels-page .field-label input[type="checkbox"]{width:auto;min-height:0}
 .levels-page .field-label select{display:block;width:100%;min-height:42px;padding:10px 11px;border:1px solid #2a3c55;border-radius:8px;background:#0e1929;color:#e5edf7;font:500 11px "DM Sans",sans-serif}
 @media(max-width:620px){.economy-item-row{flex-direction:column}.economy-item-actions{justify-content:flex-start}}
+
+
+/* Verification module controls */
+.verification-page .check-row{display:flex;align-items:center;gap:10px;margin-top:16px;color:#aebbd0;font-size:10px;font-weight:600}
+.verification-page .check-row input{width:16px;height:16px;accent-color:#4389ff}
+.verification-page .form-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0 28px}
+.verification-page .notice-box{margin-top:16px}
