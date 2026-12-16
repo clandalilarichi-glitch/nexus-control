@@ -8,7 +8,8 @@ type Config = {
   verified_role_id: string;
   log_channel_id: string | null;
   method: "buttons" | "captcha" | "questions";
-  question_prompt: string;\n  question_answer: string;
+  question_prompt: string;
+  question_answer: string;
   max_attempts: number;
   timeout_minutes: number;
   auto_kick: boolean;
