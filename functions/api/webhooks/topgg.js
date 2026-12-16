@@ -50,7 +50,7 @@ export async function onRequestPost({ request, env }) {
     try { payload = JSON.parse(rawBody); } catch { return json({ error: "El cuerpo del evento no es JSON válido." },400); }
     const userId = String(readUserId(payload) || "");
     const type = String(readType(payload) || "upvote");
-    if (type !== "test" && !/^\\d{17,20}$/.test(userId))
+    if (type !== "test" && !/^\d{17,20}$/.test(userId))
       return json({ error: "El evento no contiene un ID de usuario válido." },400);
 
     const trace = request.headers.get("x-topgg-trace") || "";
