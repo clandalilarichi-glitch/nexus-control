@@ -158,6 +158,22 @@ export default function LevelsPage({ onBack, language, guildId }: Props) {
       </section>
 
       <section className="content-card community-role-card levels-card">
+        <div className="card-heading"><div><h3>{t.memberLookup}</h3><p>{t.memberLookupHelp}</p></div></div>
+        <div className="community-form-grid levels-fields">
+          <label className="field-label">{t.searchMember}<input value={memberSearch} onChange={e=>setMemberSearch(e.target.value)} onKeyDown={e=>{if(e.key==="Enter") void searchMembers();}} placeholder={t.searchPlaceholder}/></label>
+          <div className="levels-save-row"><button className="primary-button" onClick={()=>void searchMembers()} disabled={dataBusy || memberSearch.trim().length<2}>{dataBusy ? t.searching : t.search}</button></div>
+        </div>
+        {memberResults.length>0 && <div className="levels-member-results">{memberResults.map(member=><button type="button" className="levels-member-result" key={member.id} onClick={()=>void selectMember(member)} disabled={dataBusy}><img src={member.avatar} alt="" width="36" height="36"/><span><strong>{member.displayName}</strong><small>@{member.username}</small></span></button>)}</div>}
+        {selectedMember && <div className="levels-member-profile">
+          <div className="card-heading"><div><h3>{selectedMember.displayName}</h3><p>@{selectedMember.username} · {selectedMember.id}</p></div><img src={selectedMember.avatar} alt="" width="56" height="56"/></div>
+          <div className="community-form-grid levels-fields"><div><strong>{t.currentXp}</strong><p>{selectedMember.totalXp.toLocaleString()} XP</p></div><div><strong>{t.currentLevel}</strong><p>{selectedMember.level}</p></div></div>
+        </div>}
+        {selectedMember && <div className="levels-history"><h4>{t.xpHistory}</h4>
+          {xpHistory.length===0 ? <p>{t.noHistory}</p> : <div className="levels-history-list">{xpHistory.map(item=><div className="levels-history-row" key={item.actionId}><span><strong>{item.operation==="add"?t.addXp:item.operation==="remove"?t.removeXp:t.resetXp}</strong><small>{new Date(item.createdAt).toLocaleString()} · {t.admin}: {item.actorUserId}</small></span><span>{item.xpBefore.toLocaleString()} → {item.xpAfter.toLocaleString()} XP</span></div>)}</div>}
+        </div>}
+      </section>
+
+      <section className="content-card community-role-card levels-card">
         <div className="card-heading"><div><h3>{t.manageXp}</h3><p>{t.targetUserHelp}</p></div></div>
         <div className="community-form-grid levels-fields">
           <label className="field-label">{t.targetUser}<input inputMode="numeric" value={targetUserId} onChange={e=>setTargetUserId(e.target.value.trim())} placeholder="123456789012345678"/></label>
