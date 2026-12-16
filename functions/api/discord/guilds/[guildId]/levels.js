@@ -81,16 +81,16 @@ export async function onRequestPut({ request, env, params }) {
 
 export async function onRequestPost({ request, env, params }) {
   const guildId = params.guildId;
-  if (!/^\\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
+  if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
   const actorUserId = access.session.user?.id || access.session.discordUser?.id || access.session.userId || access.session.discordId;
-  if (!/^\\d{17,20}$/.test(actorUserId || "")) return json({ error: "No se pudo identificar tu cuenta de Discord. Vuelve a iniciar sesión." }, 401);
+  if (!/^\d{17,20}$/.test(actorUserId || "")) return json({ error: "No se pudo identificar tu cuenta de Discord. Vuelve a iniciar sesión." }, 401);
   let body;
   try { body = await request.json(); } catch { return json({ error: "El cuerpo debe ser JSON válido." }, 400); }
   const { targetUserId, operation } = body || {};
   const amount = body?.amount === undefined ? 0 : Number(body.amount);
-  if (!/^\\d{17,20}$/.test(targetUserId || "")) return json({ error: "Introduce un ID de usuario de Discord válido." }, 400);
+  if (!/^\d{17,20}$/.test(targetUserId || "")) return json({ error: "Introduce un ID de usuario de Discord válido." }, 400);
   if (!["add", "remove", "reset"].includes(operation)) return json({ error: "Operación de XP no válida." }, 400);
   if (!Number.isSafeInteger(amount) || amount < 0 || amount > 1000000000 || (operation !== "reset" && amount < 1))
     return json({ error: "La cantidad debe estar entre 1 y 1.000.000.000 XP." }, 400);
