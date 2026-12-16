@@ -36,6 +36,7 @@ export async function onRequestPost({ request, env }) {
 
   const guildCount = body?.guildCount;
   const estimatedUserCount = body?.estimatedUserCount;
+  const guildIds = body?.guildIds;
   if (!Number.isSafeInteger(guildCount) || guildCount < 0 || guildCount > 1000000) {
     return json({ error: "guildCount debe ser un entero entre 0 y 1000000." }, 400);
   }
@@ -43,7 +44,13 @@ export async function onRequestPost({ request, env }) {
     return json({ error: "estimatedUserCount debe ser un entero entre 0 y 1000000000." }, 400);
   }
 
-  const stats = { guildCount, estimatedUserCount, updatedAt: new Date().toISOString() };
+  if (!Array.isArray(guildIds) || guildIds.length !== guildCount || guildIds.length > 100000 ||
+      guildIds.some((id) => typeof id !== "string" || !/^\\d{17,20}$/.test(id)) ||
+      new Set(guildIds).size !== guildIds.length) {
+    return json({ error: "guildIds debe contener los IDs únicos de los servidores del bot." }, 400);
+  }
+
+  const stats = { guildCount, estimatedUserCount, guildIds, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(STATS_KEY, JSON.stringify(stats));
   return json({ success: true, ...stats });
 }
