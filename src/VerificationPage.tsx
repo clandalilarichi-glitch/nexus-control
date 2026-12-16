@@ -18,7 +18,7 @@ type Config = {
   min_account_age_days: number;
 };
 const defaults: Config = {
-  enabled: false, verification_channel_id: null, verified_role_id: "",
+  enabled: false, verification_channel_id: null, verified_role_id: "", unverified_role_id: "",
   log_channel_id: null, method: "buttons",
   question_prompt: "¿Cuánto es 3 + 4?", question_answer: "", max_attempts: 3, timeout_minutes: 10,
   auto_kick: false, block_suspicious_accounts: false, min_account_age_days: 7
