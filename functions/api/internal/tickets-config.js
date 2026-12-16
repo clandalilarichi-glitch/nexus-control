@@ -40,6 +40,6 @@ export async function onRequestGet({ request, env }) {
   return json({ configs });
   } catch (error) {
     console.error("[NEXUS CONTROL] Error interno en tickets-config.js:", error?.stack || error?.message || error);
-    return json({ error: "Error interno al consultar la configuración.", endpoint: "tickets-config.js" }, 500);
+    return json({ error: "Error interno al consultar la configuración.", endpoint: "tickets-config.js", detail: String(error?.message || error || "Error desconocido") }, 500);
   }
 }
