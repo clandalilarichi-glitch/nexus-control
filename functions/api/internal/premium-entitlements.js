@@ -1,4 +1,5 @@
 import { json } from "../../_lib/auth.js";
+import { readBotGuildRecords } from "../../_lib/bot-guild-records.js";
 
 const PREFIX = "premium:override:";
 
@@ -24,25 +25,13 @@ export async function onRequestGet({ request, env }) {
   if (!supplied || !(await safeEqual(supplied, secret))) return json({ error: "No autorizado." }, 401);
   if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
 
-  const entitlements = [];
-  let cursor;
-  do {
-    const page = await env.AUTH_SESSIONS.list({ prefix: PREFIX, cursor, limit: 1000 });
-    for (const key of page.keys) {
-      const raw = await env.AUTH_SESSIONS.get(key.name);
-      if (!raw) continue;
-      try {
-        const record = JSON.parse(raw);
-        if (record?.guildId && record.status === "premium_permanent") {
-          entitlements.push({ guildId: record.guildId, status: record.status, updatedAt: record.updatedAt });
-        }
-      } catch {
-        // Ignore malformed records.
-      }
+  const records = await readBotGuildRecords(env, PREFIX);
+  const entitlements = records.flatMap((record) => {
+    if (record?.guildId && record.status === "premium_permanent") {
+      return [{ guildId: record.guildId, status: record.status, updatedAt: record.updatedAt }];
     }
-    cursor = page.list_complete ? undefined : page.cursor;
-  } while (cursor);
-
+    return [];
+  });
   return json({ entitlements, count: entitlements.length, updatedAt: new Date().toISOString() });
   } catch (error) {
     console.error("[NEXUS CONTROL] Error interno en premium-entitlements.js:", error?.stack || error?.message || error);
