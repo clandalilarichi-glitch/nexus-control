@@ -16,6 +16,7 @@ async function safeEqual(left, right) {
 }
 
 export async function onRequestGet({ request, env }) {
+  try {
   const secret = env.BOT_STATS_SECRET;
   if (!secret) return json({ error: "La integración del bot no está configurada." }, 503);
 
@@ -44,4 +45,8 @@ export async function onRequestGet({ request, env }) {
   } while (cursor);
 
   return json({ configs, count: configs.length, updatedAt: new Date().toISOString() });
+  } catch (error) {
+    console.error("[NEXUS CONTROL] Error interno en community-config.js:", error?.stack || error?.message || error);
+    return json({ error: "Error interno al consultar la configuración.", endpoint: "community-config.js" }, 500);
+  }
 }
