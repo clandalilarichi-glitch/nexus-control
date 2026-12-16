@@ -58,7 +58,13 @@ export async function onRequestGet({ request, env }) {
     readJson(RPG_ZONES_KEY, []),
     readJson(RPG_ITEMS_KEY, []),
     readJson(RPG_RECIPES_KEY, []),
-    readJson(RPG_PETS_KEY, []),
+    readJson(RPG_PETS_KEY, [
+      { species_key: "pet_fox", name: "Zorrito", rarity: "common", weight: 55, hatch_seconds: 1800, emoji: "🦊", active: true },
+      { species_key: "pet_owl", name: "Búho", rarity: "uncommon", weight: 27, hatch_seconds: 1800, emoji: "🦉", active: true },
+      { species_key: "pet_wolf", name: "Lobo lunar", rarity: "rare", weight: 13, hatch_seconds: 1800, emoji: "🐺", active: true },
+      { species_key: "pet_dragon", name: "Dragón celestial", rarity: "epic", weight: 4, hatch_seconds: 1800, emoji: "🐉", active: true },
+      { species_key: "pet_phoenix", name: "Fénix", rarity: "legendary", weight: 1, hatch_seconds: 1800, emoji: "🔥", active: true }
+    ]),
     readJson(RPG_PET_SETTINGS_KEY, null),
     readJson(RPG_PROFESSIONS_KEY, []),
     readJson(RPG_MISSIONS_KEY, []),
