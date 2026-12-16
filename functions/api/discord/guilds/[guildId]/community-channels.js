@@ -23,7 +23,8 @@ export async function onRequestGet({ request, env, params }) {
       const found = guilds.find((item) => item.id === guildId);
       if (!found) return json({ error: "No tienes acceso a este servidor." }, 403);
       guild = { id: found.id, owner: Boolean(found.owner), permissions: found.permissions || "0" };
-      await env.AUTH_SESSIONS.put(cacheKey, JSON.stringify(guild), { expirationTtl: 120 });
+      // Evita consultar /users/@me/guilds cada vez que se abre Comunidad.
+      await env.AUTH_SESSIONS.put(cacheKey, JSON.stringify(guild), { expirationTtl: 600 });
     }
 
     const permissions = BigInt(guild.permissions || "0");
