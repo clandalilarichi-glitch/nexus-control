@@ -80,7 +80,7 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
     setType("buttons"); setSelection("single"); setRoles([]); setPanelMessage("");
   };
   const savePanel = async () => {
-    if (!/^\\d{17,20}$/.test(channelId.trim()) || roles.length === 0 || panelSaving) {
+    if (!/^\d{17,20}$/.test(channelId.trim()) || roles.length === 0 || panelSaving) {
       setPanelMessage("Indica un canal válido y añade al menos un rol.");
       return;
     }
