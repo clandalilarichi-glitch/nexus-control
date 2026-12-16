@@ -13,7 +13,7 @@ export async function onRequestGet({ env }) {
     const stats = JSON.parse(raw);
     const updatedAt = Date.parse(stats.updatedAt);
     const fresh = Number.isFinite(updatedAt) && Date.now() - updatedAt <= MAX_AGE_MS;
-    if (!fresh || !Number.isSafeInteger(stats.guildCount) || stats.guildCount < 0 || !Number.isSafeInteger(stats.estimatedUserCount) || stats.estimatedUserCount < 0 || !Array.isArray(stats.guildIds) || stats.guildIds.length !== stats.guildCount) {
+    if (!fresh || !Number.isSafeInteger(stats.guildCount) || stats.guildCount < 0 || !Number.isSafeInteger(stats.estimatedUserCount) || stats.estimatedUserCount < 0 || (stats.guildIds !== null && (!Array.isArray(stats.guildIds) || stats.guildIds.length !== stats.guildCount))) {
       return json({ available: false, guildCount: null, estimatedUserCount: null, guildIds: null, updatedAt: stats.updatedAt || null });
     }
     return json({ available: true, guildCount: stats.guildCount, estimatedUserCount: stats.estimatedUserCount, guildIds: stats.guildIds, updatedAt: stats.updatedAt });
