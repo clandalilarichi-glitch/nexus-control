@@ -12,7 +12,9 @@ const ADMINISTRATOR = 0x8n;
 const MANAGE_GUILD = 0x20n;
 const CATEGORIES = new Set(["roles","objects","experience","customization","packs","weekly"]);
 const RPG_ACTIVITIES = ["fishing","mining","exploration","woodcutting","crafting","pets","professions","market","clubs","golems"];
-const DEFAULT_MARKET_SETTINGS = { enabled:true, listing_fee_percent:2, sale_tax_percent:5, max_active_listings:10, listing_duration_hours:168, min_unit_price:1, max_unit_price:100000000, allow_auctions:false, auction_min_increment:10, auction_duration_hours:48, max_quantity:10000 };\nconst DEFAULT_RPG = { enabled: true, activities: Object.fromEntries(RPG_ACTIVITIES.map(key => [key, { enabled: true, cooldown_seconds: 300, reward_xp: 10 }])), market_settings: DEFAULT_MARKET_SETTINGS };
+const DEFAULT_MARKET_SETTINGS = { enabled:true, listing_fee_percent:2, sale_tax_percent:5, max_active_listings:10, listing_duration_hours:168, min_unit_price:1, max_unit_price:100000000, allow_auctions:false, auction_min_increment:10, auction_duration_hours:48, max_quantity:10000 };
+const DEFAULT_CLUB_SETTINGS = { enabled:true, creation_cost:5000, max_members:25, xp_per_coin_donated:1, level_xp_base:1000, bank_deposit_limit:1000000, allow_member_deposits:true, allow_member_withdrawals:false, upgrades_enabled:true, upgrade_cost_multiplier:2 };
+const DEFAULT_GOLEM_SETTINGS = { enabled:true, purchase_cost:10000, max_per_user:3, collection_interval_minutes:60, max_storage_per_golem:100, maintenance_interval_hours:24, maintenance_cost:250, upgrade_base_cost:2500, max_level:10, allowed_activities:["fishing","mining","exploration","woodcutting"] };\nconst DEFAULT_RPG = { enabled: true, activities: Object.fromEntries(RPG_ACTIVITIES.map(key => [key, { enabled: true, cooldown_seconds: 300, reward_xp: 10 }])), market_settings: DEFAULT_MARKET_SETTINGS };
 
 async function authorizeGuild(request, env, guildId) {
   const session = await getSession(request, env);
@@ -180,6 +182,18 @@ function validate(body) {
       }
     }
   }
+  if (rpg.clubs_settings !== undefined) {
+    const s = { ...DEFAULT_CLUB_SETTINGS, ...(rpg.clubs_settings || {}) };
+    const ranges = { creation_cost:[0,1000000000], max_members:[2,1000], xp_per_coin_donated:[0,1000], level_xp_base:[100,100000000], bank_deposit_limit:[1,1000000000], upgrade_cost_multiplier:[1,100] };
+    if (typeof s.enabled !== "boolean" || typeof s.allow_member_deposits !== "boolean" || typeof s.allow_member_withdrawals !== "boolean" || typeof s.upgrades_enabled !== "boolean") return "La configuración de Clubs RPG no es válida.";
+    for (const [key,[min,max]] of Object.entries(ranges)) if (!Number.isSafeInteger(s[key]) || s[key] < min || s[key] > max) return "Ajuste de Clubs RPG no válido: " + key + ".";
+  }
+  if (rpg.golems_settings !== undefined) {
+    const s = { ...DEFAULT_GOLEM_SETTINGS, ...(rpg.golems_settings || {}) };
+    const ranges = { purchase_cost:[1,1000000000], max_per_user:[1,50], collection_interval_minutes:[5,10080], max_storage_per_golem:[1,1000000], maintenance_interval_hours:[1,720], maintenance_cost:[0,100000000], upgrade_base_cost:[1,100000000], max_level:[1,100] };
+    if (typeof s.enabled !== "boolean" || !Array.isArray(s.allowed_activities) || !s.allowed_activities.length || s.allowed_activities.some(x => !["fishing","mining","exploration","woodcutting"].includes(x))) return "La configuración de Gólems RPG no es válida.";
+    for (const [key,[min,max]] of Object.entries(ranges)) if (!Number.isSafeInteger(s[key]) || s[key] < min || s[key] > max) return "Ajuste de Gólems RPG no válido: " + key + ".";
+  }
   if (rpg.pet_settings !== undefined) {
     const s = rpg.pet_settings;
     const ranges = {egg_price:[1,1000000000],food_price:[1,1000000000],xp_per_level:[1,1000000],care_hunger_reduction:[1,100],care_happiness_gain:[1,100],training_xp:[1,1000000],training_cooldown_seconds:[60,604800],training_happiness_cost:[0,100],training_hunger_gain:[0,100],adventure_min_reward:[0,100000000],adventure_max_reward:[0,100000000],adventure_xp:[0,1000000],adventure_cooldown_seconds:[60,604800],adventure_hunger_cost:[0,100],adventure_happiness_gain:[0,100],adventure_max_hunger:[0,100],adventure_min_happiness:[0,100]};
@@ -310,6 +324,8 @@ export async function onRequestPut({ request, env, params }) {
   let rpgProfessions = rpg.professions || [];
   let rpgMissions = rpg.missions || [];
   const rpgMarketSettings = { ...DEFAULT_MARKET_SETTINGS, ...(rpg.market_settings || {}) };
+  const rpgClubsSettings = { ...DEFAULT_CLUB_SETTINGS, ...(rpg.clubs_settings || {}) };
+  const rpgGolemsSettings = { ...DEFAULT_GOLEM_SETTINGS, ...(rpg.golems_settings || {}) };
   if (canManageGlobalRpgCatalogs) {
     await Promise.all([env.AUTH_SESSIONS.put(RPG_ZONES_KEY, JSON.stringify(rpgZones)), env.AUTH_SESSIONS.put(RPG_ITEMS_KEY, JSON.stringify(rpgItems)), env.AUTH_SESSIONS.put(RPG_RECIPES_KEY, JSON.stringify(rpgRecipes)), env.AUTH_SESSIONS.put(RPG_PETS_KEY, JSON.stringify(rpgPets)), env.AUTH_SESSIONS.put(RPG_PROFESSIONS_KEY, JSON.stringify(rpgProfessions)), env.AUTH_SESSIONS.put(RPG_MISSIONS_KEY, JSON.stringify(rpgMissions)), ...(rpgPetSettings ? [env.AUTH_SESSIONS.put(RPG_PET_SETTINGS_KEY, JSON.stringify(rpgPetSettings))] : [])]);
   } else {
@@ -317,7 +333,7 @@ export async function onRequestPut({ request, env, params }) {
     const parse = (value,fallback) => { if (!value) return fallback; try { return JSON.parse(value); } catch { throw new Error("El catálogo RPG global guardado no es válido."); } };
     rpgZones=parse(zonesRaw,[]); rpgItems=parse(itemsRaw,[]); rpgRecipes=parse(recipesRaw,[]); rpgPets=parse(petsRaw,[]); rpgPetSettings=parse(petSettingsRaw,null); rpgProfessions=parse(professionsRaw,[]); rpgMissions=parse(missionsRaw,[]);
   }
-  const saved = { guildId, items: body.items, robbery, activities, rpg: { enabled: rpg.enabled, activities: rpg.activities, market_settings: rpgMarketSettings }, activity_rewards, role_salaries, updatedAt: new Date().toISOString() };
+  const saved = { guildId, items: body.items, robbery, activities, rpg: { enabled: rpg.enabled, activities: rpg.activities, market_settings: rpgMarketSettings, clubs_settings: rpgClubsSettings, golems_settings: rpgGolemsSettings }, activity_rewards, role_salaries, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(PREFIX + guildId, JSON.stringify(saved));
-  return json({ success: true, ...saved, can_manage_global_rpg_catalogs: canManageGlobalRpgCatalogs, rpg: { ...saved.rpg, zones: rpgZones, items: rpgItems, recipes: rpgRecipes, pets: rpgPets, pet_settings: rpgPetSettings, professions: rpgProfessions, missions: rpgMissions, market_settings: rpgMarketSettings } });
+  return json({ success: true, ...saved, can_manage_global_rpg_catalogs: canManageGlobalRpgCatalogs, rpg: { ...saved.rpg, zones: rpgZones, items: rpgItems, recipes: rpgRecipes, pets: rpgPets, pet_settings: rpgPetSettings, professions: rpgProfessions, missions: rpgMissions, market_settings: rpgMarketSettings, clubs_settings: rpgClubsSettings, golems_settings: rpgGolemsSettings } });
 }
