@@ -102,7 +102,7 @@ function validate(body) {
       recipeKeys.add(recipe.recipe_key);
       const outputItem = (rpg.items || []).find(item => item.item_key === recipe.output_item_key && item.active);
       if (!availableItems.has(recipe.output_item_key) || !outputItem || ["egg","pet"].includes(outputItem.item_type)) return "El resultado debe ser un objeto fabricable compatible; los huevos y mascotas se gestionan desde su propio sistema.";
-      if (!Number.isSafeInteger(recipe.output_quantity) || recipe.output_quantity < 1 || recipe.output_quantity > 1000000 ||
+      if (!Number.isSafeInteger(recipe.output_quantity) || recipe.output_quantity < 1 || recipe.output_quantity > (outputItem.item_type === "tool" ? 10 : 1000) ||
           !Number.isSafeInteger(recipe.required_level) || recipe.required_level < 1 || recipe.required_level > 10000 ||
           !Number.isSafeInteger(recipe.duration_seconds) || recipe.duration_seconds < 0 || recipe.duration_seconds > 86400 ||
           !Number.isSafeInteger(recipe.crafting_xp) || recipe.crafting_xp < 0 || recipe.crafting_xp > 1000000 ||
