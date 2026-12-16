@@ -59,7 +59,7 @@ export default function VerificationPage({ onBack, language, guildId }: { onBack
   finally{setSaving(false);}
  };
  if(!guildId)return <div className="empty-state">{t[23]}</div>;
- return <div className="levels-page">
+ return <div className="levels-page verification-page">
   <button className="back-link" onClick={onBack}>‹ {t[0]}</button>
   <div className="page-heading"><div><span className="eyebrow">{t[1]}</span><h1>{t[2]}</h1><p>{t[3]}</p></div></div>
   {loading?<section className="content-card"><div className="empty-state">{t[19]}</div></section>:<>
