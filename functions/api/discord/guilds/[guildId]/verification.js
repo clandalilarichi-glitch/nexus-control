@@ -43,9 +43,9 @@ function validate(config) {
   for (const key of Object.keys(config)) if (!allowed.has(key)) return "Campo no permitido: " + key;
   if ("enabled" in config && typeof config.enabled !== "boolean") return "enabled debe ser booleano.";
   for (const key of ["verification_channel_id", "log_channel_id"])
-    if (key in config && config[key] !== null && (typeof config[key] !== "string" || !/^\\d{17,20}$/.test(config[key]))) return "El ID del canal no es válido.";
+    if (key in config && config[key] !== null && (typeof config[key] !== "string" || !/^\d{17,20}$/.test(config[key]))) return "El ID del canal no es válido.";
   if ("verified_role_id" in config && typeof config.verified_role_id !== "string" && config.verified_role_id !== null) return "El ID del rol no es válido.";
-  if (config.verified_role_id && !/^\\d{17,20}$/.test(config.verified_role_id)) return "El ID del rol no es válido.";
+  if (config.verified_role_id && !/^\d{17,20}$/.test(config.verified_role_id)) return "El ID del rol no es válido.";
   if ("method" in config && !["buttons","captcha","questions"].includes(config.method)) return "El método de verificación no es válido.";
   if ("question_prompt" in config && (typeof config.question_prompt !== "string" || !config.question_prompt.trim() || config.question_prompt.length > 300)) return "La pregunta debe tener entre 1 y 300 caracteres.";
   if ("max_attempts" in config && (!Number.isInteger(config.max_attempts) || config.max_attempts < 1 || config.max_attempts > 10)) return "Los intentos deben estar entre 1 y 10.";
@@ -54,15 +54,15 @@ function validate(config) {
   if ("block_suspicious_accounts" in config && typeof config.block_suspicious_accounts !== "boolean") return "block_suspicious_accounts debe ser booleano.";
   if ("min_account_age_days" in config && (!Number.isInteger(config.min_account_age_days) || config.min_account_age_days < 0 || config.min_account_age_days > 365)) return "La edad mínima debe estar entre 0 y 365 días.";
   if (config.enabled === true) {
-    if (typeof config.verification_channel_id !== "string" || !/^\\d{17,20}$/.test(config.verification_channel_id)) return "Selecciona un canal de verificación válido.";
-    if (typeof config.verified_role_id !== "string" || !/^\\d{17,20}$/.test(config.verified_role_id)) return "Introduce un ID de rol verificado válido.";
+    if (typeof config.verification_channel_id !== "string" || !/^\d{17,20}$/.test(config.verification_channel_id)) return "Selecciona un canal de verificación válido.";
+    if (typeof config.verified_role_id !== "string" || !/^\d{17,20}$/.test(config.verified_role_id)) return "Introduce un ID de rol verificado válido.";
   }
   return null;
 }
 
 export async function onRequestGet({ request, env, params }) {
   const guildId = params.guildId;
-  if (!/^\\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
+  if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
   const raw = await env.AUTH_SESSIONS.get(PREFIX + guildId);
@@ -77,7 +77,7 @@ export async function onRequestGet({ request, env, params }) {
 
 export async function onRequestPut({ request, env, params }) {
   const guildId = params.guildId;
-  if (!/^\\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
+  if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
   let body;
