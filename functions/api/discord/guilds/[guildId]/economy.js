@@ -197,7 +197,7 @@ function validate(body) {
   if (rpg.bosses !== undefined) {
     if (!Array.isArray(rpg.bosses) || rpg.bosses.length > 200) return "El catálogo admite hasta 200 jefes RPG.";
     const keys = new Set();
-    const availableItems = new Set((Array.isArray(rpg.items) ? rpg.items : []).filter(item => item.active).map(item => item.item_key));
+    const availableItems = new Set((Array.isArray(rpg.items) ? rpg.items : []).filter(item => item.active && item.stackable).map(item => item.item_key));
     for (const boss of rpg.bosses) {
       if (!boss || !/^[a-z0-9_]{2,80}$/.test(boss.boss_key || "") || keys.has(boss.boss_key)) return "Cada jefe necesita una clave única válida.";
       keys.add(boss.boss_key);
