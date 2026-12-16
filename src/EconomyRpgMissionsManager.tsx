@@ -18,7 +18,7 @@ export type RpgMission = {
 
 export const missionObjectives = [
   "fishing","mining","exploration","woodcutting","crafting",
-  "pet_adventure","profession_work","trading","golem_collect","chat_messages"
+  "pet_adventure","profession_work"
 ] as const;
 
 export const defaultRpgMissions: RpgMission[] = [
@@ -40,11 +40,18 @@ const translations:Record<string,Record<string,string>>={
  pt:{title:"Missões e desafios RPG · catálogo global",desc:"Cria objetivos diários, semanais, eventos e história.",key:"Chave única",name:"Título",description:"Descrição",type:"Tipo",objective:"Atividade contabilizada",target:"Objetivo",coins:"Recompensa moedas",xp:"Recompensa XP",items:"Itens (chave:quantidade)",start:"Início do evento",end:"Fim do evento",active:"Ativa",add:"Adicionar missão",remove:"Remover",empty:"Sem missões.",daily:"Diária",weekly:"Semanal",event:"Evento",story:"História",hint:"Missões diárias e semanais reiniciam por ciclo."}
 };
 const blank=():RpgMission=>({mission_key:"",title:"",description:"",mission_type:"daily",objective_type:"fishing",target:5,reward_coins:100,reward_xp:20,reward_items:[],starts_at:null,ends_at:null,active:true});
-const objectiveLabels:Record<string,string>={fishing:"Pesca",mining:"Minería",exploration:"Exploración",woodcutting:"Tala",crafting:"Fabricación",pet_adventure:"Aventuras de mascotas",profession_work:"Turnos profesionales",trading:"Comercio entre jugadores",golem_collect:"Recolección de gólems",chat_messages:"Mensajes válidos"};
+const objectiveLabels:Record<string,Record<string,string>>={
+ es:{fishing:"Pesca",mining:"Minería",exploration:"Exploración",woodcutting:"Tala",crafting:"Fabricación",pet_adventure:"Aventuras de mascotas",profession_work:"Turnos profesionales"},
+ en:{fishing:"Fishing",mining:"Mining",exploration:"Exploration",woodcutting:"Woodcutting",crafting:"Crafting",pet_adventure:"Pet adventures",profession_work:"Profession shifts"},
+ fr:{fishing:"Pêche",mining:"Minage",exploration:"Exploration",woodcutting:"Bûcheronnage",crafting:"Fabrication",pet_adventure:"Aventures des animaux",profession_work:"Services professionnels"},
+ de:{fishing:"Angeln",mining:"Bergbau",exploration:"Erkundung",woodcutting:"Holzfällen",crafting:"Herstellung",pet_adventure:"Haustier-Abenteuer",profession_work:"Berufsschichten"},
+ it:{fishing:"Pesca",mining:"Estrazione",exploration:"Esplorazione",woodcutting:"Taglio legna",crafting:"Creazione",pet_adventure:"Avventure mascotte",profession_work:"Turni professionali"},
+ pt:{fishing:"Pesca",mining:"Mineração",exploration:"Exploração",woodcutting:"Corte de madeira",crafting:"Criação",pet_adventure:"Aventuras de mascotes",profession_work:"Turnos profissionais"}
+};
 function toDateInput(value:string|null){if(!value)return "";const date=new Date(value);return Number.isNaN(date.getTime())?"":new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 function fromDateInput(value:string){return value?new Date(value).toISOString():null;}
 export default function EconomyRpgMissionsManager({language,missions,onChange,items,disabled=false}:Props){
- const t=translations[language]||translations.es;const [draft,setDraft]=useState<RpgMission>(blank());
+ const t=translations[language]||translations.es;const objectiveNames=objectiveLabels[language]||objectiveLabels.es;const [draft,setDraft]=useState<RpgMission>(blank());
  const patch=(key:string,values:Partial<RpgMission>)=>onChange(missions.map(m=>m.mission_key===key?{...m,...values}:m));
  const parseItems=(value:string)=>value.split("\n").map(line=>{const [item_key,qty]=line.trim().split(":");return {item_key:(item_key||"").trim(),quantity:Number(qty)};}).filter(x=>x.item_key);
  const itemText=(rows:RpgMission["reward_items"])=>rows.map(x=>x.item_key+":"+x.quantity).join("\n");
@@ -55,7 +62,7 @@ export default function EconomyRpgMissionsManager({language,missions,onChange,it
    <label className="field-label">{t.name}<input maxLength={160} value={m.title} disabled={disabled} onChange={e=>change({title:e.target.value})}/></label>
    <label className="field-label">{t.description}<input maxLength={500} value={m.description} disabled={disabled} onChange={e=>change({description:e.target.value})}/></label>
    <label className="field-label">{t.type}<select value={m.mission_type} disabled={disabled} onChange={e=>change({mission_type:e.target.value as RpgMission["mission_type"]})}><option value="daily">{t.daily}</option><option value="weekly">{t.weekly}</option><option value="event">{t.event}</option><option value="story">{t.story}</option></select></label>
-   <label className="field-label">{t.objective}<select value={m.objective_type} disabled={disabled} onChange={e=>change({objective_type:e.target.value})}>{missionObjectives.map(k=><option key={k} value={k}>{objectiveLabels[k]||k}</option>)}</select></label>
+   <label className="field-label">{t.objective}<select value={m.objective_type} disabled={disabled} onChange={e=>change({objective_type:e.target.value})}>{missionObjectives.map(k=><option key={k} value={k}>{objectiveNames[k]||k}</option>)}</select></label>
    {(["target","reward_coins","reward_xp"] as const).map(k=><label className="field-label" key={k}>{t[k==="target"?"target":k==="reward_coins"?"coins":"xp"]}<input type="number" min={k==="target"?1:0} max="1000000000" value={m[k]} disabled={disabled} onChange={e=>change({[k]:Number(e.target.value)} as Partial<RpgMission>)}/></label>)}
    <label className="field-label">{t.items}<textarea rows={2} placeholder="ore_copper:2" value={itemText(m.reward_items)} disabled={disabled} onChange={e=>change({reward_items:parseItems(e.target.value)})}/><small>{items.filter(i=>i.active).length} objetos activos disponibles</small></label>
    {m.mission_type==="event"&&<><label className="field-label">{t.start}<input type="datetime-local" value={toDateInput(m.starts_at)} disabled={disabled} onChange={e=>change({starts_at:fromDateInput(e.target.value)})}/></label><label className="field-label">{t.end}<input type="datetime-local" value={toDateInput(m.ends_at)} disabled={disabled} onChange={e=>change({ends_at:fromDateInput(e.target.value)})}/></label></>}
@@ -64,7 +71,7 @@ export default function EconomyRpgMissionsManager({language,missions,onChange,it
  };
  const add=()=>{const key=draft.mission_key.trim();const validItems=draft.reward_items.every(x=>items.some(i=>i.item_key===x.item_key&&i.active)&&Number.isSafeInteger(x.quantity)&&x.quantity>0);if(!/^[a-z0-9_]{2,100}$/.test(key)||missions.some(m=>m.mission_key===key)||!draft.title.trim()||!draft.description.trim()||!Number.isSafeInteger(draft.target)||draft.target<1||!Number.isSafeInteger(draft.reward_coins)||draft.reward_coins<0||!Number.isSafeInteger(draft.reward_xp)||draft.reward_xp<0||!validItems||(draft.mission_type==="event"&&(!draft.starts_at||!draft.ends_at||new Date(draft.ends_at)<=new Date(draft.starts_at))))return;onChange([...missions,{...draft,mission_key:key,title:draft.title.trim()}]);setDraft(blank());};
  return <section className="content-card community-role-card levels-card"><div className="card-heading"><div><h3>{t.title}</h3><p>{t.desc}</p></div></div>
- {missions.length===0?<div className="empty-state">{t.empty}</div>:<div className="economy-item-list">{missions.map(m=><div className="economy-item-row" key={m.mission_key}><div><strong>{m.title}</strong><small>{m.mission_key} · {t[m.mission_type]} · {objectiveLabels[m.objective_type]||m.objective_type} · {m.target} · {m.reward_coins} 🪙 · {m.reward_xp} XP</small></div><div className="economy-item-actions"><label><input type="checkbox" checked={m.active} disabled={disabled} onChange={e=>patch(m.mission_key,{active:e.target.checked})}/> {t.active}</label><button type="button" className="secondary-button" disabled={disabled} onClick={()=>onChange(missions.filter(x=>x.mission_key!==m.mission_key))}>{t.remove}</button></div>{editor(m)}</div>)}</div>}
+ {missions.length===0?<div className="empty-state">{t.empty}</div>:<div className="economy-item-list">{missions.map(m=><div className="economy-item-row" key={m.mission_key}><div><strong>{m.title}</strong><small>{m.mission_key} · {t[m.mission_type]} · {objectiveNames[m.objective_type]||m.objective_type} · {m.target} · {m.reward_coins} 🪙 · {m.reward_xp} XP</small></div><div className="economy-item-actions"><label><input type="checkbox" checked={m.active} disabled={disabled} onChange={e=>patch(m.mission_key,{active:e.target.checked})}/> {t.active}</label><button type="button" className="secondary-button" disabled={disabled} onClick={()=>onChange(missions.filter(x=>x.mission_key!==m.mission_key))}>{t.remove}</button></div>{editor(m)}</div>)}</div>}
  <p className="soft-status">{t.hint}</p>{editor(draft,true)}<button type="button" className="secondary-button" disabled={disabled} onClick={add}>{t.add}</button>
  </section>;
 }
