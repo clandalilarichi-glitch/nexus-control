@@ -184,13 +184,15 @@ function validate(body) {
     }
   }
   if (rpg.clubs_settings !== undefined) {
-    const s = { ...DEFAULT_CLUB_SETTINGS, ...(rpg.clubs_settings || {}) };
+    if (!rpg.clubs_settings || typeof rpg.clubs_settings !== "object" || Array.isArray(rpg.clubs_settings)) return "La configuración de Clubs RPG no es válida.";
+    const s = { ...DEFAULT_CLUB_SETTINGS, ...rpg.clubs_settings };
     const ranges = { creation_cost:[0,1000000000], max_members:[2,1000], xp_per_coin_donated:[0,1000], level_xp_base:[100,100000000], bank_deposit_limit:[1,1000000000], upgrade_cost_multiplier:[1,100] };
     if (typeof s.enabled !== "boolean" || typeof s.allow_member_deposits !== "boolean" || typeof s.allow_member_withdrawals !== "boolean" || typeof s.upgrades_enabled !== "boolean") return "La configuración de Clubs RPG no es válida.";
     for (const [key,[min,max]] of Object.entries(ranges)) if (!Number.isSafeInteger(s[key]) || s[key] < min || s[key] > max) return "Ajuste de Clubs RPG no válido: " + key + ".";
   }
   if (rpg.golems_settings !== undefined) {
-    const s = { ...DEFAULT_GOLEM_SETTINGS, ...(rpg.golems_settings || {}) };
+    if (!rpg.golems_settings || typeof rpg.golems_settings !== "object" || Array.isArray(rpg.golems_settings)) return "La configuración de Gólems RPG no es válida.";
+    const s = { ...DEFAULT_GOLEM_SETTINGS, ...rpg.golems_settings };
     const ranges = { purchase_cost:[1,1000000000], max_per_user:[1,50], collection_interval_minutes:[5,10080], max_storage_per_golem:[1,1000000], maintenance_interval_hours:[1,720], maintenance_cost:[0,100000000], upgrade_base_cost:[1,100000000], max_level:[1,100] };
     if (typeof s.enabled !== "boolean" || !Array.isArray(s.allowed_activities) || !s.allowed_activities.length || s.allowed_activities.some(x => !["fishing","mining","exploration","woodcutting"].includes(x))) return "La configuración de Gólems RPG no es válida.";
     for (const [key,[min,max]] of Object.entries(ranges)) if (!Number.isSafeInteger(s[key]) || s[key] < min || s[key] > max) return "Ajuste de Gólems RPG no válido: " + key + ".";
