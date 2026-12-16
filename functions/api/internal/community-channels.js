@@ -52,12 +52,17 @@ export async function onRequestPost({ request, env }) {
         position: Number.isFinite(channel.position) ? channel.position : 0
       });
     }
+    // Do not erase a previously valid channel list during a partial/empty sync.
+    if (channels.length === 0) continue;
+
     channels.sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
+    // Keep the latest known channel list available indefinitely. The bot refreshes
+    // this record periodically; a temporary sync failure must not make selectors fail.
     await env.AUTH_SESSIONS.put(PREFIX + guild.guildId, JSON.stringify({
       guildId: guild.guildId,
       channels,
       updatedAt: new Date().toISOString()
-    }), { expirationTtl: 600 });
+    }));
     saved += 1;
   }
 
