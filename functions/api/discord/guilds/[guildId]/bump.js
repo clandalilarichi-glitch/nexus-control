@@ -39,9 +39,9 @@ function validate(config) {
   for (const key of Object.keys(config)) if (!allowed.has(key)) return "Campo no permitido: " + key;
   if ("enabled" in config && typeof config.enabled !== "boolean") return "enabled debe ser booleano.";
   for (const key of ["bump_channel_id", "disboard_channel_id"])
-    if (key in config && config[key] !== null && (typeof config[key] !== "string" || !/^\\d{17,20}$/.test(config[key]))) return "El ID del canal no es válido.";
+    if (key in config && config[key] !== null && (typeof config[key] !== "string" || !/^\d{17,20}$/.test(config[key]))) return "El ID del canal no es válido.";
   if ("description" in config && (typeof config.description !== "string" || config.description.length > 1000)) return "La descripción no puede superar los 1000 caracteres.";
-  if ("invite_url" in config && (typeof config.invite_url !== "string" || config.invite_url.length > 2048 || (config.invite_url && !/^https:\\/\\//i.test(config.invite_url)))) return "El enlace de invitación debe ser una URL HTTPS válida.";
+  if ("invite_url" in config && (typeof config.invite_url !== "string" || config.invite_url.length > 2048 || (config.invite_url && !/^https:\/\/\//i.test(config.invite_url)))) return "El enlace de invitación debe ser una URL HTTPS válida.";
   if ("cooldown_seconds" in config && (!Number.isInteger(config.cooldown_seconds) || config.cooldown_seconds < 60 || config.cooldown_seconds > 604800)) return "El enfriamiento debe estar entre 1 minuto y 7 días.";
   if ("disboard_enabled" in config && typeof config.disboard_enabled !== "boolean") return "disboard_enabled debe ser booleano.";
   return null;
@@ -49,7 +49,7 @@ function validate(config) {
 
 export async function onRequestGet({ request, env, params }) {
   const guildId = params.guildId;
-  if (!/^\\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
+  if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
   const raw = await env.AUTH_SESSIONS.get(PREFIX + guildId);
@@ -59,7 +59,7 @@ export async function onRequestGet({ request, env, params }) {
 
 export async function onRequestPut({ request, env, params }) {
   const guildId = params.guildId;
-  if (!/^\\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
+  if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
   let body;
