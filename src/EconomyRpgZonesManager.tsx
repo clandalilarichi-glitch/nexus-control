@@ -26,7 +26,8 @@ export const defaultRpgZones: RpgZone[] = [
   {location_key:"dragon_vale",name:"Valle del dragón",description:"Un valle remoto con tesoros extraordinarios.",activity_type:"exploration",required_level:10,energy_cost:15,cooldown_seconds:600,active:true,prerequisite_location_key:"ancient_ruins",required_tool_key:""},
   {location_key:"forest_grove",name:"Arboleda",description:"Una zona tranquila para obtener madera.",activity_type:"woodcutting",required_level:1,energy_cost:5,cooldown_seconds:360,active:true,prerequisite_location_key:"",required_tool_key:""},
   {location_key:"redwood_grove",name:"Arboleda de secuoyas",description:"Árboles resistentes que requieren herramientas.",activity_type:"woodcutting",required_level:5,energy_cost:10,cooldown_seconds:480,active:true,prerequisite_location_key:"forest_grove",required_tool_key:"tool_wooden_axe"},
-  {location_key:"worldtree_sanctuary",name:"Santuario del árbol mundo",description:"La zona forestal más rara y exigente.",activity_type:"woodcutting",required_level:10,energy_cost:15,cooldown_seconds:660,active:true,prerequisite_location_key:"redwood_grove",required_tool_key:"tool_wooden_axe"}
+  {location_key:"worldtree_sanctuary",name:"Santuario del árbol mundo",description:"La zona forestal más rara y exigente.",activity_type:"woodcutting",required_level:10,energy_cost:15,cooldown_seconds:660,active:true,prerequisite_location_key:"redwood_grove",required_tool_key:"tool_wooden_axe"},
+  {location_key:"starter_hunting_grounds",name:"Pradera de caza",description:"Una pradera segura donde rastrear pequeñas criaturas.",activity_type:"hunting",required_level:1,energy_cost:10,cooldown_seconds:900,active:true,prerequisite_location_key:"",required_tool_key:""}
 ];
 
 const translations: Record<NexusLanguage, Record<string,string>> = {
