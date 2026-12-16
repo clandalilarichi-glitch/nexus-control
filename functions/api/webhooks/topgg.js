@@ -24,13 +24,23 @@ async function verifySignature(rawBody, header, secret) {
   return difference === 0;
 }
 
+// Top.gg v1 wraps vote data in { type, data }; v0 used a flat payload.
 function readUserId(payload) {
-  return payload?.user || payload?.data?.user?.platform_id || payload?.data?.user?.id ||
-    payload?.data?.user_id || payload?.user_id || "";
+  return payload?.data?.user?.platform_id || payload?.data?.user?.id ||
+    payload?.data?.user_id || payload?.user || payload?.user_id || "";
 }
 
 function readType(payload) {
+  if (payload?.type === "webhook.test") return "test";
+  if (payload?.type === "vote.create") return "upvote";
   return payload?.type || payload?.data?.type || payload?.event || "upvote";
+}
+
+function readEventId(payload, signature, rawBody, trace) {
+  const voteId = payload?.data?.id || payload?.eventId || payload?.event_id;
+  if (voteId && /^[a-zA-Z0-9:_-]{8,128}$/.test(String(voteId))) return String(voteId);
+  if (/^[a-zA-Z0-9:_-]{8,128}$/.test(trace)) return trace;
+  return toHex(new Uint8Array(0)); // replaced below with a deterministic body hash
 }
 
 export async function onRequestPost({ request, env }) {
@@ -47,21 +57,26 @@ export async function onRequestPost({ request, env }) {
     try { payload = JSON.parse(rawBody); } catch { return json({ error: "El cuerpo del evento no es JSON válido." },400); }
     const userId = String(readUserId(payload) || "");
     const type = String(readType(payload) || "upvote");
-    if (type !== "test" && !/^\d{17,20}$/.test(userId))
+    if (type !== "test" && !/^\\d{17,20}$/.test(userId))
       return json({ error: "El evento no contiene un ID de usuario válido." },400);
 
     const trace = request.headers.get("x-topgg-trace") || "";
-    const eventId = /^[a-zA-Z0-9:_-]{8,128}$/.test(trace)
-      ? trace
-      : toHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(signature+"."+rawBody)));
+    const voteId = payload?.data?.id || payload?.eventId || payload?.event_id;
+    const eventId = voteId && /^[a-zA-Z0-9:_-]{8,128}$/.test(String(voteId))
+      ? String(voteId)
+      : (/^[a-zA-Z0-9:_-]{8,128}$/.test(trace)
+        ? trace
+        : toHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(signature+"."+rawBody))));
     const key = "votes:event:"+eventId;
     const existing = await env.AUTH_SESSIONS.get(key);
     if (!existing) {
+      const weight = Number(payload?.data?.weight);
       const event = {
         eventId,
         userId,
         type,
-        isWeekend: Boolean(payload?.isWeekend ?? payload?.is_weekend ?? payload?.data?.isWeekend ?? false),
+        isWeekend: Number.isFinite(weight) ? weight >= 2 :
+          Boolean(payload?.isWeekend ?? payload?.is_weekend ?? payload?.data?.isWeekend ?? false),
         status: "pending",
         attempts: 0,
         receivedAt: new Date().toISOString(),
