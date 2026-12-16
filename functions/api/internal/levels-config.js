@@ -40,6 +40,6 @@ export async function onRequestGet({ request, env }) {
   return json({ configs, count: configs.length, updatedAt: new Date().toISOString() });
   } catch (error) {
     console.error("[NEXUS CONTROL] Error interno en levels-config.js:", error?.stack || error?.message || error);
-    return json({ error: "Error interno al consultar la configuración.", endpoint: "levels-config.js" }, 500);
+    return json({ error: "Error interno al consultar la configuración.", endpoint: "levels-config.js", detail: String(error?.message || error || "Error desconocido") }, 500);
   }
 }
