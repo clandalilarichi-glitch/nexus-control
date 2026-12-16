@@ -67,6 +67,7 @@ const defaults: Config = {
 export default function CommunitySettingsForm({ guildId, language, rolePanel }: Props) {
   const t = labels[language] || labels.es;
   const [config, setConfig] = useState<Config>(defaults);
+  const [autoroleDraft, setAutoroleDraft] = useState("");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -81,7 +82,13 @@ export default function CommunitySettingsForm({ guildId, language, rolePanel }: 
         if (!response.ok) throw new Error(data.error || "No se pudo cargar la configuración.");
         return data.config || defaults;
       })
-      .then((value) => { if (active) setConfig({ ...defaults, ...value }); })
+      .then((value) => {
+        if (active) {
+          const next = { ...defaults, ...value };
+          setConfig(next);
+          setAutoroleDraft(next.autorole_role_ids.join(", "));
+        }
+      })
       .catch((error) => { if (active) setMessage(error.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -95,7 +102,8 @@ export default function CommunitySettingsForm({ guildId, language, rolePanel }: 
 
   const save = async (overrides: Partial<Config> = {}, successMessage?: string) => {
     if (!guildId || saving) return;
-    const payload = { ...config, ...overrides };
+    const parsedAutoroleIds = autoroleDraft.split(/[,;\\n]+/).map((id) => id.trim()).filter(Boolean);
+    const payload = { ...config, ...overrides, autorole_role_ids: overrides.autorole_role_ids ?? parsedAutoroleIds };
     const ids = payload.autorole_role_ids;
     if (ids.length > 20 || ids.some((id) => !/^\d{17,20}$/.test(id))) {
       setMessage("Revisa los IDs de rol: deben ser IDs de Discord separados por comas (máximo 20).");
@@ -125,7 +133,9 @@ export default function CommunitySettingsForm({ guildId, language, rolePanel }: 
       if (!verification.config || JSON.stringify(verification.config) !== JSON.stringify(data.config)) {
         throw new Error("La API recibió la configuración, pero al volver a leerla los datos no coinciden. No se ha podido confirmar el guardado.");
       }
-      setConfig({ ...defaults, ...verification.config });
+      const verifiedConfig = { ...defaults, ...verification.config };
+      setConfig(verifiedConfig);
+      setAutoroleDraft(verifiedConfig.autorole_role_ids.join(", "));
       setMessage(successMessage || t[11]);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Error al guardar.");
@@ -161,7 +171,7 @@ export default function CommunitySettingsForm({ guildId, language, rolePanel }: 
         <button type="button" className={"toggle " + (config.autorole_enabled ? "toggle-on" : "")} onClick={() => update("autorole_enabled", !config.autorole_enabled)} aria-label={t[3]}><span /></button>
       </div>
       <div className="community-form-grid">
-        <label>{t[8]}<input className="community-input" value={config.autorole_role_ids.join(", ")} onChange={(e) => update("autorole_role_ids", e.target.value.split(",").map((id) => id.trim()).filter(Boolean))} placeholder="ID1, ID2, ID3"/></label>
+        <label>{t[8]}<input className="community-input" type="text" inputMode="text" autoComplete="off" spellCheck={false} value={autoroleDraft} onChange={(e) => { setAutoroleDraft(e.target.value); setMessage(""); }} onBlur={() => update("autorole_role_ids", autoroleDraft.split(/[,;\\n]+/).map((id) => id.trim()).filter(Boolean))} placeholder="ID1, ID2, ID3" maxLength={440}/></label>
       </div>
     </section>
 
