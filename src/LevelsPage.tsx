@@ -37,7 +37,7 @@ export default function LevelsPage({ onBack, language, guildId }: Props) {
       .catch(error => { if (active) setMessage(error.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  ,manageXp:"Gerir XP manualmente",targetUser:"ID do utilizador Discord",targetUserHelp:"Cola o ID do membro do servidor cuja experiência queres alterar.",amountXp:"Quantidade de XP",addXp:"Adicionar XP",removeXp:"Remover XP",resetXp:"Repor XP e nível",resetConfirm:"Tens a certeza de que queres repor a XP e o nível deste membro? Esta ação não pode ser desfeita.",queued:"Pedido enviado ao NEXUS BOT. Será processado automaticamente.",manualError:"Não foi possível enviar a operação de XP."}, [guildId]);
+  }, [guildId]);
 
   const sendManualXp = async (operation: "add" | "remove" | "reset") => {
     if (!guildId || xpActionBusy) return;
