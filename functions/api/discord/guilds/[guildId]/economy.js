@@ -100,7 +100,8 @@ function validate(body) {
     for (const recipe of rpg.recipes) {
       if (!recipe || !/^[a-z0-9_]{2,80}$/.test(recipe.recipe_key || "") || recipeKeys.has(recipe.recipe_key)) return "Cada receta necesita una clave única válida.";
       recipeKeys.add(recipe.recipe_key);
-      if (!availableItems.has(recipe.output_item_key)) return "El resultado de una receta debe existir y estar activo en el catálogo de objetos.";
+      const outputItem = (rpg.items || []).find(item => item.item_key === recipe.output_item_key && item.active);
+      if (!availableItems.has(recipe.output_item_key) || !outputItem || ["egg","pet"].includes(outputItem.item_type)) return "El resultado debe ser un objeto fabricable compatible; los huevos y mascotas se gestionan desde su propio sistema.";
       if (!Number.isSafeInteger(recipe.output_quantity) || recipe.output_quantity < 1 || recipe.output_quantity > 1000000 ||
           !Number.isSafeInteger(recipe.required_level) || recipe.required_level < 1 || recipe.required_level > 10000 ||
           !Number.isSafeInteger(recipe.duration_seconds) || recipe.duration_seconds < 0 || recipe.duration_seconds > 86400 ||
