@@ -46,7 +46,7 @@ export async function onRequestPost({ request, env }) {
 
   if (guildIds !== undefined && guildIds !== null &&
       (!Array.isArray(guildIds) || guildIds.length !== guildCount || guildIds.length > 100000 ||
-       guildIds.some((id) => typeof id !== "string" || !/^\\d{17,20}$/.test(id)) ||
+       guildIds.some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id)) ||
        new Set(guildIds).size !== guildIds.length)) {
     return json({ error: "guildIds debe contener los IDs únicos de los servidores del bot." }, 400);
   }
