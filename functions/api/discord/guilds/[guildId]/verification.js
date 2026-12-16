@@ -9,7 +9,8 @@ const DEFAULT_CONFIG = {
   verified_role_id: "",
   log_channel_id: null,
   method: "buttons",
-  question_prompt: "¿Cuánto es 3 + 4?",\n  question_answer: "",
+  question_prompt: "¿Cuánto es 3 + 4?",
+  question_answer: "",
   max_attempts: 3,
   timeout_minutes: 10,
   auto_kick: false,
@@ -47,7 +48,9 @@ function validate(config) {
   if ("verified_role_id" in config && typeof config.verified_role_id !== "string" && config.verified_role_id !== null) return "El ID del rol no es válido.";
   if (config.verified_role_id && !/^\d{17,20}$/.test(config.verified_role_id)) return "El ID del rol no es válido.";
   if ("method" in config && !["buttons","captcha","questions"].includes(config.method)) return "El método de verificación no es válido.";
-  if ("question_prompt" in config && (typeof config.question_prompt !== "string" || !config.question_prompt.trim() || config.question_prompt.length > 300)) return "La pregunta debe tener entre 1 y 300 caracteres.";\n  if ("question_answer" in config && (typeof config.question_answer !== "string" || config.question_answer.length > 100)) return "La respuesta debe tener 100 caracteres o menos.";\n  if (config.method === "questions" && config.enabled === true && !String(config.question_answer || "").trim()) return "Configura la respuesta correcta para el método de preguntas.";
+  if ("question_prompt" in config && (typeof config.question_prompt !== "string" || !config.question_prompt.trim() || config.question_prompt.length > 300)) return "La pregunta debe tener entre 1 y 300 caracteres.";
+  if ("question_answer" in config && (typeof config.question_answer !== "string" || config.question_answer.length > 100)) return "La respuesta debe tener 100 caracteres o menos.";
+  if (config.method === "questions" && config.enabled === true && !String(config.question_answer || "").trim()) return "Configura la respuesta correcta para el método de preguntas.";
   if ("max_attempts" in config && (!Number.isInteger(config.max_attempts) || config.max_attempts < 1 || config.max_attempts > 10)) return "Los intentos deben estar entre 1 y 10.";
   if ("timeout_minutes" in config && (!Number.isInteger(config.timeout_minutes) || config.timeout_minutes < 1 || config.timeout_minutes > 1440)) return "El tiempo debe estar entre 1 y 1440 minutos.";
   if ("auto_kick" in config && typeof config.auto_kick !== "boolean") return "auto_kick debe ser booleano.";
