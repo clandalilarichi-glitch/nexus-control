@@ -38,17 +38,26 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
       .then(async (response) => {
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || "No se pudo cargar el panel.");
-        return data.config?.role_panel;
+        const savedPanels = Array.isArray(data.config?.role_panels)
+          ? data.config.role_panels
+          : data.config?.role_panel
+            ? [{ id: "default", ...data.config.role_panel }]
+            : [];
+        return savedPanels;
       })
-      .then((panel) => {
-        if (!active || !panel) return;
+      .then((savedPanels: RolePanel[]) => {
+        if (!active) return;
+        setPanels(savedPanels);
+        const panel = savedPanels[0];
+        if (!panel) return;
+        setSelectedPanelId(panel.id);
         setPanelEnabled(panel.enabled === true);
         setChannelId(panel.channel_id || "");
         setImageUrl(panel.image_url || "");
         setTitle(panel.title || "Elige tus roles");
         setType(panel.type === "menu" ? "menu" : "buttons");
         setSelection(panel.selection_mode === "multiple" ? "multiple" : "single");
-        setRoles(Array.isArray(panel.role_options) ? panel.role_options.map((role: {name:string; roleId:string}) => ({ name: role.name, id: role.roleId })) : []);
+        setRoles(Array.isArray(panel.role_options) ? panel.role_options.map((role) => ({ name: role.name, id: role.roleId })) : []);
       })
       .catch((error) => { if (active) setPanelMessage(error.message); });
     return () => { active = false; };
