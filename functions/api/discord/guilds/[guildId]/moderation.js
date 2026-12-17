@@ -47,8 +47,9 @@ const DEFAULT_CONFIG = {
     join_limit: 8,
     interval_seconds: 20,
     alert_staff: true,
-    extra_verification: false,
-    temporary_join_lock: false
+    premium_verification_enabled: false,
+    premium_join_lock_enabled: false,
+    join_lock_duration_minutes: 10
   }
 };
 
@@ -123,9 +124,9 @@ function validateConfig(config) {
   }
   if ("antiraid" in config) {
     const value = config.antiraid;
-    const bools = ["enabled", "alert_staff", "extra_verification", "temporary_join_lock"];
+    const bools = ["enabled", "alert_staff", "premium_verification_enabled", "premium_join_lock_enabled"];
     if (bools.some((key) => key in value && typeof value[key] !== "boolean")) return "Las opciones de anti-raid deben ser booleanas.";
-    const ranges = { join_limit: [2, 100], interval_seconds: [5, 300] };
+    const ranges = { join_limit: [3, 100], interval_seconds: [5, 300], join_lock_duration_minutes: [1, 60] };
     for (const [key, [min, max]] of Object.entries(ranges)) {
       if (key in value && (!Number.isInteger(value[key]) || value[key] < min || value[key] > max)) return "Valor no válido para anti-raid: " + key;
     }
@@ -152,7 +153,16 @@ export async function onRequestGet({ request, env, params }) {
     return json({ ...saved, config: { ...DEFAULT_CONFIG, ...saved.config,
       logs: { ...DEFAULT_CONFIG.logs, ...saved.config?.logs, channels: { ...DEFAULT_CONFIG.logs.channels, ...saved.config?.logs?.channels } },
       antispam: { ...DEFAULT_CONFIG.antispam, ...saved.config?.antispam },
-      antiraid: { ...DEFAULT_CONFIG.antiraid, ...saved.config?.antiraid }
+      antiraid: {
+        ...DEFAULT_CONFIG.antiraid,
+        ...saved.config?.antiraid,
+        premium_verification_enabled: saved.config?.antiraid?.premium_verification_enabled
+          ?? saved.config?.antiraid?.extra_verification
+          ?? false,
+        premium_join_lock_enabled: saved.config?.antiraid?.premium_join_lock_enabled
+          ?? saved.config?.antiraid?.temporary_join_lock
+          ?? false
+      }
     } });
   } catch {
     return json({ error: "La configuración guardada no es válida." }, 500);
