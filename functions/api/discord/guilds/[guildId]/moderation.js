@@ -130,7 +130,7 @@ function validateConfig(config) {
     if (bools.some((key) => key in value && typeof value[key] !== "boolean")) return "Las opciones de anti-spam deben ser booleanas.";
     const ranges = { message_limit: [2, 30], message_interval_seconds: [2, 60], mention_limit: [2, 50], emoji_limit: [1, 100], character_limit: [100, 4000], sanction_duration_minutes: [1, 40320], premium_message_limit: [2, 30], premium_message_interval_seconds: [2, 60], premium_mention_limit: [2, 50] };
     for (const [key, [min, max]] of Object.entries(ranges)) {
-      if (key in value && (!Number.isInteger(value[key]) || value[key] < min || value[key] > max)) return "Valor no válido para anti-spam: " + key;
+      if (key in value && value[key] !== null && (!Number.isInteger(value[key]) || value[key] < min || value[key] > max)) return "Valor no válido para anti-spam: " + key;
     }
     if ("automatic_sanction" in value && !["none", "timeout", "kick", "ban"].includes(value.automatic_sanction)) return "La sanción automática de anti-spam no es válida.";
     for (const key of ["excluded_role_ids", "excluded_channel_ids"]) {
