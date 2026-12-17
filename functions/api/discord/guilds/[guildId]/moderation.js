@@ -129,6 +129,10 @@ function validateConfig(config) {
     for (const [key, [min, max]] of Object.entries(ranges)) {
       if (key in value && (!Number.isInteger(value[key]) || value[key] < min || value[key] > max)) return "Valor no válido para anti-spam: " + key;
     }
+    if ("automatic_sanction" in value && !["none", "timeout", "kick", "ban"].includes(value.automatic_sanction)) return "La sanción automática de anti-spam no es válida.";
+    for (const key of ["excluded_role_ids", "excluded_channel_ids"]) {
+      if (key in value && (!Array.isArray(value[key]) || value[key].length > 100 || value[key].some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id)))) return "Las exclusiones de anti-spam no son válidas.";
+    }
   }
   if ("antiraid" in config) {
     const value = config.antiraid;
@@ -137,6 +141,11 @@ function validateConfig(config) {
     const ranges = { join_limit: [3, 100], interval_seconds: [5, 300], join_lock_duration_minutes: [1, 60] };
     for (const [key, [min, max]] of Object.entries(ranges)) {
       if (key in value && (!Number.isInteger(value[key]) || value[key] < min || value[key] > max)) return "Valor no válido para anti-raid: " + key;
+    }
+    if ("protection_level" in value && !["standard", "high", "strict"].includes(value.protection_level)) return "El nivel de protección anti-raid no es válido.";
+    if ("automatic_action" in value && !["none", "kick", "ban"].includes(value.automatic_action)) return "La medida automática anti-raid no es válida.";
+    for (const key of ["excluded_role_ids", "excluded_user_ids"]) {
+      if (key in value && (!Array.isArray(value[key]) || value[key].length > 100 || value[key].some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id)))) return "Las exclusiones de anti-raid no son válidas.";
     }
   }
   return null;
