@@ -12,21 +12,13 @@ export async function onRequestGet({ request, env, params }) {
   if (!session) return json({ error: "Inicia sesión con Discord para continuar." }, 401);
 
   try {
-    const cacheKey = `community:permission:${session.sessionId}:${guildId}`;
-    const cached = await env.AUTH_SESSIONS.get(cacheKey);
-    let guild = null;
-    if (cached) {
-      try { guild = JSON.parse(cached); } catch { guild = null; }
-    }
-    if (!guild) {
-      const guilds = await discordFetch("/users/@me/guilds", session.accessToken);
-      const found = guilds.find((item) => item.id === guildId);
-      if (!found) return json({ error: "No tienes acceso a este servidor." }, 403);
-      guild = { id: found.id, owner: Boolean(found.owner), permissions: found.permissions || "0" };
-      // Evita consultar /users/@me/guilds cada vez que se abre Comunidad.
-      await env.AUTH_SESSIONS.put(cacheKey, JSON.stringify(guild), { expirationTtl: 600 });
-    }
+    // Comprueba los permisos directamente en Discord. No escribas esta caché en KV:
+    // las escrituras innecesarias pueden agotar la cuota diaria del almacenamiento.
+    const guilds = await discordFetch("/users/@me/guilds", session.accessToken);
+    const found = guilds.find((item) => item.id === guildId);
+    if (!found) return json({ error: "No tienes acceso a este servidor." }, 403);
 
+    const guild = { owner: Boolean(found.owner), permissions: found.permissions || "0" };
     const permissions = BigInt(guild.permissions || "0");
     if (!guild.owner && (permissions & ADMINISTRATOR) !== ADMINISTRATOR &&
         (permissions & MANAGE_GUILD) !== MANAGE_GUILD) {
