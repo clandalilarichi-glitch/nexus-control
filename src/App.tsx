@@ -20,7 +20,7 @@ import BumpPage from "./BumpPage";
 import VotesPage from "./VotesPage";
 import NewsPage from "./NewsPage";
 
-type View = "overview" | "servers" | "modules" | "premium" | "rewards" | "moderation" | "users" | "settings" | "faq" | "support" | "news";
+type View = "overview" | "servers" | "modules" | "premium" | "rewards" | "rewards-admin" | "moderation" | "users" | "settings" | "faq" | "support" | "news";
 
 
 const interfaceText: Record<string, Record<string, string>> = {
@@ -35,6 +35,7 @@ const interfaceText: Record<string, Record<string, string>> = {
 function App() {
   const [view, setView] = useState<View>("overview");
   const [selected, setSelected] = useState<NexusModule | null>(null);
+  const [rewardsAdminAccess, setRewardsAdminAccess] = useState(false);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Todos");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -135,6 +136,17 @@ function App() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    setRewardsAdminAccess(false);
+    if (!authUser?.id) return () => { active = false; };
+    fetch("/api/owner/rewards", { credentials: "same-origin", cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => { if (active) setRewardsAdminAccess(data?.authorized === true); })
+      .catch(() => { if (active) setRewardsAdminAccess(false); });
+    return () => { active = false; };
+  }, [authUser?.id]);
+
+  useEffect(() => {
     if (!authUser) {
       setGuilds([]);
       setSelectedGuildId("");
@@ -220,6 +232,7 @@ function App() {
     { id: "modules" as const, label: t("modules"), icon: Command, group: "GESTIÓN" },
     { id: "premium" as const, label: t("premium"), icon: Crown, group: "GESTIÓN" },
     { id: "rewards" as const, label: "NEXUS REWARDS", icon: Gift, group: "GESTIÓN" },
+    ...(rewardsAdminAccess ? [{ id: "rewards-admin" as const, label: "REWARDS ADMIN", icon: ShieldCheck, group: "GESTIÓN" }] : []),
     { id: "moderation" as const, label: t("moderation"), icon: ShieldCheck, group: "GESTIÓN" },
     { id: "users" as const, label: t("users"), icon: Users, group: "GESTIÓN" },
     { id: "news" as const, label: ({es:"Novedades",en:"What's new",fr:"Nouveautés",de:"Neuigkeiten",it:"Novità",pt:"Novidades"} as Record<string,string>)[language] || "Novedades", icon: Newspaper, group: "SISTEMA" },
@@ -288,6 +301,8 @@ function App() {
             <PremiumPage language={language}/>
           ) : view === "rewards" ? (
             <RewardsPage language={language} botGuildCount={botGuildCount}/>
+          ) : view === "rewards-admin" ? (
+            <RewardsAdminPage language={language}/>
           ) : view === "moderation" ? (
             <ModerationPage guildId={selectedGuildId} language={language}/>
           ) : view === "users" ? (
@@ -435,6 +450,16 @@ function ModulesPage({ items, query, setQuery, category, setCategory, onSelect, 
   const lang=language as "es"|"en"|"fr"|"de"|"it"|"pt";
   return <><PageHeading eyebrow={c[0]} title={c[1]} description={c[2]} action={<span className="module-total"><b>46</b> {c[3]}</span>}/><div className="module-toolbar"><div className="search-box"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder={c[4]} aria-label={c[4]}/>{query && <button onClick={() => setQuery("")} aria-label={c[5]}><X size={15}/></button>}</div><div className="filter-row">{categories.map(item => <button key={item} className={category === item ? "filter-chip selected" : "filter-chip"} onClick={() => setCategory(item)}>{localizeCategory(item, lang)}</button>)}</div></div><div className="module-grid">{items.map(item => <button className="module-card" key={item.id} onClick={() => onSelect(item)}><div className="module-card-top"><div className="module-symbol"><ModuleGlyph id={item.id}/></div><span className="premium-tag">FREE + PREMIUM</span></div><h3>{item.name}</h3><p>{item.description}</p><div className="module-card-bottom"><span>{localizeCategory(item.category, lang)}</span><span className="module-open">{c[6]} <ChevronRight size={14}/></span></div></button>)}</div>{items.length === 0 && <div className="empty-state"><Search size={24}/><b>{c[7]}</b><span>{c[8]}</span></div>}</>;
 }
+function RewardsAdminPage({language}:{language:string}) {
+  const copy:Record<string,string[]> = {
+    es:["ADMINISTRACIÓN PRIVADA","NEXUS REWARDS ADMIN","Panel exclusivo del propietario para gestionar recompensas, fidelidad y eventos.","Growth","Control de hitos y servidores elegibles.","Loyalty","Seguimiento de antigüedad y fidelidad de los servidores.","Events","Preparación y gestión de sorteos oficiales.","Community","Futuros reconocimientos a miembros individuales.","Historial","Registro de premios, ganadores y operaciones.","ENTREGAS DESACTIVADAS","Las entregas de Premium promocional y los sorteos permanecen desactivados mientras terminamos las reglas y las pruebas de seguridad.","Acceso protegido por el servidor. No compartas esta sección."],
+    en:["PRIVATE ADMINISTRATION","NEXUS REWARDS ADMIN","Owner-only dashboard to manage rewards, loyalty and events.","Growth","Milestone and eligible-server tracking.","Loyalty","Server age and loyalty tracking.","Events","Preparation and management of official giveaways.","Community","Future recognition for individual members.","History","Record of prizes, winners and operations.","PRIZE DELIVERY DISABLED","Promotional Premium delivery and giveaways remain disabled while rules and security tests are completed.","Access is protected server-side. Do not share this section."]
+  };
+  const c=copy[language]??copy.es;
+  const cards=[{icon:"🎯",title:c[3],desc:c[4]},{icon:"💙",title:c[5],desc:c[6]},{icon:"🎁",title:c[7],desc:c[8]},{icon:"👥",title:c[9],desc:c[10]},{icon:"📜",title:c[11],desc:c[12]}];
+  return <><PageHeading eyebrow={c[0]} title={c[1]} description={c[2]}/><div className="module-grid">{cards.map((item)=><article className="module-card" key={item.title}><div className="module-card-top"><div className="module-symbol">{item.icon}</div><span className="premium-tag">PREPARACIÓN</span></div><h3>{item.title}</h3><p>{item.desc}</p></article>)}</div><section className="content-card" style={{marginTop:20}}><h3 style={{color:"#fbbf24"}}>🔒 {c[13]}</h3><p>{c[14]}</p><small>{c[15]}</small></section></>;
+}
+
 function ModuleGlyph({ id }: { id: string }) {
   const symbols: Record<string, string> = {
     logros: "🏆",
