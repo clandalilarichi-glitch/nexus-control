@@ -1,4 +1,4 @@
-import { json, randomToken, validateEnvironment } from "../../../_lib/auth.js";
+import { json, randomToken, setCookie, signedValue, validateEnvironment, STATE_COOKIE } from "../../../_lib/auth.js";
 
 export async function onRequestGet({ request, env }) {
   try {
@@ -7,9 +7,10 @@ export async function onRequestGet({ request, env }) {
       return json({ error: "La autenticación aún no está configurada en Cloudflare.", missing }, 503);
     }
 
+    // El estado OAuth se firma y guarda en una cookie HttpOnly.
+    // Así el inicio de sesión no depende de una escritura KV antes de redirigir a Discord.
     const state = randomToken(24);
-    await env.AUTH_SESSIONS.put(`oauth_state:${state}`, "1", { expirationTtl: 600 });
-
+    const signedState = await signedValue(state, env.SESSION_SECRET);
     const callback = (env.REDIRECT_URI || new URL("/api/auth/discord/callback", request.url).toString()).trim();
     const authorize = new URL("https://discord.com/oauth2/authorize");
     authorize.searchParams.set("client_id", env.DISCORD_CLIENT_ID);
@@ -23,10 +24,11 @@ export async function onRequestGet({ request, env }) {
       headers: {
         Location: authorize.toString(),
         "Cache-Control": "no-store",
+        "Set-Cookie": setCookie(STATE_COOKIE, signedState, 600),
       },
     });
   } catch (error) {
-    // Captura cualquier excepción de esta ruta para evitar un Worker 1101 opaco.
+    console.error("[OAUTH_LOGIN] No se pudo iniciar OAuth:", error);
     return json({
       error: "No se pudo iniciar la conexión con Discord.",
       detail: error instanceof Error ? error.message : "Error desconocido al iniciar OAuth",
