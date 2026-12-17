@@ -116,7 +116,7 @@ export default function ModerationPage({ guildId, language }: Props) {
     return () => { alive = false; };
   }, [guildId, w.error]);
   const setTop = (key: keyof ModerationConfig, value: any) => setConfig((current) => ({...current,[key]:value}));
-  const setNested = (group: "logs"|"antispam"|"antiraid", key: string, value: boolean|number|string[]) => setConfig((current) => ({...current,[group]:{...current[group],[key]:value}}));
+  const setNested = (group: "logs"|"antispam"|"antiraid", key: string, value: boolean|number|string|string[]) => setConfig((current) => ({...current,[group]:{...current[group],[key]:value}}));
   const save = async () => {
     if (!guildId || saving) return;
     setSaving(true); setMessage("");
