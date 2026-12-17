@@ -56,9 +56,24 @@ export async function onRequestPost({ request, env }) {
     if (channels.length === 0) continue;
 
     channels.sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
-    // Keep the latest known channel list available indefinitely. The bot refreshes
-    // this record periodically; a temporary sync failure must not make selectors fail.
-    await env.AUTH_SESSIONS.put(PREFIX + guild.guildId, JSON.stringify({
+    // Channel selectors only need a KV write when the actual channel data changes.
+    // The bot polls every minute; rewriting identical data would exhaust the daily KV
+    // write quota without providing any benefit.
+    const key = PREFIX + guild.guildId;
+    const nextChannels = JSON.stringify(channels);
+    const previousRaw = await env.AUTH_SESSIONS.get(key);
+    let unchanged = false;
+    if (previousRaw) {
+      try {
+        const previous = JSON.parse(previousRaw);
+        unchanged = JSON.stringify(previous.channels) === nextChannels;
+      } catch {
+        unchanged = false;
+      }
+    }
+    if (unchanged) continue;
+
+    await env.AUTH_SESSIONS.put(key, JSON.stringify({
       guildId: guild.guildId,
       channels,
       updatedAt: new Date().toISOString()
