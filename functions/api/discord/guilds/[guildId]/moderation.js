@@ -44,7 +44,10 @@ const DEFAULT_CONFIG = {
     excluded_role_ids: [],
     excluded_channel_ids: [],
     automatic_sanction: "none",
-    sanction_duration_minutes: 10
+    sanction_duration_minutes: 10,
+    premium_message_limit: null,
+    premium_message_interval_seconds: null,
+    premium_mention_limit: null
   },
   antiraid: {
     enabled: false,
@@ -125,7 +128,7 @@ function validateConfig(config) {
     const value = config.antispam;
     const bools = ["enabled", "repeated_messages", "mass_mentions", "delete_messages", "automatic_warnings", "suspicious_links"];
     if (bools.some((key) => key in value && typeof value[key] !== "boolean")) return "Las opciones de anti-spam deben ser booleanas.";
-    const ranges = { message_limit: [2, 30], message_interval_seconds: [2, 60], mention_limit: [2, 50], emoji_limit: [1, 100], character_limit: [100, 4000], sanction_duration_minutes: [1, 40320] };
+    const ranges = { message_limit: [2, 30], message_interval_seconds: [2, 60], mention_limit: [2, 50], emoji_limit: [1, 100], character_limit: [100, 4000], sanction_duration_minutes: [1, 40320], premium_message_limit: [2, 30], premium_message_interval_seconds: [2, 60], premium_mention_limit: [2, 50] };
     for (const [key, [min, max]] of Object.entries(ranges)) {
       if (key in value && (!Number.isInteger(value[key]) || value[key] < min || value[key] > max)) return "Valor no válido para anti-spam: " + key;
     }
