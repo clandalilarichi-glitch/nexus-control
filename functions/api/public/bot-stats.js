@@ -1,12 +1,19 @@
 import { json } from "../../_lib/auth.js";
 
 const STATS_KEY = "bot:global-stats";
-const MAX_AGE_MS = 15 * 60 * 1000;
+const MAX_AGE_MS = 20 * 60 * 1000;
 
 export async function onRequestGet({ env }) {
   if (!env.AUTH_SESSIONS) return json({ available: false, guildCount: null, estimatedUserCount: null, guildIds: null, updatedAt: null }, 503);
 
-  const raw = await env.AUTH_SESSIONS.get(STATS_KEY);
+  let raw;
+  try {
+    raw = await env.AUTH_SESSIONS.get(STATS_KEY);
+  } catch (error) {
+    console.error("[NEXUS CONTROL] No se pudieron leer las estadísticas desde KV:", error?.stack || error?.message || error);
+    return json({ available: false, guildCount: null, estimatedUserCount: null, guildIds: null, updatedAt: null }, 503);
+  }
+
   if (!raw) return json({ available: false, guildCount: null, estimatedUserCount: null, guildIds: null, updatedAt: null });
 
   try {
