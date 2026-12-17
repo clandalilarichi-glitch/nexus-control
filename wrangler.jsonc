@@ -7,6 +7,10 @@
     {
       "binding": "AUTH_SESSIONS",
       "id": "a77af23b107c44fd91086d080d476f1a"
+    },
+    {
+      "binding": "TOPGG_VOTES",
+      "id": "88602b27971646c495cce78ee1cbd968"
     }
   ]
 }
