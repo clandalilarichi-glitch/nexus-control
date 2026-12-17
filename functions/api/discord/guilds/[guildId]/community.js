@@ -147,22 +147,13 @@ async function authorizeGuild(request, env, guildId) {
   const session = await getSession(request, env);
   if (!session) return { error: json({ error: "Inicia sesión con Discord para continuar." }, 401) };
 
-  // Reutiliza durante 2 minutos la comprobación de permisos para evitar
-  // consultar /users/@me/guilds en cada lectura o guardado del módulo.
-  const cacheKey = `community:permission:${session.sessionId}:${guildId}`;
-  const cached = await env.AUTH_SESSIONS.get(cacheKey);
-  let guild = null;
-  if (cached) {
-    try { guild = JSON.parse(cached); } catch { guild = null; }
-  }
-
-  if (!guild) {
-    const guilds = await discordFetch("/users/@me/guilds", session.accessToken);
-    const found = guilds.find((item) => item.id === guildId);
-    if (!found) return { error: json({ error: "No tienes acceso a este servidor." }, 403) };
-    guild = { id: found.id, owner: Boolean(found.owner), permissions: found.permissions || "0" };
-    await env.AUTH_SESSIONS.put(cacheKey, JSON.stringify(guild), { expirationTtl: 120 });
-  }
+  // No guardes comprobaciones de permisos en KV: cada escritura consume
+  // cuota diaria y puede bloquear la lectura del panel cuando se agota.
+  // Consulta Discord directamente y conserva KV solo para la sesión y la configuración.
+  const guilds = await discordFetch("/users/@me/guilds", session.accessToken);
+  const found = guilds.find((item) => item.id === guildId);
+  if (!found) return { error: json({ error: "No tienes acceso a este servidor." }, 403) };
+  const guild = { id: found.id, owner: Boolean(found.owner), permissions: found.permissions || "0" };
 
   const permissions = BigInt(guild.permissions || "0");
   if (!guild.owner && (permissions & ADMINISTRATOR) !== ADMINISTRATOR && (permissions & MANAGE_GUILD) !== MANAGE_GUILD) {
