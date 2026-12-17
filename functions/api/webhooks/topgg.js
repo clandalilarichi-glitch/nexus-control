@@ -39,7 +39,7 @@ function readType(payload) {
 export async function onRequestPost({ request, env }) {
   try {
     if (!env.TOPGG_WEBHOOK_SECRET) return json({ error: "El webhook de Top.gg no está configurado." },503);
-    if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." },503);
+    if (!env.TOPGG_VOTES) return json({ error: "El almacenamiento de votos no está configurado." },503);
     const rawBody = await request.text();
     if (rawBody.length > 65536) return json({ error: "El evento supera el tamaño permitido." },413);
     const signature = request.headers.get("x-topgg-signature") || "";
@@ -50,7 +50,7 @@ export async function onRequestPost({ request, env }) {
     try { payload = JSON.parse(rawBody); } catch { return json({ error: "El cuerpo del evento no es JSON válido." },400); }
     const userId = String(readUserId(payload) || "");
     const type = String(readType(payload) || "upvote");
-    if (type !== "test" && !/^\d{17,20}$/.test(userId))
+    if (type !== "test" && !/^\\d{17,20}$/.test(userId))
       return json({ error: "El evento no contiene un ID de usuario válido." },400);
 
     const trace = request.headers.get("x-topgg-trace") || "";
@@ -61,7 +61,7 @@ export async function onRequestPost({ request, env }) {
         ? trace
         : toHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(signature+"."+rawBody))));
     const key = "votes:event:"+eventId;
-    const existing = await env.AUTH_SESSIONS.get(key);
+    const existing = await env.TOPGG_VOTES.get(key);
     if (!existing) {
       const weight = Number(payload?.data?.weight);
       const event = {
@@ -75,13 +75,13 @@ export async function onRequestPost({ request, env }) {
         receivedAt: new Date().toISOString(),
         traceId: trace || null
       };
-      await env.AUTH_SESSIONS.put(key,JSON.stringify(event),{expirationTtl:60*60*24*30});
+      await env.TOPGG_VOTES.put(key,JSON.stringify(event),{expirationTtl:60*60*24*30});
     }
     return json({ received: true, duplicate: Boolean(existing) },200);
   } catch (error) {
     const errorType = String(error?.name || "Error").slice(0,80);
     const errorMessage = String(error?.message || "Error interno sin mensaje")
-      .replace(/(token|secret|authorization|access[_ -]?token|refresh[_ -]?token)\s*[:=]\s*[^\s,;]+/gi, "$1=[REDACTED]")
+      .replace(/(token|secret|authorization|access[_ -]?token|refresh[_ -]?token)\\s*[:=]\\s*[^\\s,;]+/gi, "$1=[REDACTED]")
       .slice(0,240);
     console.error("[NEXUS CONTROL] Error recibiendo webhook de Top.gg:", errorType, errorMessage);
     return json({ error: "No se pudo recibir el voto.", diagnostic: { type: errorType, message: errorMessage } },500);
