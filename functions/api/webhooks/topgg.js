@@ -79,7 +79,11 @@ export async function onRequestPost({ request, env }) {
     }
     return json({ received: true, duplicate: Boolean(existing) },200);
   } catch (error) {
-    console.error("[NEXUS CONTROL] Error recibiendo webhook de Top.gg:",error?.stack || error?.message || error);
-    return json({ error: "No se pudo recibir el voto." },500);
+    const errorType = String(error?.name || "Error").slice(0,80);
+    const errorMessage = String(error?.message || "Error interno sin mensaje")
+      .replace(/(token|secret|authorization|access[_ -]?token|refresh[_ -]?token)\s*[:=]\s*[^\s,;]+/gi, "$1=[REDACTED]")
+      .slice(0,240);
+    console.error("[NEXUS CONTROL] Error recibiendo webhook de Top.gg:", errorType, errorMessage);
+    return json({ error: "No se pudo recibir el voto.", diagnostic: { type: errorType, message: errorMessage } },500);
   }
 }
