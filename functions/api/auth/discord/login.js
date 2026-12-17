@@ -5,7 +5,15 @@ export async function onRequestGet({ request, env }) {
   if (missing.length) return json({ error: "La autenticación aún no está configurada en Cloudflare.", missing }, 503);
 
   const state = randomToken(24);
-  await env.AUTH_SESSIONS.put(`oauth_state:${state}`, "1", { expirationTtl: 600 });
+  try {
+    await env.AUTH_SESSIONS.put(`oauth_state:${state}`, "1", { expirationTtl: 600 });
+  } catch (error) {
+    // Evita que un fallo temporal de KV provoque un Worker 1101 sin explicación.
+    return json({
+      error: "No se pudo preparar la sesión de Discord en Cloudflare.",
+      detail: error instanceof Error ? error.message : "Error desconocido de KV",
+    }, 503);
+  }
   const callback = (env.REDIRECT_URI || new URL("/api/auth/discord/callback", request.url).toString()).trim();
   const authorize = new URL("https://discord.com/oauth2/authorize");
   authorize.searchParams.set("client_id", env.DISCORD_CLIENT_ID);
