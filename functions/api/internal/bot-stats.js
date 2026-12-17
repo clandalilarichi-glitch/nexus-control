@@ -46,12 +46,24 @@ export async function onRequestPost({ request, env }) {
 
   if (guildIds !== undefined && guildIds !== null &&
       (!Array.isArray(guildIds) || guildIds.length !== guildCount || guildIds.length > 100000 ||
-       guildIds.some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id)) ||
+       guildIds.some((id) => typeof id !== "string" || !/^\\d{17,20}$/.test(id)) ||
        new Set(guildIds).size !== guildIds.length)) {
     return json({ error: "guildIds debe contener los IDs únicos de los servidores del bot." }, 400);
   }
 
-  const stats = { guildCount, estimatedUserCount, guildIds: Array.isArray(guildIds) ? guildIds : null, updatedAt: new Date().toISOString() };
-  await env.AUTH_SESSIONS.put(STATS_KEY, JSON.stringify(stats));
+  const stats = {
+    guildCount,
+    estimatedUserCount,
+    guildIds: Array.isArray(guildIds) ? guildIds : null,
+    updatedAt: new Date().toISOString()
+  };
+
+  try {
+    await env.AUTH_SESSIONS.put(STATS_KEY, JSON.stringify(stats));
+  } catch (error) {
+    console.error("[NEXUS CONTROL] No se pudieron guardar las estadísticas en KV:", error?.stack || error?.message || error);
+    return json({ error: "No se pudieron guardar las estadísticas. Comprueba los límites y el estado de Cloudflare KV." }, 503);
+  }
+
   return json({ success: true, ...stats });
 }
