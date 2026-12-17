@@ -24,11 +24,11 @@ async function authorize(request,env) {
 export async function onRequestGet({ request,env }) {
   try {
     if (!(await authorize(request,env))) return json({error:"No autorizado."},401);
-    if (!env.AUTH_SESSIONS) return json({error:"Almacenamiento no disponible."},503);
-    const listed = await env.AUTH_SESSIONS.list({prefix:PREFIX,limit:100});
+    if (!env.TOPGG_VOTES) return json({error:"El almacenamiento de votos no está configurado."},503);
+    const listed = await env.TOPGG_VOTES.list({prefix:PREFIX,limit:100});
     const events = [];
     for(const item of listed.keys) {
-      const raw = await env.AUTH_SESSIONS.get(item.name);
+      const raw = await env.TOPGG_VOTES.get(item.name);
       if (!raw) continue;
       try {
         const event = JSON.parse(raw);
@@ -46,13 +46,13 @@ export async function onRequestGet({ request,env }) {
 export async function onRequestPost({ request,env }) {
   try {
     if (!(await authorize(request,env))) return json({error:"No autorizado."},401);
-    if (!env.AUTH_SESSIONS) return json({error:"Almacenamiento no disponible."},503);
+    if (!env.TOPGG_VOTES) return json({error:"El almacenamiento de votos no está configurado."},503);
     let body;
     try { body = await request.json(); } catch { return json({error:"JSON no válido."},400); }
     const eventId = String(body?.eventId || "");
     if(!/^[a-zA-Z0-9:_-]{8,128}$/.test(eventId)) return json({error:"Identificador de voto no válido."},400);
     const key = PREFIX+eventId;
-    const raw = await env.AUTH_SESSIONS.get(key);
+    const raw = await env.TOPGG_VOTES.get(key);
     if(!raw) return json({error:"El evento no existe."},404);
     let event;
     try { event = JSON.parse(raw); } catch { return json({error:"El evento almacenado no es válido."},500); }
@@ -67,7 +67,7 @@ export async function onRequestPost({ request,env }) {
       event.status = event.attempts >= 5 ? "failed" : "pending";
       event.updatedAt = new Date().toISOString();
     }
-    await env.AUTH_SESSIONS.put(key,JSON.stringify(event),{expirationTtl:60*60*24*30});
+    await env.TOPGG_VOTES.put(key,JSON.stringify(event),{expirationTtl:60*60*24*30});
     return json({success:true,status:event.status,attempts:event.attempts});
   } catch(error) {
     console.error("[NEXUS CONTROL] Error confirmando voto:",error?.stack || error?.message || error);
