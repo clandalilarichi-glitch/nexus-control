@@ -3,6 +3,7 @@ import {
   Activity, Bell, Bot, ChevronDown, ChevronRight, CircleHelp, Command,
   Crown, Gauge, LayoutDashboard, LifeBuoy, Search, Settings2,
   ShieldCheck, Users, X, Menu, ArrowUpRight, LockKeyhole, Server, Newspaper,
+  Gift, Trophy, CalendarDays, Sparkles, Target,
 } from "lucide-react";
 import { categories, modules, type NexusModule } from "./data/modules";
 import nexusControlLogo from "../file_0000000086988210a49af685cbc38cb1.webp";
@@ -19,7 +20,7 @@ import BumpPage from "./BumpPage";
 import VotesPage from "./VotesPage";
 import NewsPage from "./NewsPage";
 
-type View = "overview" | "servers" | "modules" | "premium" | "moderation" | "users" | "settings" | "faq" | "support" | "news";
+type View = "overview" | "servers" | "modules" | "premium" | "rewards" | "moderation" | "users" | "settings" | "faq" | "support" | "news";
 
 
 const interfaceText: Record<string, Record<string, string>> = {
@@ -218,6 +219,7 @@ function App() {
     { id: "servers" as const, label: t("servers"), icon: Server, group: "GENERAL" },
     { id: "modules" as const, label: t("modules"), icon: Command, group: "GESTIÓN" },
     { id: "premium" as const, label: t("premium"), icon: Crown, group: "GESTIÓN" },
+    { id: "rewards" as const, label: "NEXUS REWARDS", icon: Gift, group: "GESTIÓN" },
     { id: "moderation" as const, label: t("moderation"), icon: ShieldCheck, group: "GESTIÓN" },
     { id: "users" as const, label: t("users"), icon: Users, group: "GESTIÓN" },
     { id: "news" as const, label: ({es:"Novedades",en:"What's new",fr:"Nouveautés",de:"Neuigkeiten",it:"Novità",pt:"Novidades"} as Record<string,string>)[language] || "Novedades", icon: Newspaper, group: "SISTEMA" },
@@ -284,6 +286,8 @@ function App() {
             <ModulesPage items={filteredModules} query={query} setQuery={setQuery} category={category} setCategory={setCategory} onSelect={setSelected} language={language}/>
           ) : view === "premium" ? (
             <PremiumPage language={language}/>
+          ) : view === "rewards" ? (
+            <RewardsPage language={language} botGuildCount={botGuildCount}/>
           ) : view === "moderation" ? (
             <ModerationPage guildId={selectedGuildId} language={language}/>
           ) : view === "users" ? (
@@ -302,6 +306,45 @@ function App() {
       </main>
     </div>
   );
+}
+
+
+function RewardsPage({language,botGuildCount}:{language:string;botGuildCount:number|null}) {
+  const copy:Record<string,string[]> = {
+    es:["PROGRAMA OFICIAL DE RECOMPENSAS","NEXUS REWARDS","Tu comunidad crece. Nosotros recompensamos. Un programa para agradecer a los servidores que forman parte del universo NEXUS.","Servidores usando NEXUS BOT","Próximo objetivo","Progreso hacia la siguiente meta","Recompensas por crecimiento","No son sorteos: todos los servidores elegibles podrán recibir la recompensa al alcanzarse cada hito.","Las condiciones de elegibilidad se publicarán antes de activar las recompensas.","Eventos especiales","Celebraciones y sorteos especiales durante todo el año.","Eventos de comunidad","Actividades adicionales para mantener viva la comunidad.","Datos todavía no disponibles","¡Todas las metas alcanzadas!","10 servidores","25 servidores","50 servidores","100 servidores","1 mes de Premium","2 meses de Premium","3 meses de Premium","6 meses de Premium","Diciembre","1 de enero","Marzo / abril","Junio / julio","31 de octubre","Fecha por confirmar","Sorteo especial de Premium en Navidad.","Sorteo para comenzar el año.","Celebración especial de Semana Santa.","Sorteo de verano con Premium de regalo.","Sorteo especial de Halloween.","Gran celebración y sorteo anual de NEXUS BOT.","14 de febrero","Fecha por anunciar","Septiembre","Noviembre","Los eventos y recompensas se muestran como calendario previsto. Las participaciones y entregas se habilitarán cuando estén publicadas sus condiciones oficiales."],
+    en:["OFFICIAL REWARDS PROGRAM","NEXUS REWARDS","Your community grows. We give back. A rewards program to thank the servers that are part of the NEXUS universe.","Servers using NEXUS BOT","Next milestone","Progress to the next milestone","Growth rewards","These are not raffles: every eligible server can receive the reward when each milestone is reached.","Eligibility rules will be published before rewards are activated.","Special events","Celebrations and special giveaways throughout the year.","Community events","Additional activities to keep the community engaged.","Data not available yet","All milestones reached!","10 servers","25 servers","50 servers","100 servers","1 month of Premium","2 months of Premium","3 months of Premium","6 months of Premium","December","January 1","March / April","June / July","October 31","Date to be announced","Special Premium Christmas giveaway.","A giveaway to start the year.","Special Easter celebration.","Summer giveaway with Premium as a gift.","Special Halloween giveaway.","The annual NEXUS BOT celebration and major giveaway.","February 14","To be announced","September","November","Events and rewards are shown as a planned calendar. Entries and prize delivery will open once their official rules are published."],
+    fr:["PROGRAMME OFFICIEL DE RÉCOMPENSES","NEXUS REWARDS","Votre communauté grandit. Nous vous récompensons. Un programme pour remercier les serveurs qui font partie de l’univers NEXUS.","Serveurs utilisant NEXUS BOT","Prochain objectif","Progression vers le prochain objectif","Récompenses de croissance","Ce ne sont pas des tirages au sort : chaque serveur éligible pourra recevoir sa récompense lorsque chaque étape sera atteinte.","Les conditions d’éligibilité seront publiées avant l’activation des récompenses.","Événements spéciaux","Célébrations et événements spéciaux tout au long de l’année.","Événements communautaires","Des activités supplémentaires pour faire vivre la communauté.","Données pas encore disponibles","Tous les objectifs sont atteints !","10 serveurs","25 serveurs","50 serveurs","100 serveurs","1 mois de Premium","2 mois de Premium","3 mois de Premium","6 mois de Premium","Décembre","1er janvier","Mars / avril","Juin / juillet","31 octobre","Date à confirmer","Tirage spécial Premium de Noël.","Un tirage pour commencer l’année.","Célébration spéciale de Pâques.","Tirage d’été avec Premium offert.","Tirage spécial d’Halloween.","Grande célébration et tirage annuel de NEXUS BOT.","14 février","À annoncer","Septembre","Novembre","Les événements et récompenses sont présentés comme un calendrier prévisionnel. Les participations et remises seront ouvertes après publication des règles officielles."],
+    de:["OFFIZIELLES BELOHNUNGSPROGRAMM","NEXUS REWARDS","Deine Community wächst. Wir geben etwas zurück. Ein Belohnungsprogramm für Server im NEXUS-Universum.","Server mit NEXUS BOT","Nächstes Ziel","Fortschritt zum nächsten Ziel","Wachstumsbelohnungen","Dies sind keine Verlosungen: Jeder berechtigte Server kann die Belohnung beim Erreichen des jeweiligen Ziels erhalten.","Die Teilnahmebedingungen werden vor Aktivierung der Belohnungen veröffentlicht.","Besondere Events","Feiern und besondere Gewinnspiele das ganze Jahr über.","Community-Events","Zusätzliche Aktivitäten für eine lebendige Community.","Daten noch nicht verfügbar","Alle Ziele erreicht!","10 Server","25 Server","50 Server","100 Server","1 Monat Premium","2 Monate Premium","3 Monate Premium","6 Monate Premium","Dezember","1. Januar","März / April","Juni / Juli","31. Oktober","Termin folgt","Besondere Premium-Weihnachtsverlosung.","Eine Verlosung zum Jahresbeginn.","Besondere Osterfeier.","Sommerverlosung mit Premium als Geschenk.","Besondere Halloween-Verlosung.","Das große jährliche NEXUS-BOT-Jubiläumsevent.","14. Februar","Termin folgt","September","November","Events und Belohnungen sind als geplanter Kalender gekennzeichnet. Teilnahmen und Prämien werden nach Veröffentlichung der offiziellen Regeln freigeschaltet."],
+    it:["PROGRAMMA UFFICIALE PREMI","NEXUS REWARDS","La tua community cresce. Noi la premiamo. Un programma per ringraziare i server che fanno parte dell’universo NEXUS.","Server che utilizzano NEXUS BOT","Prossimo obiettivo","Avanzamento verso il prossimo obiettivo","Premi per la crescita","Non sono estrazioni: ogni server idoneo potrà ricevere il premio al raggiungimento di ciascun traguardo.","Le condizioni di idoneità saranno pubblicate prima dell’attivazione dei premi.","Eventi speciali","Celebrazioni ed eventi speciali durante tutto l’anno.","Eventi della community","Attività aggiuntive per mantenere viva la community.","Dati non ancora disponibili","Tutti gli obiettivi raggiunti!","10 server","25 server","50 server","100 server","1 mese di Premium","2 mesi di Premium","3 mesi di Premium","6 mesi di Premium","Dicembre","1 gennaio","Marzo / aprile","Giugno / luglio","31 ottobre","Data da confermare","Estrazione speciale Premium di Natale.","Un’estrazione per iniziare l’anno.","Celebrazione speciale di Pasqua.","Estrazione estiva con Premium in regalo.","Estrazione speciale di Halloween.","La grande celebrazione e l’estrazione annuale di NEXUS BOT.","14 febbraio","Da annunciare","Settembre","Novembre","Eventi e premi sono mostrati come calendario previsto. Le partecipazioni e le consegne saranno attivate dopo la pubblicazione del regolamento ufficiale."],
+    pt:["PROGRAMA OFICIAL DE RECOMPENSAS","NEXUS REWARDS","A tua comunidade cresce. Nós recompensamos. Um programa para agradecer aos servidores que fazem parte do universo NEXUS.","Servidores que utilizam o NEXUS BOT","Próximo objetivo","Progresso até ao próximo objetivo","Recompensas por crescimento","Não são sorteios: todos os servidores elegíveis poderão receber a recompensa quando cada meta for alcançada.","As condições de elegibilidade serão publicadas antes da ativação das recompensas.","Eventos especiais","Celebrações e sorteios especiais ao longo do ano.","Eventos da comunidade","Atividades adicionais para manter a comunidade ativa.","Dados ainda não disponíveis","Todos os objetivos alcançados!","10 servidores","25 servidores","50 servidores","100 servidores","1 mês de Premium","2 meses de Premium","3 meses de Premium","6 meses de Premium","Dezembro","1 de janeiro","Março / abril","Junho / julho","31 de outubro","Data por confirmar","Sorteio especial de Premium no Natal.","Um sorteio para começar o ano.","Celebração especial da Páscoa.","Sorteio de verão com Premium de oferta.","Sorteio especial de Halloween.","Grande celebração e sorteio anual do NEXUS BOT.","14 de fevereiro","A anunciar","Setembro","Novembro","Os eventos e recompensas são apresentados como calendário previsto. As participações e entregas serão ativadas após a publicação do regulamento oficial."]
+  };
+  const c=copy[language]??copy.es;
+  const goals=[10,25,50,100];
+  const next=botGuildCount===null?-1:goals.findIndex((goal)=>botGuildCount<goal);
+  const goal=next>=0?goals[next]:null;
+  const previous=next>0?goals[next-1]:0;
+  const progress=botGuildCount===null||goal===null?0:Math.max(0,Math.min(100,((botGuildCount-previous)/(goal-previous))*100));
+  const names=["NEXUS Christmas","NEXUS New Year","NEXUS Easter","NEXUS Summer","NEXUS Halloween","NEXUS Anniversary"];
+  return <div className="rewards-page">
+    <PageHeading eyebrow={c[0]} title={c[1]} description={c[2]}/>
+    <section className="rewards-hero"><div className="rewards-hero-glow"/><div className="rewards-hero-content"><span className="rewards-kicker"><Sparkles size={14}/> NEXUS COMMUNITY PROGRAM</span><h2>{c[1]}</h2><p>{c[2]}</p></div><div className="rewards-hero-mark"><Gift size={54}/></div></section>
+    <section className="rewards-overview-grid">
+      <article className="rewards-stat-card"><span className="rewards-stat-icon"><Server size={18}/></span><small>{c[3]}</small><strong>{botGuildCount===null?"—":botGuildCount.toLocaleString(language)}</strong><span>{botGuildCount===null?c[13]:"NEXUS BOT"}</span></article>
+      <article className="rewards-stat-card rewards-next-card"><span className="rewards-stat-icon"><Target size={18}/></span><small>{c[4]}</small><strong>{goal===null?(botGuildCount===null?"—":c[14]):c[15+next]}</strong><span>{goal===null?c[13]:c[19+next]}</span></article>
+    </section>
+    <section className="rewards-section"><div className="rewards-section-heading"><div><span className="eyebrow">NEXUS MILESTONES</span><h2>{c[6]}</h2><p>{c[7]}</p></div><Trophy size={23}/></div>
+      {goal!==null&&botGuildCount!==null&&<div className="rewards-progress-card"><div className="rewards-progress-top"><b>{c[5]}</b><span>{botGuildCount} / {goal}</span></div><div className="rewards-progress-track"><span style={{width:progress+"%"}}/></div></div>}
+      <div className="rewards-milestones">{goals.map((value,index)=><article className={botGuildCount!==null&&botGuildCount>=value?"rewards-milestone reached":"rewards-milestone"} key={value}><div className="rewards-milestone-icon">{botGuildCount!==null&&botGuildCount>=value?<Trophy size={19}/>:<Target size={19}/>}</div><div><strong>{c[15+index]}</strong><span>{c[19+index]}</span></div><small>{botGuildCount!==null&&botGuildCount>=value?"✓":"0"+(index+1)}</small></article>)}</div>
+      <p className="rewards-eligibility"><ShieldCheck size={15}/>{c[8]}</p>
+    </section>
+    <section className="rewards-section"><div className="rewards-section-heading"><div><span className="eyebrow">NEXUS YEARLY EVENTS</span><h2>{c[9]}</h2><p>{c[10]}</p></div><CalendarDays size={23}/></div>
+      <div className="rewards-event-grid">{names.map((name,index)=><article className="rewards-event-card" key={name}><div className="rewards-event-icon"><Gift size={19}/></div><div className="rewards-event-date">{c[23+index]}</div><h3>{name}</h3><p>{c[29+index]}</p></article>)}</div>
+    </section>
+    <section className="rewards-section"><div className="rewards-section-heading"><div><span className="eyebrow">COMMUNITY ACTIVITIES</span><h2>{c[11]}</h2><p>{c[12]}</p></div><Sparkles size={23}/></div>
+      <div className="rewards-secondary-grid">{["NEXUS Valentine","NEXUS Community Day","NEXUS Back to School","NEXUS Black Friday"].map((name,index)=><article className="rewards-secondary-card" key={name}><Sparkles size={16}/><div><b>{name}</b><span>{c[35+index]}</span></div></article>)}</div>
+    </section>
+    <div className="rewards-note"><CalendarDays size={17}/><p>{c[39]}</p></div>
+  </div>;
 }
 
 function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) {
