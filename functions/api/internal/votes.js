@@ -1,6 +1,35 @@
 import { json } from "../../_lib/auth.js";
 
 const PREFIX = "votes:event:";
+const INDEX_KEY = "votes:pending:index";
+const INDEX_TTL_SECONDS = 60 * 60 * 24 * 30;
+
+async function addToIndex(kv, eventId) {
+  let ids = [];
+  try {
+    const current = await kv.get(INDEX_KEY);
+    if (current) {
+      const parsed = JSON.parse(current);
+      if (Array.isArray(parsed)) ids = parsed.filter(id => typeof id === "string");
+    }
+  } catch {}
+  if (!ids.includes(eventId)) ids.push(eventId);
+  await kv.put(INDEX_KEY, JSON.stringify(ids.slice(-500)), { expirationTtl: INDEX_TTL_SECONDS });
+}
+
+async function removeFromIndex(kv, eventId) {
+  let ids = [];
+  try {
+    const current = await kv.get(INDEX_KEY);
+    if (current) {
+      const parsed = JSON.parse(current);
+      if (Array.isArray(parsed)) ids = parsed.filter(id => typeof id === "string");
+    }
+  } catch {}
+  const next = ids.filter(id => id !== eventId);
+  if (next.length) await kv.put(INDEX_KEY, JSON.stringify(next), { expirationTtl: INDEX_TTL_SECONDS });
+  else await kv.delete(INDEX_KEY);
+}
 
 async function safeEqual(left,right) {
   const encoder = new TextEncoder();
@@ -25,18 +54,25 @@ export async function onRequestGet({ request,env }) {
   try {
     if (!(await authorize(request,env))) return json({error:"No autorizado."},401);
     if (!env.TOPGG_VOTES) return json({error:"El almacenamiento de votos no está configurado."},503);
-    const listed = await env.TOPGG_VOTES.list({prefix:PREFIX,limit:100});
-    const events = [];
-    for(const item of listed.keys) {
-      const raw = await env.TOPGG_VOTES.get(item.name);
-      if (!raw) continue;
+    const rawIndex = await env.TOPGG_VOTES.get(INDEX_KEY);
+    let ids = [];
+    if (rawIndex) {
       try {
-        const event = JSON.parse(raw);
-        if(event.status === "pending") events.push(event);
+        const parsed = JSON.parse(rawIndex);
+        if (Array.isArray(parsed)) ids = parsed.filter(id => typeof id === "string" && /^[a-zA-Z0-9:_-]{8,128}$/.test(id));
       } catch {}
     }
+    const records = await Promise.all(ids.slice(0, 50).map(async eventId => {
+      const raw = await env.TOPGG_VOTES.get(PREFIX + eventId);
+      if (!raw) return null;
+      try {
+        const event = JSON.parse(raw);
+        return event.status === "pending" ? event : null;
+      } catch { return null; }
+    }));
+    const events = records.filter(Boolean);
     events.sort((a,b)=>String(a.receivedAt).localeCompare(String(b.receivedAt)));
-    return json({events:events.slice(0,50),count:events.length});
+    return json({events,count:events.length});
   } catch(error) {
     console.error("[NEXUS CONTROL] Error leyendo cola de votos:",error?.stack || error?.message || error);
     return json({error:"No se pudo consultar la cola de votos."},500);
@@ -67,7 +103,9 @@ export async function onRequestPost({ request,env }) {
       event.status = event.attempts >= 5 ? "failed" : "pending";
       event.updatedAt = new Date().toISOString();
     }
-    await env.TOPGG_VOTES.put(key,JSON.stringify(event),{expirationTtl:60*60*24*30});
+    await env.TOPGG_VOTES.put(key,JSON.stringify(event),{expirationTtl:INDEX_TTL_SECONDS});
+    if (event.status === "pending") await addToIndex(env.TOPGG_VOTES,eventId);
+    else await removeFromIndex(env.TOPGG_VOTES,eventId);
     return json({success:true,status:event.status,attempts:event.attempts});
   } catch(error) {
     console.error("[NEXUS CONTROL] Error confirmando voto:",error?.stack || error?.message || error);
