@@ -51,11 +51,16 @@ function validateRolePanel(panel) {
     catch { return "La imagen de un panel debe ser una URL válida."; }
   }
   if (typeof panel.title !== "string" || !panel.title.trim() || panel.title.length > 80) return "El título de cada panel debe tener entre 1 y 80 caracteres.";
-  if (!["buttons","menu"].includes(panel.type)) return "El tipo de un panel no es válido.";
+  if (!["buttons","menu","reactions"].includes(panel.type)) return "El tipo de un panel no es válido.";
   if (!["single","multiple"].includes(panel.selection_mode)) return "El modo de selección de un panel no es válido.";
   if (!Array.isArray(panel.role_options) || panel.role_options.length < 1 || panel.role_options.length > 25) return "Cada panel debe incluir entre 1 y 25 roles.";
   if (panel.role_options.some(role => !role || typeof role.name !== "string" || !role.name.trim() || role.name.length > 80 || typeof role.roleId !== "string" || !/^\d{17,20}$/.test(role.roleId))) return "Revisa los nombres e IDs de los roles.";
   if (new Set(panel.role_options.map(role => role.roleId)).size !== panel.role_options.length) return "No puedes repetir roles dentro del mismo panel.";
+  if (panel.type === "reactions") {
+    if (panel.role_options.some(role => typeof role.emoji !== "string" || !role.emoji.trim() || role.emoji.length > 100)) return "Cada rol de un panel por reacciones debe tener un emoji válido.";
+    if (new Set(panel.role_options.map(role => role.emoji.trim())).size !== panel.role_options.length) return "No puedes repetir emojis dentro del mismo panel.";
+    if (panel.role_options.some(role => role.removeOnReactionRemove !== undefined && typeof role.removeOnReactionRemove !== "boolean")) return "La opción de retirar el rol debe ser verdadera o falsa.";
+  }
   return null;
 }
 
