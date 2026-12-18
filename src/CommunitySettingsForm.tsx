@@ -173,6 +173,7 @@ export default function CommunitySettingsForm({ guildId, language, rolePanel }: 
       <div className="community-form-grid">
         <label>{t[8]}<input className="community-input" type="text" inputMode="text" autoComplete="off" spellCheck={false} value={autoroleDraft} onChange={(e) => { setAutoroleDraft(e.target.value); setMessage(""); }} onBlur={() => update("autorole_role_ids", autoroleDraft.split(/[,;\\n]+/).map((id) => id.trim()).filter(Boolean))} placeholder="ID1, ID2, ID3" maxLength={440}/></label>
       </div>
+      <div className="community-save-row"><span>{message}</span><button type="button" className="primary-button" onClick={() => void save()} disabled={loading || saving}>{saving ? t[10] : t[9]}</button></div>
     </section>
 
     {rolePanel}
