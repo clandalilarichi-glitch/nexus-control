@@ -14,6 +14,7 @@ import ModerationPage from "./ModerationPage";
 import LevelsPage from "./LevelsPage";
 import EconomyPage from "./EconomyPage";
 import TicketsPage from "./TicketsPage";
+import PartnersPage from "./PartnersPage";
 import InvitesPage from "./InvitesPage";
 import VerificationPage from "./VerificationPage";
 import BumpPage from "./BumpPage";
@@ -521,6 +522,7 @@ function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModu
   if (module.id === "niveles") return <LevelsPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "economia") return <EconomyPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "tickets") return <TicketsPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "socios") return <PartnersPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "invitaciones-vanity") return <InvitesPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "verificacion") return <VerificationPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "bump") return <BumpPage onBack={onBack} language={language} guildId={guildId}/>;
