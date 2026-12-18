@@ -4,8 +4,8 @@ import CommunitySettingsForm from "./CommunitySettingsForm";
 import DiscordChannelSelect from "./DiscordChannelSelect";
 
 type Props = { onBack: () => void; language: NexusLanguage; guildId: string };
-type RoleOption = { name: string; id: string };
-type RolePanel = { id: string; enabled: boolean; channel_id: string; image_url: string | null; title: string; type: "buttons" | "menu"; selection_mode: "single" | "multiple"; role_options: { name: string; roleId: string }[] };
+type RoleOption = { name: string; id: string; emoji: string; removeOnReactionRemove: boolean };
+type RolePanel = { id: string; enabled: boolean; channel_id: string; image_url: string | null; title: string; type: "buttons" | "menu" | "reactions"; selection_mode: "single" | "multiple"; role_options: { name: string; roleId: string; emoji?: string; removeOnReactionRemove?: boolean; remove_on_reaction_remove?: boolean }[] };
 
 const words: Record<string, string[]> = {
   es:["Volver a módulos","CONFIGURACIÓN DEL SERVIDOR","Comunidad","Gestiona la entrada, los canales y la participación de los miembros.","CONFIGURACIÓN CONECTADA","Los ajustes de bienvenida, despedida y autoroles se guardan en NEXUS CONTROL. Los paneles de roles se guardan aquí y NEXUS BOT los publica en Discord.","Bienvenidas","Enviar un mensaje personalizado al entrar.","Despedidas","Enviar un mensaje al abandonar el servidor.","Autoroles","Asignar roles automáticamente al entrar.","Paneles de roles","Crea paneles para que los miembros elijan sus roles.","Tipo de panel","Botones","Menú desplegable","Selección","Un solo rol","Varios roles","Título del panel","Nombre del rol","ID del rol de Discord","Añadir rol","Todavía no has añadido roles.","Roles configurados","Vista previa del panel","Guardar configuración","Pendiente de conexión","Cada servidor tendrá su propia configuración independiente.","Canal donde publicar el panel (ID)","Panel guardado. NEXUS BOT lo publicará o actualizará en Discord.","Publicar panel","Desactivar panel","Panel desactivado. NEXUS BOT dejará de aceptar selecciones y retirará los controles del mensaje.", "Imagen personalizada (opcional)","Nuevo panel","Activo","Desactivado","Puedes crear hasta 20 paneles por servidor.","Activar panel","Configuración guardada. Activa el panel cuando esté listo."],
@@ -18,13 +18,14 @@ const words: Record<string, string[]> = {
 
 export default function CommunityPage({ onBack, language, guildId }: Props) {
   const c = words[language] ?? words.es;
-  const [type, setType] = useState<"buttons" | "menu">("buttons");
+  const [type, setType] = useState<"buttons" | "menu" | "reactions">("buttons");
   const [panels, setPanels] = useState<RolePanel[]>([]);
   const [selectedPanelId, setSelectedPanelId] = useState("default");
   const [selection, setSelection] = useState<"single" | "multiple">("single");
   const [title, setTitle] = useState("Elige tus roles");
   const [name, setName] = useState("");
   const [roleId, setRoleId] = useState("");
+  const [roleEmoji, setRoleEmoji] = useState("");
   const [roles, setRoles] = useState<RoleOption[]>([]);
   const [channelId, setChannelId] = useState("");
   const [imageUrl, setImageUrl] = useState("");
@@ -55,9 +56,9 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
         setChannelId(panel.channel_id || "");
         setImageUrl(panel.image_url || "");
         setTitle(panel.title || "Elige tus roles");
-        setType(panel.type === "menu" ? "menu" : "buttons");
+        setType(panel.type === "menu" || panel.type === "reactions" ? panel.type : "buttons");
         setSelection(panel.selection_mode === "multiple" ? "multiple" : "single");
-        setRoles(Array.isArray(panel.role_options) ? panel.role_options.map((role) => ({ name: role.name, id: role.roleId })) : []);
+        setRoles(Array.isArray(panel.role_options) ? panel.role_options.map((role) => ({ name: role.name, id: role.roleId, emoji: role.emoji || "", removeOnReactionRemove: role.removeOnReactionRemove === true || role.remove_on_reaction_remove === true })) : []);
       })
       .catch((error) => { if (active) setPanelMessage(error.message); });
     return () => { active = false; };
@@ -125,7 +126,7 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
     if (!panel) return;
     setPanelEnabled(panel.enabled); setChannelId(panel.channel_id || ""); setImageUrl(panel.image_url || "");
     setTitle(panel.title); setType(panel.type); setSelection(panel.selection_mode);
-    setRoles(panel.role_options.map(role => ({ name: role.name, id: role.roleId })));
+    setRoles(panel.role_options.map(role => ({ name: role.name, id: role.roleId, emoji: role.emoji || "", removeOnReactionRemove: role.removeOnReactionRemove === true || role.remove_on_reaction_remove === true })));
     setPanelMessage("");
   };
   const rolePanel = (
