@@ -1,6 +1,12 @@
 import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
 
 const PREFIX = "levels:config:";
+const ACTION_INDEX_KEY = "levels:action:pending:index";
+async function addActionToIndex(env,key){
+ let keys=[];try{const v=JSON.parse(await env.AUTH_SESSIONS.get(ACTION_INDEX_KEY)||"[]");if(Array.isArray(v))keys=v}catch{}
+ if(!keys.includes(key))keys.push(key);
+ await env.AUTH_SESSIONS.put(ACTION_INDEX_KEY,JSON.stringify(keys.slice(-500)),{expirationTtl:604800});
+}
 const ADMINISTRATOR = 0x8n;
 const MANAGE_GUILD = 0x20n;
 const DEFAULT_CONFIG = {
@@ -96,6 +102,8 @@ export async function onRequestPost({ request, env, params }) {
     return json({ error: "La cantidad debe estar entre 1 y 1.000.000.000 XP." }, 400);
   const actionId = crypto.randomUUID();
   const action = { actionId, guildId, targetUserId, actorUserId, operation, amount, status: "pending", createdAt: new Date().toISOString() };
-  await env.AUTH_SESSIONS.put("levels:action:" + guildId + ":" + actionId, JSON.stringify(action), { expirationTtl: 60 * 60 * 24 * 7 });
+  const actionKey = "levels:action:" + guildId + ":" + actionId;
+  await env.AUTH_SESSIONS.put(actionKey, JSON.stringify(action), { expirationTtl: 60 * 60 * 24 * 7 });
+  await addActionToIndex(env, actionKey);
   return json({ success: true, actionId, status: "pending", message: "Solicitud enviada a NEXUS BOT. Se aplicará en cuanto el bot la procese." }, 202);
 }
