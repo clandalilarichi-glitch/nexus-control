@@ -35,7 +35,7 @@ export default function TicketsPage({onBack,language,guildId}:Props) {
   let active=true;setLoading(true);
   fetch("/api/discord/guilds/"+guildId+"/tickets",{credentials:"same-origin",cache:"no-store"})
    .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||t.error);return data.config||defaults;})
-   .then(value=>{if(!active)return;setConfig({...defaults,...value});setRolesText((value.staff_role_ids||[]).join("\n"));})
+   .then(value=>{if(!active)return;const legacy=value.staff_role_ids||[];const hasCategoryRoles=["support_role_ids","reports_role_ids","questions_role_ids"].some(key=>Array.isArray(value[key]));setConfig({...defaults,...value,...(!hasCategoryRoles?{support_role_ids:legacy,reports_role_ids:legacy,questions_role_ids:legacy}:{})});})
    .catch(error=>{if(active)setMessage(error.message);})
    .finally(()=>{if(active)setLoading(false);});
   return()=>{active=false;};
@@ -43,11 +43,10 @@ export default function TicketsPage({onBack,language,guildId}:Props) {
  const save=async()=>{
   setSaving(true);setMessage("");
   try{
-   const staff_role_ids=rolesText.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
-   const payload={...config,staff_role_ids};
+   const payload={...config,staff_role_ids:[...new Set([...config.support_role_ids,...config.reports_role_ids,...config.questions_role_ids])]};
    const response=await fetch("/api/discord/guilds/"+guildId+"/tickets",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
    const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||t.error);
-   setConfig({...defaults,...data.config});setRolesText((data.config.staff_role_ids||[]).join("\n"));setMessage(t.saved);
+   setConfig({...defaults,...data.config});setMessage(t.saved);
   }catch(error){setMessage(error instanceof Error?error.message:t.error);}
   finally{setSaving(false);}
  };
