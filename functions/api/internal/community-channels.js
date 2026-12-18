@@ -55,7 +55,7 @@ export async function onRequestPost({ request, env }) {
     const roles = [];
     const seenRoles = new Set();
     for (const role of guild.roles || []) {
-      if (!/^\\d{17,20}$/.test(role?.id || "") || typeof role.name !== "string" || seenRoles.has(role.id)) continue;
+      if (!/^\d{17,20}$/.test(role?.id || "") || typeof role.name !== "string" || seenRoles.has(role.id)) continue;
       seenRoles.add(role.id);
       roles.push({ id: role.id, name: role.name.slice(0, 100), position: Number.isFinite(role.position) ? role.position : 0 });
     }
