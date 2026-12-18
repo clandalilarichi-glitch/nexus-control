@@ -1,4 +1,15 @@
-import { clearCookie, cookie, json, randomToken, setCookie, signedValue, verifySignedValue, SESSION_COOKIE, STATE_COOKIE, SESSION_TTL } from "../../../_lib/auth.js";
+import { clearCookie, json, randomToken, setCookie, signedValue, verifySignedValue, SESSION_COOKIE, STATE_COOKIE, SESSION_TTL } from "../../../_lib/auth.js";
+
+function readCookieValues(request, name) {
+  const header = request.headers.get("Cookie") || "";
+  return header.split(";").map((part) => part.trim()).filter((part) => part.startsWith(`${name}=`)).map((part) => {
+    try {
+      return decodeURIComponent(part.slice(name.length + 1));
+    } catch {
+      return "";
+    }
+  }).filter(Boolean);
+}
 
 export async function onRequestGet({ request, env }) {
   try {
@@ -9,18 +20,40 @@ export async function onRequestGet({ request, env }) {
     const url = new URL(request.url);
     const code = url.searchParams.get("code");
     const returnedState = url.searchParams.get("state");
-    const signedState = cookie(request, STATE_COOKIE);
-    const verifiedState = await verifySignedValue(signedState, env.SESSION_SECRET);
+    const stateCookies = readCookieValues(request, STATE_COOKIE);
 
-    if (!code || !returnedState || !verifiedState || verifiedState !== returnedState) {
-      return new Response("No se pudo validar el inicio de sesión de Discord. Vuelve a intentarlo.", {
-        status: 400,
-        headers: {
-          "Content-Type": "text/plain; charset=utf-8",
-          "Cache-Control": "no-store",
-          "Set-Cookie": clearCookie(STATE_COOKIE),
-        },
+    // Puede haber cookies antiguas con el mismo nombre tras cambios de dominio/ruta.
+    // Comprueba todas y acepta únicamente la firma cuyo estado coincida con el de Discord.
+    let verifiedState = null;
+    for (const signedState of stateCookies) {
+      const candidate = await verifySignedValue(signedState, env.SESSION_SECRET);
+      if (candidate && returnedState && candidate === returnedState) {
+        verifiedState = candidate;
+        break;
+      }
+    }
+
+    if (!code || !returnedState || !verifiedState) {
+      const reason = !code
+        ? "missing_code"
+        : !returnedState
+          ? "missing_state"
+          : stateCookies.length === 0
+            ? "missing_state_cookie"
+            : "state_cookie_invalid_or_mismatched";
+
+      console.warn("[OAUTH_CALLBACK] Validación de estado fallida:", {
+        reason,
+        hasCode: Boolean(code),
+        hasReturnedState: Boolean(returnedState),
+        stateCookieCount: stateCookies.length,
       });
+
+      return json({
+        error: "No se pudo validar el inicio de sesión de Discord.",
+        reason,
+        retry: "Vuelve a iniciar sesión desde https://nexus-control-eot.pages.dev",
+      }, 400, { "Set-Cookie": clearCookie(STATE_COOKIE) });
     }
 
     const redirectUri = (env.REDIRECT_URI || new URL("/api/auth/discord/callback", request.url).toString()).trim();
