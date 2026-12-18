@@ -20,9 +20,9 @@ const DEFAULT_CONFIG = {
     { threshold: 100, coins: 20000, xp: 10000, enabled: true }
   ],
   vanity_levels: [
-    { level: 1, requiredUses: 25, roleId: null, rewardText: "Rol exclusivo + insignia Bronce" },
-    { level: 2, requiredUses: 100, roleId: null, rewardText: "Rol exclusivo + recompensa Plata" },
-    { level: 3, requiredUses: 250, roleId: null, rewardText: "Rol exclusivo + recompensa Oro" }
+    { level: 1, requiredUses: 25, roleId: null, rewardText: "Rol exclusivo + insignia Bronce", badgeName: "Bronce", badgeEmoji: "🥉" },
+    { level: 2, requiredUses: 100, roleId: null, rewardText: "Rol exclusivo + recompensa Plata", badgeName: "Plata", badgeEmoji: "🥈" },
+    { level: 3, requiredUses: 250, roleId: null, rewardText: "Rol exclusivo + recompensa Oro", badgeName: "Oro", badgeEmoji: "🥇" }
   ]
 };
 
@@ -65,6 +65,8 @@ function validate(config) {
         return "Revisa los requisitos de los niveles Vanity.";
       if (item.roleId !== null && (typeof item.roleId !== "string" || !/^\d{17,20}$/.test(item.roleId))) return "Hay un ID de rol Vanity no válido.";
       if (typeof item.rewardText !== "string" || item.rewardText.length > 500) return "La descripción de la recompensa es demasiado larga.";
+      if (typeof item.badgeName !== "string" || !item.badgeName.trim() || item.badgeName.length > 40) return "El nombre de la insignia debe tener entre 1 y 40 caracteres.";
+      if (typeof item.badgeEmoji !== "string" || !item.badgeEmoji.trim() || [...item.badgeEmoji].length > 8) return "El emoji de la insignia no es válido.";
     }
     if (!(config.vanity_levels[0].requiredUses < config.vanity_levels[1].requiredUses && config.vanity_levels[1].requiredUses < config.vanity_levels[2].requiredUses))
       return "Los requisitos deben aumentar de un nivel al siguiente.";
