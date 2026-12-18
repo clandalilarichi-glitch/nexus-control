@@ -43,7 +43,7 @@ export async function onRequestPost({ request, env }) {
     const seen = new Set();
     for (const channel of guild.channels) {
       if (!/^\d{17,20}$/.test(channel?.id || "") || typeof channel.name !== "string" ||
-          ![0, 5].includes(channel.type) || seen.has(channel.id)) continue;
+          ![0, 4, 5].includes(channel.type) || seen.has(channel.id)) continue;
       seen.add(channel.id);
       channels.push({
         id: channel.id,
