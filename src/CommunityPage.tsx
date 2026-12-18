@@ -18,6 +18,9 @@ const words: Record<string, string[]> = {
 
 export default function CommunityPage({ onBack, language, guildId }: Props) {
   const c = words[language] ?? words.es;
+  const reactionLabel = ({es:"Emoji de reacción",en:"Reaction emoji",fr:"Emoji de réaction",de:"Reaktions-Emoji",it:"Emoji di reazione",pt:"Emoji de reação"} as Record<string,string>)[language] || "Emoji de reacción";
+  const removeLabel = ({es:"Retirar el rol al quitar la reacción",en:"Remove the role when the reaction is removed",fr:"Retirer le rôle lorsque la réaction est supprimée",de:"Rolle beim Entfernen der Reaktion entfernen",it:"Rimuovi il ruolo quando viene rimossa la reazione",pt:"Remover o cargo ao retirar a reação"} as Record<string,string>)[language] || "Retirar el rol al quitar la reacción";
+  const reactionsLabel = ({es:"Reacciones",en:"Reactions",fr:"Réactions",de:"Reaktionen",it:"Reazioni",pt:"Reações"} as Record<string,string>)[language] || "Reacciones";
   const [type, setType] = useState<"buttons" | "menu" | "reactions">("buttons");
   const [panels, setPanels] = useState<RolePanel[]>([]);
   const [selectedPanelId, setSelectedPanelId] = useState("default");
