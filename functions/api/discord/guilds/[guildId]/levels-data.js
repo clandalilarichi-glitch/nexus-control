@@ -8,17 +8,17 @@ async function authorize(request,env,guildId){
  const p=BigInt(guild.permissions||"0");if(!guild.owner&&(p&ADMINISTRATOR)!==ADMINISTRATOR&&(p&MANAGE_GUILD)!==MANAGE_GUILD)return{error:json({error:"Necesitas permisos para gestionar el servidor."},403)};return{session}
 }
 export async function onRequestPost({request,env,params}){
- const guildId=params.guildId;if(!/^\\d{17,20}$/.test(guildId||""))return json({error:"ID de servidor no válido."},400);
+ const guildId=params.guildId;if(!/^\d{17,20}$/.test(guildId||""))return json({error:"ID de servidor no válido."},400);
  const access=await authorize(request,env,guildId);if(access.error)return access.error;let body;try{body=await request.json()}catch{return json({error:"JSON no válido."},400)}
  const kind=body?.kind;if(!["members","member","history"].includes(kind))return json({error:"Consulta no válida."},400);
  const query=typeof body.query==="string"?body.query.trim().slice(0,80):"",userId=typeof body.userId==="string"?body.userId:"";
  if(kind==="members"&&query.length<2)return json({error:"Escribe al menos 2 caracteres."},400);
- if((kind==="member"||kind==="history")&&!/^\\d{17,20}$/.test(userId))return json({error:"Selecciona un miembro válido."},400);
+ if((kind==="member"||kind==="history")&&!/^\d{17,20}$/.test(userId))return json({error:"Selecciona un miembro válido."},400);
  const requestId=crypto.randomUUID(),key=`levels:data:${guildId}:${requestId}`,record={requestId,guildId,kind,query,userId,status:"pending",createdAt:new Date().toISOString()};
  await env.AUTH_SESSIONS.put(key,JSON.stringify(record),{expirationTtl:300});await addIndex(env,key);return json({requestId,status:"pending"},202)
 }
 export async function onRequestGet({request,env,params}){
- const guildId=params.guildId;if(!/^\\d{17,20}$/.test(guildId||""))return json({error:"ID de servidor no válido."},400);
+ const guildId=params.guildId;if(!/^\d{17,20}$/.test(guildId||""))return json({error:"ID de servidor no válido."},400);
  const access=await authorize(request,env,guildId);if(access.error)return access.error;
  const id=new URL(request.url).searchParams.get("requestId")||"";if(!/^[a-f0-9-]{36}$/i.test(id))return json({error:"Solicitud no válida."},400);
  const raw=await env.AUTH_SESSIONS.get(`levels:data:${guildId}:${id}`);if(!raw)return json({error:"La consulta ha caducado."},404);
