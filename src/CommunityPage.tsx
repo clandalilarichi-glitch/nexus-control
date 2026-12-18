@@ -88,7 +88,7 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
     setType("buttons"); setSelection("single"); setRoles([]); setRoleEmoji(""); setPanelMessage("");
   };
   const savePanel = async (targetEnabled = panelEnabled) => {
-    if (!/^\d{17,20}$/.test(channelId.trim()) || roles.length === 0 || panelSaving) {
+    if (!/^\d{17,20}$/.test(channelId.trim()) || roles.length === 0 || panelSaving || (type === "reactions" && (roles.some(role => !role.emoji.trim()) || new Set(roles.map(role => role.emoji.trim())).size !== roles.length))) {
       setPanelMessage("Indica un canal válido y añade al menos un rol.");
       return;
     }
