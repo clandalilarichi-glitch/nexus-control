@@ -68,8 +68,12 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
   }, [guildId]);
   const addRole = () => {
     if (!name.trim() || !roleId.trim() || roles.length >= 25 || roles.some(r => r.id === roleId.trim())) return;
-    setRoles(current => [...current, { name: name.trim(), id: roleId.trim() }]);
-    setName(""); setRoleId("");
+    if (type === "reactions" && !roleEmoji.trim()) {
+      setPanelMessage(reactionLabel + ": " + (language === "es" ? "indica un emoji para este rol." : "add an emoji for this role."));
+      return;
+    }
+    setRoles(current => [...current, { name: name.trim(), id: roleId.trim(), emoji: roleEmoji.trim(), removeOnReactionRemove: false }]);
+    setName(""); setRoleId(""); setRoleEmoji("");
   };
   const createPanel = () => {
     if (panels.length >= 20) {
@@ -81,7 +85,7 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
     setPanels(current => [...current, next]);
     setSelectedPanelId(id);
     setPanelEnabled(false); setChannelId(""); setImageUrl(""); setTitle(next.title);
-    setType("buttons"); setSelection("single"); setRoles([]); setPanelMessage("");
+    setType("buttons"); setSelection("single"); setRoles([]); setRoleEmoji(""); setPanelMessage("");
   };
   const savePanel = async (targetEnabled = panelEnabled) => {
     if (!/^\d{17,20}$/.test(channelId.trim()) || roles.length === 0 || panelSaving) {
@@ -92,7 +96,7 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
     const currentPanel: RolePanel = {
       id: selectedPanelId, enabled: targetEnabled, channel_id: channelId.trim(), image_url: imageUrl.trim() || null,
       title: title.trim() || "Elige tus roles", type, selection_mode: selection,
-      role_options: roles.map(role => ({ name: role.name, roleId: role.id }))
+      role_options: roles.map(role => ({ name: role.name, roleId: role.id, ...(type === "reactions" ? { emoji: role.emoji, removeOnReactionRemove: role.removeOnReactionRemove } : {}) }))
     };
     const next = [...panels.filter(panel => panel.id !== selectedPanelId), currentPanel];
     try {
