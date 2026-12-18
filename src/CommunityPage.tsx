@@ -106,7 +106,15 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "No se pudo guardar el panel.");
-      setPanels(next); setPanelEnabled(targetEnabled); setPanelMessage(targetEnabled ? c[31] : c[41]);
+      const verificationResponse = await fetch("/api/discord/guilds/" + guildId + "/community", { credentials: "same-origin", cache: "no-store" });
+      const verification = await verificationResponse.json().catch(() => ({}));
+      if (!verificationResponse.ok) throw new Error(verification.error || "No se pudo comprobar el guardado del panel.");
+      const verifiedPanels = Array.isArray(verification.config?.role_panels) ? verification.config.role_panels : [];
+      const verifiedPanel = verifiedPanels.find((panel: RolePanel) => panel.id === selectedPanelId);
+      if (!verifiedPanel || JSON.stringify(verifiedPanel) !== JSON.stringify(currentPanel)) {
+        throw new Error("El panel se envió, pero la lectura posterior no coincide. No se ha podido confirmar el guardado.");
+      }
+      setPanels(verifiedPanels); setPanelEnabled(targetEnabled); setPanelMessage(targetEnabled ? c[31] : c[41]);
     } catch (error) {
       setPanelMessage(error instanceof Error ? error.message : "Error al guardar el panel.");
     } finally { setPanelSaving(false); }
@@ -122,7 +130,13 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "No se pudo desactivar el panel.");
-      setPanels(next); setPanelEnabled(false); setPanelMessage(c[34]);
+      const verificationResponse = await fetch("/api/discord/guilds/" + guildId + "/community", { credentials: "same-origin", cache: "no-store" });
+      const verification = await verificationResponse.json().catch(() => ({}));
+      if (!verificationResponse.ok) throw new Error(verification.error || "No se pudo comprobar la desactivación del panel.");
+      const verifiedPanels = Array.isArray(verification.config?.role_panels) ? verification.config.role_panels : [];
+      const verifiedPanel = verifiedPanels.find((panel: RolePanel) => panel.id === selectedPanelId);
+      if (!verifiedPanel || verifiedPanel.enabled !== false) throw new Error("La desactivación se envió, pero no se ha podido confirmar al volver a leer el panel.");
+      setPanels(verifiedPanels); setPanelEnabled(false); setPanelMessage(c[34]);
     } catch (error) {
       setPanelMessage(error instanceof Error ? error.message : "Error al desactivar el panel.");
     } finally { setPanelSaving(false); }
