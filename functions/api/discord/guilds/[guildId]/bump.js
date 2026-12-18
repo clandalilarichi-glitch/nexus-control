@@ -13,7 +13,14 @@ const DEFAULT_CONFIG = {
   disboard_channel_id: null,
   premium_rewards_enabled: false,
   reward_role_id: null,
-  reward_every: 5
+  reward_every: 5,
+  reward_milestones: [
+    { threshold: 5, coins: 250, xp: 100, enabled: true },
+    { threshold: 10, coins: 600, xp: 250, enabled: true },
+    { threshold: 25, coins: 1500, xp: 600, enabled: true },
+    { threshold: 50, coins: 3500, xp: 1500, enabled: true },
+    { threshold: 100, coins: 8000, xp: 3500, enabled: true }
+  ]
 };
 
 async function authorizeGuild(request, env, guildId) {
@@ -50,6 +57,18 @@ function validate(config) {
   if ("premium_rewards_enabled" in config && typeof config.premium_rewards_enabled !== "boolean") return "premium_rewards_enabled debe ser booleano.";
   if ("reward_role_id" in config && config.reward_role_id !== null && (typeof config.reward_role_id !== "string" || !/^[0-9]{17,20}$/.test(config.reward_role_id))) return "El ID del rol de recompensa no es válido.";
   if ("reward_every" in config && (!Number.isInteger(config.reward_every) || config.reward_every < 2 || config.reward_every > 100)) return "La frecuencia de recompensa debe estar entre 2 y 100 bumps.";
+  if ("reward_milestones" in config) {
+    if (!Array.isArray(config.reward_milestones) || config.reward_milestones.length > 20) return "Puedes configurar hasta 20 hitos de recompensa.";
+    const seen = new Set();
+    for (const item of config.reward_milestones) {
+      if (!item || !Number.isInteger(item.threshold) || item.threshold < 1 || item.threshold > 1000000 ||
+          !Number.isSafeInteger(item.coins) || item.coins < 0 || item.coins > 1000000000 ||
+          !Number.isSafeInteger(item.xp) || item.xp < 0 || item.xp > 1000000000 ||
+          typeof item.enabled !== "boolean" || (!item.coins && !item.xp)) return "Revisa los importes y umbrales de las recompensas.";
+      if (seen.has(item.threshold)) return "No puedes repetir un mismo hito.";
+      seen.add(item.threshold);
+    }
+  }
   return null;
 }
 

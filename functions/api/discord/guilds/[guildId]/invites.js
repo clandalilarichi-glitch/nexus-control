@@ -11,10 +11,18 @@ const DEFAULT_CONFIG = {
   welcome_message: "¡Bienvenido/a {user}! Invitado por {inviter}.",
   welcome_image_url: "",
   invite_rewards: [],
+  invite_milestones: [
+    { threshold: 3, coins: 300, xp: 150, enabled: true },
+    { threshold: 5, coins: 600, xp: 300, enabled: true },
+    { threshold: 10, coins: 1500, xp: 750, enabled: true },
+    { threshold: 25, coins: 4000, xp: 2000, enabled: true },
+    { threshold: 50, coins: 9000, xp: 4500, enabled: true },
+    { threshold: 100, coins: 20000, xp: 10000, enabled: true }
+  ],
   vanity_levels: [
-    { level: 1, requiredUses: 25, roleId: null, rewardText: "Rol exclusivo + insignia Bronce" },
-    { level: 2, requiredUses: 100, roleId: null, rewardText: "Rol exclusivo + recompensa Plata" },
-    { level: 3, requiredUses: 250, roleId: null, rewardText: "Rol exclusivo + recompensa Oro" }
+    { level: 1, requiredUses: 25, roleId: null, rewardText: "Rol exclusivo + insignia Bronce", badgeName: "Bronce", badgeEmoji: "🥉" },
+    { level: 2, requiredUses: 100, roleId: null, rewardText: "Rol exclusivo + recompensa Plata", badgeName: "Plata", badgeEmoji: "🥈" },
+    { level: 3, requiredUses: 250, roleId: null, rewardText: "Rol exclusivo + recompensa Oro", badgeName: "Oro", badgeEmoji: "🥇" }
   ]
 };
 
@@ -57,9 +65,23 @@ function validate(config) {
         return "Revisa los requisitos de los niveles Vanity.";
       if (item.roleId !== null && (typeof item.roleId !== "string" || !/^\d{17,20}$/.test(item.roleId))) return "Hay un ID de rol Vanity no válido.";
       if (typeof item.rewardText !== "string" || item.rewardText.length > 500) return "La descripción de la recompensa es demasiado larga.";
+      if (typeof item.badgeName !== "string" || !item.badgeName.trim() || item.badgeName.length > 40) return "El nombre de la insignia debe tener entre 1 y 40 caracteres.";
+      if (typeof item.badgeEmoji !== "string" || !item.badgeEmoji.trim() || [...item.badgeEmoji].length > 8) return "El emoji de la insignia no es válido.";
     }
     if (!(config.vanity_levels[0].requiredUses < config.vanity_levels[1].requiredUses && config.vanity_levels[1].requiredUses < config.vanity_levels[2].requiredUses))
       return "Los requisitos deben aumentar de un nivel al siguiente.";
+  }
+  if ("invite_milestones" in config) {
+    if (!Array.isArray(config.invite_milestones) || config.invite_milestones.length > 20) return "Puedes configurar hasta 20 hitos de recompensa.";
+    const seen = new Set();
+    for (const item of config.invite_milestones) {
+      if (!item || !Number.isInteger(item.threshold) || item.threshold < 1 || item.threshold > 1000000 ||
+          !Number.isSafeInteger(item.coins) || item.coins < 0 || item.coins > 1000000000 ||
+          !Number.isSafeInteger(item.xp) || item.xp < 0 || item.xp > 1000000000 ||
+          typeof item.enabled !== "boolean" || (!item.coins && !item.xp)) return "Revisa los importes y umbrales de las recompensas.";
+      if (seen.has(item.threshold)) return "No puedes repetir un mismo hito.";
+      seen.add(item.threshold);
+    }
   }
   if ("invite_rewards" in config) {
     if (!Array.isArray(config.invite_rewards) || config.invite_rewards.length > 10) return "Puedes configurar hasta 10 recompensas por invitaciones.";
