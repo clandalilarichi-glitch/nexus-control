@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { NexusLanguage } from "./data/moduleTranslations";
+import DiscordRoleSelect from "./DiscordRoleSelect";
 
 type Props={onBack:()=>void;language:NexusLanguage;guildId:string};
 type Level={level:number;requiredUses:number;roleId:string|null;rewardText:string};
@@ -67,7 +68,7 @@ export default function InvitesPage({onBack,language,guildId}:Props){
     <p className="soft-status">{t[26]}</p>
     {config.invite_rewards.map((reward,index)=><div className="community-form-grid levels-fields" key={index}>
      <label className="field-label">{t[27]}<input type="number" min="1" max="1000000" value={reward.requiredInvites} onChange={e=>patchInviteReward(index,{requiredInvites:Number(e.target.value)})}/></label>
-     <label className="field-label">{t[28]}<input value={reward.roleId} onChange={e=>patchInviteReward(index,{roleId:e.target.value})} placeholder="123456789012345678"/></label>
+     <label className="field-label">{t[28]}<DiscordRoleSelect guildId={guildId} language={language} value={reward.roleId?[reward.roleId]:[]} onChange={ids=>patchInviteReward(index,{roleId:ids[0]||""})}/></label>
      <label className="field-label">{t[29]}<input maxLength={500} value={reward.rewardText} onChange={e=>patchInviteReward(index,{rewardText:e.target.value})}/></label>
      <button type="button" className="secondary-button" onClick={()=>setConfig(v=>({...v,invite_rewards:v.invite_rewards.filter((_,i)=>i!==index)}))}>{t[31]}</button>
     </div>)}
@@ -79,7 +80,7 @@ export default function InvitesPage({onBack,language,guildId}:Props){
     <div className="card-heading"><div><h3>{t[12]}</h3></div></div>
     {config.vanity_levels.map((level,index)=><div className="community-form-grid levels-fields" key={level.level}>
      <label className="field-label">{t[16+index]} · {t[13]}<input type="number" min="1" max="1000000" value={level.requiredUses} onChange={e=>patchLevel(index,{requiredUses:Number(e.target.value)})}/></label>
-     <label className="field-label">{t[14]}<input value={level.roleId||""} onChange={e=>patchLevel(index,{roleId:e.target.value||null})} placeholder="123456789012345678"/></label>
+     <label className="field-label">{t[14]}<DiscordRoleSelect guildId={guildId} language={language} value={level.roleId?[level.roleId]:[]} onChange={ids=>patchLevel(index,{roleId:ids[0]||null})}/></label>
      <label className="field-label">{t[15]}<input maxLength={500} value={level.rewardText} onChange={e=>patchLevel(index,{rewardText:e.target.value})}/></label>
     </div>)}
    </section>
