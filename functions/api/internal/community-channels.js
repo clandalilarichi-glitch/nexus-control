@@ -43,7 +43,7 @@ export async function onRequestPost({ request, env }) {
     const seen = new Set();
     for (const channel of guild.channels) {
       if (!/^\d{17,20}$/.test(channel?.id || "") || typeof channel.name !== "string" ||
-          ![0, 5].includes(channel.type) || seen.has(channel.id)) continue;
+          ![0, 4, 5].includes(channel.type) || seen.has(channel.id)) continue;
       seen.add(channel.id);
       channels.push({
         id: channel.id,
@@ -52,21 +52,30 @@ export async function onRequestPost({ request, env }) {
         position: Number.isFinite(channel.position) ? channel.position : 0
       });
     }
-    // Do not erase a previously valid channel list during a partial/empty sync.
-    if (channels.length === 0) continue;
+    const roles = [];
+    const seenRoles = new Set();
+    for (const role of guild.roles || []) {
+      if (!/^\d{17,20}$/.test(role?.id || "") || typeof role.name !== "string" || seenRoles.has(role.id)) continue;
+      seenRoles.add(role.id);
+      roles.push({ id: role.id, name: role.name.slice(0, 100), position: Number.isFinite(role.position) ? role.position : 0 });
+    }
+    // Do not erase previously valid data during a partial/empty sync.
+    if (channels.length === 0 && roles.length === 0) continue;
 
     channels.sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
+    roles.sort((a, b) => b.position - a.position || a.name.localeCompare(b.name));
     // Channel selectors only need a KV write when the actual channel data changes.
     // The bot polls every minute; rewriting identical data would exhaust the daily KV
     // write quota without providing any benefit.
     const key = PREFIX + guild.guildId;
     const nextChannels = JSON.stringify(channels);
+    const nextRoles = JSON.stringify(roles);
     const previousRaw = await env.AUTH_SESSIONS.get(key);
     let unchanged = false;
     if (previousRaw) {
       try {
         const previous = JSON.parse(previousRaw);
-        unchanged = JSON.stringify(previous.channels) === nextChannels;
+        unchanged = JSON.stringify(previous.channels || []) === nextChannels && JSON.stringify(previous.roles || []) === nextRoles;
       } catch {
         unchanged = false;
       }
@@ -76,6 +85,7 @@ export async function onRequestPost({ request, env }) {
     await env.AUTH_SESSIONS.put(key, JSON.stringify({
       guildId: guild.guildId,
       channels,
+      roles,
       updatedAt: new Date().toISOString()
     }));
     saved += 1;

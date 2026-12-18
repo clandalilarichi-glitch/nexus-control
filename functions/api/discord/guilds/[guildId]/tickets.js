@@ -10,6 +10,10 @@ const DEFAULT_CONFIG = {
   open_channel_id: null,
   closed_channel_id: null,
   staff_role_ids: [],
+  support_role_ids: [],
+  reports_role_ids: [],
+  questions_role_ids: [],
+  category_roles_configured: false,
   log_channel_id: null,
   image_url: "",
   panel_title: "Centro de tickets",
@@ -49,7 +53,9 @@ function validate(config) {
   for (const key of ["panel_channel_id", "category_id", "open_channel_id", "closed_channel_id", "log_channel_id"]) {
     if (key in config && config[key] !== null && (typeof config[key] !== "string" || !/^\d{17,20}$/.test(config[key]))) return key + " no es un ID de Discord válido.";
   }
-  if ("staff_role_ids" in config && (!Array.isArray(config.staff_role_ids) || config.staff_role_ids.length > 20 || config.staff_role_ids.some(id => typeof id !== "string" || !/^\d{17,20}$/.test(id)) || new Set(config.staff_role_ids).size !== config.staff_role_ids.length)) return "Selecciona hasta 20 roles de staff válidos, sin duplicados.";
+  for (const key of ["staff_role_ids", "support_role_ids", "reports_role_ids", "questions_role_ids"]) {
+    if (key in config && (!Array.isArray(config[key]) || config[key].length > 20 || config[key].some(id => typeof id !== "string" || !/^\d{17,20}$/.test(id)) || new Set(config[key]).size !== config[key].length)) return "Selecciona hasta 20 roles válidos por categoría, sin duplicados.";
+  }
   for (const key of ["panel_title", "panel_description"]) {
     if (key in config && (typeof config[key] !== "string" || !config[key].trim() || config[key].length > (key === "panel_title" ? 80 : 1000))) return key + " contiene un texto no válido.";
   }
@@ -83,6 +89,8 @@ export async function onRequestPut({ request, env, params }) {
   const raw = await env.AUTH_SESSIONS.get(key);
   if (raw) { try { current = JSON.parse(raw); } catch { current = { config: DEFAULT_CONFIG }; } }
   const config = { ...DEFAULT_CONFIG, ...(current.config || {}), ...body };
+  config.staff_role_ids = [...new Set([...(config.support_role_ids || []), ...(config.reports_role_ids || []), ...(config.questions_role_ids || [])])];
+  config.category_roles_configured = true;
   const saved = { guildId, config, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(key, JSON.stringify(saved));
   return json({ success: true, ...saved });
