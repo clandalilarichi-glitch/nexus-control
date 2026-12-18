@@ -10,6 +10,9 @@ const DEFAULT_CONFIG = {
   open_channel_id: null,
   closed_channel_id: null,
   staff_role_ids: [],
+  support_role_ids: [],
+  reports_role_ids: [],
+  questions_role_ids: [],
   log_channel_id: null,
   image_url: "",
   panel_title: "Centro de tickets",
@@ -83,6 +86,7 @@ export async function onRequestPut({ request, env, params }) {
   const raw = await env.AUTH_SESSIONS.get(key);
   if (raw) { try { current = JSON.parse(raw); } catch { current = { config: DEFAULT_CONFIG }; } }
   const config = { ...DEFAULT_CONFIG, ...(current.config || {}), ...body };
+  config.staff_role_ids = [...new Set([...(config.support_role_ids || []), ...(config.reports_role_ids || []), ...(config.questions_role_ids || [])])];
   const saved = { guildId, config, updatedAt: new Date().toISOString() };
   await env.AUTH_SESSIONS.put(key, JSON.stringify(saved));
   return json({ success: true, ...saved });
