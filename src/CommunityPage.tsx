@@ -60,7 +60,7 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
         setImageUrl(panel.image_url || "");
         setTitle(panel.title || "Elige tus roles");
         setType(panel.type === "menu" || panel.type === "reactions" ? panel.type : "buttons");
-        setSelection(panel.selection_mode === "multiple" ? "multiple" : "single");
+        setSelection(panel.type === "reactions" || panel.selection_mode === "multiple" ? "multiple" : "single");
         setRoles(Array.isArray(panel.role_options) ? panel.role_options.map((role) => ({ name: role.name, id: role.roleId, emoji: role.emoji || "", removeOnReactionRemove: role.removeOnReactionRemove === true || role.remove_on_reaction_remove === true })) : []);
       })
       .catch((error) => { if (active) setPanelMessage(error.message); });
@@ -95,7 +95,7 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
     setPanelSaving(true); setPanelMessage("");
     const currentPanel: RolePanel = {
       id: selectedPanelId, enabled: targetEnabled, channel_id: channelId.trim(), image_url: imageUrl.trim() || null,
-      title: title.trim() || "Elige tus roles", type, selection_mode: selection,
+      title: title.trim() || "Elige tus roles", type, selection_mode: type === "reactions" ? "multiple" : selection,
       role_options: roles.map(role => ({ name: role.name, roleId: role.id, ...(type === "reactions" ? { emoji: role.emoji, removeOnReactionRemove: role.removeOnReactionRemove } : {}) }))
     };
     const next = [...panels.filter(panel => panel.id !== selectedPanelId), currentPanel];
@@ -161,7 +161,7 @@ export default function CommunityPage({ onBack, language, guildId }: Props) {
         <button className="primary-button" onClick={createPanel} disabled={panels.length>=20 || panelSaving}>＋ {c[36]}</button>
       </div>
       <div className="community-form-grid">
-        <label>{c[14]}<div className="community-choice-row"><button className={"filter-chip "+(type==="buttons"?"selected":"")} onClick={()=>setType("buttons")}>{c[15]}</button><button className={"filter-chip "+(type==="menu"?"selected":"")} onClick={()=>setType("menu")}>{c[16]} <span className="eyebrow">PREMIUM</span></button><button className={"filter-chip "+(type==="reactions"?"selected":"")} onClick={()=>setType("reactions")}>{reactionsLabel}</button></div></label>
+        <label>{c[14]}<div className="community-choice-row"><button className={"filter-chip "+(type==="buttons"?"selected":"")} onClick={()=>setType("buttons")}>{c[15]}</button><button className={"filter-chip "+(type==="menu"?"selected":"")} onClick={()=>setType("menu")}>{c[16]} <span className="eyebrow">PREMIUM</span></button><button className={"filter-chip "+(type==="reactions"?"selected":"")} onClick={()=>{setType("reactions");setSelection("multiple");}}>{reactionsLabel}</button></div></label>
         {type==="menu" && <label>{c[17]}<div className="community-choice-row"><button className={"filter-chip "+(selection==="single"?"selected":"")} onClick={()=>setSelection("single")}>{c[18]}</button><button className={"filter-chip "+(selection==="multiple"?"selected":"")} onClick={()=>setSelection("multiple")}>{c[19]} <span className="eyebrow">PREMIUM</span></button></div></label>}
         <label>{c[20]}<input className="community-input" value={title} onChange={e=>setTitle(e.target.value)} maxLength={80}/></label>
         <label>{c[21]}<input className="community-input" value={name} onChange={e=>setName(e.target.value)} placeholder="Gamer"/></label>{type==="reactions" && <label>{reactionLabel}<input className="community-input" value={roleEmoji} onChange={e=>setRoleEmoji(e.target.value)} placeholder="🎮 o <:emoji:id>" maxLength={100}/></label>}
