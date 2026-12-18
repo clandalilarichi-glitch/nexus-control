@@ -68,7 +68,25 @@ export async function onRequestGet({ request, env }) {
         redirect_uri: redirectUri,
       }),
     });
-    if (!tokenResponse.ok) throw new Error("Discord no aceptó el código de autorización.");
+    if (!tokenResponse.ok) {
+      let discordError = {};
+      try {
+        discordError = await tokenResponse.json();
+      } catch {
+        discordError = {};
+      }
+      const errorCode = typeof discordError.error === "string" ? discordError.error : "unknown";
+      console.error("[OAUTH_CALLBACK] Discord rechazó el intercambio del código:", {
+        httpStatus: tokenResponse.status,
+        error: errorCode,
+      });
+      return json({
+        error: "Discord no aceptó el código de autorización.",
+        oauth_error: errorCode,
+        http_status: tokenResponse.status,
+        retry: "Comprueba la configuración OAuth de la aplicación de Discord antes de volver a intentarlo.",
+      }, 502, { "Set-Cookie": clearCookie(STATE_COOKIE) });
+    }
     const tokens = await tokenResponse.json();
 
     const userResponse = await fetch("https://discord.com/api/v10/users/@me", {
