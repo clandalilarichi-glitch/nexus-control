@@ -15,6 +15,7 @@ const copy: Record<string,string[]> = {
 
 export default function VotesPage({onBack,language,guildId}:Props) {
   const t=copy[language]||copy.es;
+  const webhookUrl = typeof window !== "undefined" ? window.location.origin + "/api/webhooks/topgg" : "/api/webhooks/topgg";
   const [config,setConfig]=useState<Config>(defaults);
   const [loading,setLoading]=useState(false);
   const [saving,setSaving]=useState(false);
@@ -61,7 +62,7 @@ export default function VotesPage({onBack,language,guildId}:Props) {
       </section>
       <section className="content-card community-role-card levels-card">
         <div className="card-heading"><div><h3>{t[18]}</h3><p>{t[19]}</p></div></div>
-        <div className="soft-status">/api/webhooks/topgg</div>
+        <div className="soft-status">{webhookUrl}</div>
       </section>
       <section className="levels-save-row"><button className="primary-button" onClick={save} disabled={saving}>{saving?t[12]:t[10]}</button>{message&&<span className="soft-status">{message}</span>}</section>
     </>}
