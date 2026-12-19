@@ -853,37 +853,39 @@ function FaqPage({query,setQuery,openFaq,setOpenFaq,language}:{query:string;setQ
 }
 
 function WebAnalyticsPage({language}:{language:string}) {
-  const [data,setData]=useState<any>(null);
-  const [loading,setLoading]=useState(true);
-  const [error,setError]=useState("");
+  const [data,setData]=useState<any>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[days,setDays]=useState(30);
   const en=language==="en";
-  useEffect(()=>{
-    let active=true;
-    fetch("/api/owner/web-analytics",{credentials:"same-origin",cache:"no-store"})
+  useEffect(()=>{let active=true;setLoading(true);setError("");
+    fetch(`/api/owner/web-analytics?days=${days}`,{credentials:"same-origin",cache:"no-store"})
       .then(async response=>{const body=await response.json().catch(()=>({}));if(!response.ok)throw new Error(body.error||"No se pudieron cargar las estadísticas.");return body;})
-      .then(body=>{if(active)setData(body);})
-      .catch(reason=>{if(active)setError(reason.message||"Error de conexión.");})
+      .then(body=>{if(active)setData(body);}).catch(reason=>{if(active)setError(reason.message||"Error de conexión.");})
       .finally(()=>{if(active)setLoading(false);});
     return ()=>{active=false;};
-  },[]);
+  },[days]);
   const number=(value:number)=>new Intl.NumberFormat(en?"en-US":"es-ES").format(value||0);
+  const trend=data?.trend||[],maxViews=Math.max(1,...trend.map((item:any)=>Number(item.views)||0));
+  const points=trend.map((item:any,index:number)=>`${trend.length<2?50:index*100/(trend.length-1)},${92-(Number(item.views)||0)*82/maxViews}`).join(" ");
+  const ranges=[{value:1,label:en?"Today":"Hoy"},{value:7,label:en?"7 days":"7 días"},{value:30,label:en?"30 days":"30 días"},{value:365,label:en?"12 months":"12 meses"}];
   return <section className="page-section">
     <div className="page-heading"><div><span className="eyebrow">PRIVATE · OWNER ONLY</span><h1>NEXUS WEB ANALYTICS</h1><p>{en?"Website traffic and audience overview.":"Estadísticas de visitas y actividad de la web."}</p></div></div>
+    <div className="news-filter-buttons analytics-range" role="group" aria-label={en?"Date range":"Periodo"}>{ranges.map(item=><button key={item.value} className={days===item.value?"active":""} onClick={()=>setDays(item.value)}>{item.label}</button>)}</div>
     {loading?<div className="empty-state">{en?"Loading analytics…":"Cargando estadísticas…"}</div>:error?<div className="empty-state">{error}</div>:data?.configured===false?
-      <div className="empty-state"><b>{en?"Database setup required":"Falta configurar la base de datos"}</b><span>{en?"Create the Cloudflare D1 database, apply migrations/0001_web_analytics.sql and bind it as NEXUS_ANALYTICS.":"Crea la base de datos D1 en Cloudflare, aplica migrations/0001_web_analytics.sql y vincúlala con el nombre NEXUS_ANALYTICS."}</span></div>:
-      <><div className="stats-grid">
+      <div className="empty-state"><b>{en?"Database setup required":"Falta configurar la base de datos"}</b><span>{en?"Bind the Cloudflare D1 database as NEXUS_ANALYTICS.":"Vincula la base de datos D1 de Cloudflare con el nombre NEXUS_ANALYTICS."}</span></div>:
+      <>
+      <div className="stats-grid">
         <article className="stat-card"><span>{en?"Total page views":"Visitas totales"}</span><strong>{number(data?.totals?.pageViews)}</strong></article>
+        <article className="stat-card"><span>{en?"Views in selected period":"Visitas del periodo"}</span><strong>{number(data?.totals?.periodViews)}</strong></article>
+        <article className="stat-card"><span>{en?"Unique visitors · period":"Visitantes únicos · periodo"}</span><strong>{number(data?.totals?.periodVisitors)}</strong></article>
         <article className="stat-card"><span>{en?"Today's page views":"Visitas de hoy"}</span><strong>{number(data?.totals?.today)}</strong></article>
-        <article className="stat-card"><span>{en?"Unique visitors":"Visitantes únicos"}</span><strong>{number(data?.totals?.uniqueVisitors)}</strong></article>
-        <article className="stat-card"><span>{en?"Unique visitors today":"Visitantes únicos hoy"}</span><strong>{number(data?.totals?.todayUniqueVisitors)}</strong></article>
       </div>
+      <div className="panel-card"><h2>{en?"Traffic trend":"Evolución del tráfico"}</h2>{trend.length?<><div style={{width:"100%",overflow:"hidden"}}><svg viewBox="0 0 100 100" role="img" aria-label={en?"Daily page views chart":"Gráfica diaria de visitas"} style={{width:"100%",height:"190px",overflow:"visible"}}><polyline points={points} fill="none" stroke="#38bdf8" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round"/>{trend.map((item:any,index:number)=><circle key={item.date} cx={trend.length<2?50:index*100/(trend.length-1)} cy={92-(Number(item.views)||0)*82/maxViews} r="1.8" fill="#8b5cf6"><title>{item.date}: {number(item.views)} {en?"views":"visitas"}</title></circle>)}</svg></div><p>{trend[0].date} — {trend[trend.length-1].date}</p></>:<p>{en?"No activity yet.":"Todavía no hay actividad."}</p>}</div>
       <div className="panel-card"><h2>{en?"Top pages":"Páginas más visitadas"}</h2>{(data?.pages||[]).length?data.pages.map((item:any)=><p key={item.path}>{item.path} · {number(item.views)}</p>):<p>{en?"No visits recorded yet.":"Todavía no hay visitas registradas."}</p>}</div>
       <div className="stats-grid">
         <article className="panel-card"><h2>{en?"Countries":"Países"}</h2>{(data?.countries||[]).length?data.countries.map((item:any)=><p key={item.country}>{item.country} · {number(item.views)}</p>):<p>—</p>}</article>
         <article className="panel-card"><h2>{en?"Traffic sources":"Fuentes de tráfico"}</h2>{(data?.referrers||[]).length?data.referrers.map((item:any)=><p key={item.source}>{item.source} · {number(item.views)}</p>):<p>—</p>}</article>
         <article className="panel-card"><h2>{en?"Devices":"Dispositivos"}</h2>{(data?.devices||[]).length?data.devices.map((item:any)=><p key={item.device}>{item.device} · {number(item.views)}</p>):<p>—</p>}</article>
       </div>
-      <div className="panel-card"><h2>{en?"Daily activity · last 30 days":"Actividad diaria · últimos 30 días"}</h2>{(data?.trend||[]).length?data.trend.map((item:any)=><p key={item.date}>{item.date} · {number(item.views)}</p>):<p>{en?"No activity yet.":"Todavía no hay actividad."}</p>}</div>
-      </>}
+      </>
+    }
   </section>;
 }
