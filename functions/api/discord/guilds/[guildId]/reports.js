@@ -42,6 +42,7 @@ function validate(config) {
   if ("enabled" in config && typeof config.enabled !== "boolean") return "enabled debe ser booleano.";
   if ("anonymous_reports" in config && typeof config.anonymous_reports !== "boolean") return "anonymous_reports debe ser booleano.";
   if ("report_channel_id" in config && config.report_channel_id !== null && (typeof config.report_channel_id !== "string" || !/^\d{17,20}$/.test(config.report_channel_id))) return "El canal de reportes no es válido.";
+  if (config.enabled === true && (typeof config.report_channel_id !== "string" || !/^\d{17,20}$/.test(config.report_channel_id))) return "Selecciona un canal privado para recibir los reportes.";
   if ("staff_role_ids" in config && !validIds(config.staff_role_ids)) return "Los roles del equipo de reportes no son válidos.";
   if ("custom_categories" in config && (!Array.isArray(config.custom_categories) || config.custom_categories.length > 20 || config.custom_categories.some(value => typeof value !== "string" || value.trim().length < 2 || value.trim().length > 40))) return "Las categorías personalizadas no son válidas.";
   return null;
