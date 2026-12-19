@@ -22,6 +22,7 @@ import TournamentsPage from "./TournamentsPage";
 import GiveawaysPage from "./GiveawaysPage";
 import CalendarPage from "./CalendarPage";
 import TemporaryRolesPage from "./TemporaryRolesPage";
+import AntiScamPage from "./AntiScamPage";
 import InvitesPage from "./InvitesPage";
 import VerificationPage from "./VerificationPage";
 import BumpPage from "./BumpPage";
@@ -648,6 +649,7 @@ function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModu
   if (module.id === "torneos") return <TournamentsPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "sorteos") return <GiveawaysPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "roles-temporales") return <TemporaryRolesPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "anti-estafas") return <AntiScamPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "calendario") return <CalendarPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "invitaciones-vanity") return <InvitesPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "verificacion") return <VerificationPage onBack={onBack} language={language} guildId={guildId}/>;
