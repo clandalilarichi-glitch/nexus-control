@@ -37,6 +37,7 @@ function validate(config){
     if("cooldown_minutes" in options&&(!Number.isInteger(options.cooldown_minutes)||options.cooldown_minutes<5||options.cooldown_minutes>1440))return"El tiempo de espera debe estar entre 5 y 1440 minutos.";
   }
   if(config.enabled===true&&(!validSnowflake(config.review_channel_id)||!validSnowflake(config.publish_channel_id)))return"Selecciona el canal privado de revisión y el canal público de publicación.";
+  if(config.enabled===true&&config.review_channel_id===config.publish_channel_id)return"El canal privado de revisión y el canal público de publicación deben ser distintos.";
   return null;
 }
 export async function onRequestGet({request,env,params}){
