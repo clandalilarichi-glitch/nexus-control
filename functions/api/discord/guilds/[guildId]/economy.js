@@ -165,20 +165,27 @@ function validate(body) {
   if (rpg.missions !== undefined) {
     if (!Array.isArray(rpg.missions) || rpg.missions.length > 500) return "El catálogo admite entre 1 y 500 misiones RPG.";
     const keys = new Set();
-    const objectives = new Set(["fishing","mining","exploration","woodcutting","crafting","pet_adventure","profession_work","trading","club_contribution","golem_collect","hunting"]);
+    const objectives = new Set(["fishing","mining","exploration","woodcutting","crafting","pet_adventure","profession_work","trading","club_contribution","golem_collect","hunting","messages","daily","xp_earned","level_up","voice_minutes","bump","vote"]);
     const availableItems = new Set((Array.isArray(rpg.items) ? rpg.items : []).filter(item => item.active).map(item => item.item_key));
     for (const mission of rpg.missions) {
       if (!mission || !/^[a-z0-9_]{2,100}$/.test(mission.mission_key || "") || keys.has(mission.mission_key)) return "Cada misión necesita una clave única válida.";
       keys.add(mission.mission_key);
       if (typeof mission.title !== "string" || !mission.title.trim() || mission.title.length > 160 ||
           typeof mission.description !== "string" || !mission.description.trim() || mission.description.length > 500 ||
-          !["daily","weekly","event","story"].includes(mission.mission_type) ||
+          !["daily","weekly","event","story","achievement"].includes(mission.mission_type) ||
           !objectives.has(mission.objective_type) ||
           !Number.isSafeInteger(mission.target) || mission.target < 1 || mission.target > 1000000000 ||
           !Number.isSafeInteger(mission.reward_coins) || mission.reward_coins < 0 || mission.reward_coins > 1000000000 ||
           !Number.isSafeInteger(mission.reward_xp) || mission.reward_xp < 0 || mission.reward_xp > 1000000000 ||
-          typeof mission.active !== "boolean" || !Array.isArray(mission.reward_items) || mission.reward_items.length > 20)
+          typeof mission.active !== "boolean" || (mission.metadata !== undefined && (!mission.metadata || typeof mission.metadata !== "object" || Array.isArray(mission.metadata))) || !Array.isArray(mission.reward_items) || mission.reward_items.length > 20)
         return "Los datos de una misión RPG no son válidos.";
+      const metadata = mission.metadata || {};
+      if ((metadata.category !== undefined && (typeof metadata.category !== "string" || metadata.category.length > 60)) ||
+          (metadata.secret !== undefined && typeof metadata.secret !== "boolean") ||
+          (metadata.premium_only !== undefined && typeof metadata.premium_only !== "boolean") ||
+          (metadata.title_reward !== undefined && (typeof metadata.title_reward !== "string" || metadata.title_reward.length > 120)) ||
+          (metadata.title_key !== undefined && (typeof metadata.title_key !== "string" || !/^[a-z0-9_]{2,100}$/.test(metadata.title_key))))
+        return "Los metadatos de un logro o desafío no son válidos.";
       const rewardKeys = new Set();
       for (const reward of mission.reward_items) {
         if (!reward || !availableItems.has(reward.item_key) || rewardKeys.has(reward.item_key) ||
