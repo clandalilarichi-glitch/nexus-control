@@ -12,5 +12,12 @@
       "binding": "TOPGG_VOTES",
       "id": "88602b27971646c495cce78ee1cbd968"
     }
+  ],
+  "d1_databases": [
+    {
+      "binding": "NEXUS_ANALYTICS",
+      "database_name": "nexus-analytics",
+      "database_id": "0c8b18ae-8549-4574-be21-b2d232681f06"
+    }
   ]
 }
