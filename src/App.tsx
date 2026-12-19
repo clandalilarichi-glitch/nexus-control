@@ -18,6 +18,7 @@ import TicketsPage from "./TicketsPage";
 import PartnersPage from "./PartnersPage";
 import AlliancesPage from "./AlliancesPage";
 import AffiliationsPage from "./AffiliationsPage";
+import TournamentsPage from "./TournamentsPage";
 import InvitesPage from "./InvitesPage";
 import VerificationPage from "./VerificationPage";
 import BumpPage from "./BumpPage";
@@ -640,6 +641,7 @@ function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModu
   if (module.id === "socios") return <PartnersPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "alianzas") return <AlliancesPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "afiliaciones") return <AffiliationsPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "torneos") return <TournamentsPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "invitaciones-vanity") return <InvitesPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "verificacion") return <VerificationPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "bump") return <BumpPage onBack={onBack} language={language} guildId={guildId}/>;
