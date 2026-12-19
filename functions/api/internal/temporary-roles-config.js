@@ -1,0 +1,5 @@
+import {json} from "../../_lib/auth.js";
+import {readBotGuildRecords} from "../../_lib/bot-guild-records.js";
+const PREFIX="temporary-roles:config:";
+async function equal(a,b){const e=new TextEncoder();const [x,y]=await Promise.all([crypto.subtle.digest("SHA-256",e.encode(a)),crypto.subtle.digest("SHA-256",e.encode(b))]);const l=new Uint8Array(x),r=new Uint8Array(y);let d=0;for(let i=0;i<l.length;i++)d|=l[i]^r[i];return d===0;}
+export async function onRequestGet({request,env}){try{const secret=env.BOT_STATS_SECRET;if(!secret)return json({error:"Integración no configurada."},503);const h=request.headers.get("Authorization")||"",token=h.startsWith("Bearer ")?h.slice(7):"";if(!token||!(await equal(token,secret)))return json({error:"No autorizado."},401);if(!env.AUTH_SESSIONS)return json({error:"Almacenamiento no disponible."},503);const configs=await readBotGuildRecords(env,PREFIX);return json({configs:configs.filter(x=>x?.guildId&&x?.config&&x?.updatedAt)});}catch(e){console.error("[CONTROL] temporary-roles-config:",e);return json({error:"Error interno."},500);}}
