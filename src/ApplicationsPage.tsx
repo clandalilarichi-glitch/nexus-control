@@ -54,10 +54,10 @@ export default function ApplicationsPage({onBack,language,guildId}:Props) {
     fetch("/api/discord/guilds/"+guildId+"/applications",{credentials:"same-origin",cache:"no-store"})
       .then(async response=>{
         const data=await response.json();
-        if(!response.ok) throw new Error(data.error||t[25]);
+        if(!response.ok) throw new Error(data.error||t[24]);
         if(active) setConfig({...defaults,...data.config,premium_options:{...defaults.premium_options,...data.config?.premium_options},positions:Array.isArray(data.config?.positions)?data.config.positions:DEFAULT_POSITIONS});
       })
-      .catch(error=>{if(active)setMessage(error instanceof Error?error.message:t[25]);})
+      .catch(error=>{if(active)setMessage(error instanceof Error?error.message:t[24]);})
       .finally(()=>{if(active)setLoading(false);});
     return ()=>{active=false;};
   },[guildId,t]);
@@ -80,11 +80,11 @@ export default function ApplicationsPage({onBack,language,guildId}:Props) {
     try {
       const response=await fetch("/api/discord/guilds/"+guildId+"/applications",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(config)});
       const data=await response.json();
-      if(!response.ok) throw new Error(data.error||t[25]);
+      if(!response.ok) throw new Error(data.error||t[24]);
       setConfig({...defaults,...data.config,premium_options:{...defaults.premium_options,...data.config?.premium_options}});
-      setMessage(t[24]);
+      setMessage(t[23]);
     } catch(error) {
-      setMessage(error instanceof Error?error.message:t[25]);
+      setMessage(error instanceof Error?error.message:t[24]);
     } finally {setSaving(false);}
   }
 
@@ -92,7 +92,7 @@ export default function ApplicationsPage({onBack,language,guildId}:Props) {
     <div className="module-page">
       <button className="back-button" onClick={onBack}>← {t[0]}</button>
       <div className="module-heading"><span className="eyebrow">{t[1]}</span><h1>{t[2]}</h1><p>{t[3]}</p></div>
-      {loading?<p>{t[22]}</p>:(
+      {loading?<p>{t[21]}</p>:(
         <>
           <label className="toggle-row"><input type="checkbox" checked={config.enabled} onChange={event=>setConfig(current=>({...current,enabled:event.target.checked}))}/><span>{t[4]}</span></label>
           <div className="module-card">
@@ -107,15 +107,15 @@ export default function ApplicationsPage({onBack,language,guildId}:Props) {
           <div className="module-heading"><h2>{t[14]}</h2><button className="secondary-button" onClick={addPosition} disabled={config.positions.length>=100}>+ {t[14]}</button></div>
           {config.positions.map(position=>(
             <div className="module-card" key={position.id}>
-              <div className="row-between"><h3>{position.name||t[15]}</h3><button className="secondary-button" onClick={()=>removePosition(position.id)}>{t[26]}</button></div>
-              <label>{t[15]}<input className="community-input" value={position.name} maxLength={80} onChange={event=>updatePosition(position.id,{name:event.target.value,id:position.id||makePositionId(event.target.value)})}/></label>
+              <div className="row-between"><h3>{position.name||t[15]}</h3><button className="secondary-button" onClick={()=>removePosition(position.id)}>{t[25]}</button></div>
+              <label>{t[15]}<input className="community-input" value={position.name} maxLength={80} onChange={event=>updatePosition(position.id,{name:event.target.value,id:position.id})}/></label>
               <label>{t[16]}<textarea className="community-input" rows={2} maxLength={500} value={position.description} onChange={event=>updatePosition(position.id,{description:event.target.value})}/></label>
               <label>{t[17]}<DiscordRoleSelect guildId={guildId} value={position.role_id?[position.role_id]:[]} onChange={value=>updatePosition(position.id,{role_id:value[0]||null})} language={language}/></label>
               <label>{t[18]}<textarea className="community-input" rows={4} maxLength={1000} value={position.questions.join("\n")} onChange={event=>updatePosition(position.id,{questions:parseQuestions(event.target.value)})}/></label>
               <label className="toggle-row"><input type="checkbox" checked={position.enabled} onChange={event=>updatePosition(position.id,{enabled:event.target.checked})}/><span>{t[19]}</span></label>
             </div>
           ))}
-          <button className="primary-button" disabled={saving} onClick={save}>{saving?t[23]:t[21]}</button>
+          <button className="primary-button" disabled={saving} onClick={save}>{saving?t[22]:t[20]}</button>
           {message&&<p role="status">{message}</p>}
         </>
       )}
