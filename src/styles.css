@@ -813,3 +813,33 @@ label{line-height:1.45}
 .rewards-note p{margin:0;color:#9aabc2;font-size:10px;line-height:1.65}
 @media(max-width:1050px){.rewards-milestones{grid-template-columns:repeat(2,minmax(0,1fr))}.rewards-event-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rewards-secondary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.rewards-page{gap:17px}.rewards-hero{min-height:0;padding:22px 19px}.rewards-hero-mark{flex-basis:60px;width:60px;height:60px;border-radius:17px}.rewards-hero-mark svg{width:34px;height:34px}.rewards-overview-grid{grid-template-columns:1fr}.rewards-milestones,.rewards-event-grid,.rewards-secondary-grid{grid-template-columns:1fr}.rewards-milestone{padding:13px}.rewards-section-heading h2{font-size:16px}}
+
+
+/* NEXUS BOT · AFK settings */
+.settings-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+.settings-toggle-row:last-child { border-bottom: 0; }
+.settings-toggle-row > span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.settings-toggle-row small {
+  color: #94a3b8;
+  line-height: 1.5;
+}
+.settings-toggle-row input[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+  accent-color: #38bdf8;
+}
+@media (max-width: 560px) {
+  .settings-toggle-row { align-items: flex-start; }
+}
