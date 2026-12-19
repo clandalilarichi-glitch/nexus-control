@@ -27,6 +27,7 @@ import ReportsPage from "./ReportsPage";
 import ApplicationsPage from "./ApplicationsPage";
 import SuggestionsPage from "./SuggestionsPage";
 import PollsPage from "./PollsPage";
+import ConfessionsPage from "./ConfessionsPage";
 import InvitesPage from "./InvitesPage";
 import VerificationPage from "./VerificationPage";
 import BumpPage from "./BumpPage";
@@ -658,6 +659,7 @@ function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModu
   if (module.id === "postulaciones") return <ApplicationsPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "sugerencias") return <SuggestionsPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "encuestas") return <PollsPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "confesiones") return <ConfessionsPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "calendario") return <CalendarPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "invitaciones-vanity") return <InvitesPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "verificacion") return <VerificationPage onBack={onBack} language={language} guildId={guildId}/>;
