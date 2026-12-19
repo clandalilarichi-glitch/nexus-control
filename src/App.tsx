@@ -37,6 +37,7 @@ import VotesPage from "./VotesPage";
 import MusicPage from "./MusicPage";
 import RadioFmPage from "./RadioFmPage";
 import AFKPage from "./AFKPage";
+import AIPage from "./AIPage";
 import NewsPage from "./NewsPage";
 
 type View = "overview" | "servers" | "modules" | "premium" | "rewards" | "rewards-admin" | "web-analytics" | "moderation" | "users" | "settings" | "faq" | "support" | "news";
@@ -646,6 +647,7 @@ function ModuleGlyph({ id }: { id: string }) {
 function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModule; onBack: () => void; language: NexusLanguage; guildId: string }) {
   const [enabled, setEnabled] = useState(false);
   if (module.id === "afk") return <AFKPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "ia") return <AIPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "comunidad") return <CommunityPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "niveles") return <LevelsPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "economia") return <EconomyPage onBack={onBack} language={language} guildId={guildId}/>;
