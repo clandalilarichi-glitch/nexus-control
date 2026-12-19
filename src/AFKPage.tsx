@@ -33,7 +33,7 @@ export default function AFKPage({ onBack, language, guildId }: Props) {
       .catch(error => { if (active) setMessage(error.message || t.error); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [guildId]);
+  }, [guildId, language]);
   async function save() {
     setSaving(true); setMessage("");
     try {
