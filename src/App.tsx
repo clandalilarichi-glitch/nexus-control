@@ -878,7 +878,12 @@ function WebAnalyticsPage({language}:{language:string}) {
         <article className="stat-card"><span>{en?"Unique visitors today":"Visitantes únicos hoy"}</span><strong>{number(data?.totals?.todayUniqueVisitors)}</strong></article>
       </div>
       <div className="panel-card"><h2>{en?"Top pages":"Páginas más visitadas"}</h2>{(data?.pages||[]).length?data.pages.map((item:any)=><p key={item.path}>{item.path} · {number(item.views)}</p>):<p>{en?"No visits recorded yet.":"Todavía no hay visitas registradas."}</p>}</div>
-      <div className="panel-card"><h2>{en?"Countries and traffic sources":"Países y procedencia del tráfico"}</h2>{[...(data?.countries||[]),...(data?.referrers||[])].map((item:any,index:number)=><p key={index}>{item.country||item.source} · {number(item.views)}</p>)}</div>
+      <div className="stats-grid">
+        <article className="panel-card"><h2>{en?"Countries":"Países"}</h2>{(data?.countries||[]).length?data.countries.map((item:any)=><p key={item.country}>{item.country} · {number(item.views)}</p>):<p>—</p>}</article>
+        <article className="panel-card"><h2>{en?"Traffic sources":"Fuentes de tráfico"}</h2>{(data?.referrers||[]).length?data.referrers.map((item:any)=><p key={item.source}>{item.source} · {number(item.views)}</p>):<p>—</p>}</article>
+        <article className="panel-card"><h2>{en?"Devices":"Dispositivos"}</h2>{(data?.devices||[]).length?data.devices.map((item:any)=><p key={item.device}>{item.device} · {number(item.views)}</p>):<p>—</p>}</article>
+      </div>
+      <div className="panel-card"><h2>{en?"Daily activity · last 30 days":"Actividad diaria · últimos 30 días"}</h2>{(data?.trend||[]).length?data.trend.map((item:any)=><p key={item.date}>{item.date} · {number(item.views)}</p>):<p>{en?"No activity yet.":"Todavía no hay actividad."}</p>}</div>
       </>}
   </section>;
 }
