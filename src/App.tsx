@@ -462,18 +462,88 @@ function ModulesPage({ items, query, setQuery, category, setCategory, onSelect, 
   return <><PageHeading eyebrow={c[0]} title={c[1]} description={c[2]} action={<span className="module-total"><b>46</b> {c[3]}</span>}/><div className="module-toolbar"><div className="search-box"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder={c[4]} aria-label={c[4]}/>{query && <button onClick={() => setQuery("")} aria-label={c[5]}><X size={15}/></button>}</div><div className="filter-row">{categories.map(item => <button key={item} className={category === item ? "filter-chip selected" : "filter-chip"} onClick={() => setCategory(item)}>{localizeCategory(item, lang)}</button>)}</div></div><div className="module-grid">{items.map(item => <button className="module-card" key={item.id} onClick={() => onSelect(item)}><div className="module-card-top"><div className="module-symbol"><ModuleGlyph id={item.id}/></div><span className="premium-tag">FREE + PREMIUM</span></div><h3>{item.name}</h3><p>{item.description}</p><div className="module-card-bottom"><span>{localizeCategory(item.category, lang)}</span><span className="module-open">{c[6]} <ChevronRight size={14}/></span></div></button>)}</div>{items.length === 0 && <div className="empty-state"><Search size={24}/><b>{c[7]}</b><span>{c[8]}</span></div>}</>;
 }
 function RewardsAdminPage({language,botGuildCount}:{language:string;botGuildCount:number|null}) {
-  const [section,setSection]=useState("growth");
-  const copy:Record<string,string[]> = {
-    es:["ADMINISTRACIÓN PRIVADA","NEXUS REWARDS ADMIN","Panel exclusivo del propietario para gestionar recompensas, fidelidad y eventos.","Growth","Control de hitos y servidores elegibles.","Loyalty","Seguimiento de antigüedad y fidelidad de los servidores.","Events","Preparación y gestión de sorteos oficiales.","Community","Futuros reconocimientos a miembros individuales.","Historial","Registro de premios, ganadores y operaciones.","ENTREGAS DESACTIVADAS","Las entregas de Premium promocional y los sorteos permanecen desactivados mientras terminamos las reglas y las pruebas de seguridad.","Acceso protegido por el servidor. No compartas esta sección.","Servidores usando NEXUS BOT","Objetivos de crecimiento","Premio total al alcanzar el hito","servidores","meses de Premium","Datos de servidores no disponibles en este momento.","El contador refleja el total comunicado por NEXUS BOT. La elegibilidad individual de cada servidor debe verificarse antes de conceder premios.","Pendiente de verificar","Hito alcanzado","Siguiente objetivo","Todos los hitos alcanzados."],
-    en:["PRIVATE ADMINISTRATION","NEXUS REWARDS ADMIN","Owner-only dashboard to manage rewards, loyalty and events.","Growth","Milestone and eligible-server tracking.","Loyalty","Server age and loyalty tracking.","Events","Preparation and management of official giveaways.","Community","Future recognition for individual members.","History","Record of prizes, winners and operations.","PRIZE DELIVERY DISABLED","Promotional Premium delivery and giveaways remain disabled while rules and security tests are completed.","Access is protected server-side. Do not share this section.","Servers using NEXUS BOT","Growth milestones","Total reward at milestone","servers","months of Premium","Server data is currently unavailable.","The counter reflects the total reported by NEXUS BOT. Individual server eligibility must be verified before prizes are granted.","Pending verification","Milestone reached","Next milestone","All milestones reached."]
+  type RewardsState = {
+    growth: { milestones: { servers:number; months:number }[] };
+    loyalty: { tiers: { months:number; days:number }[]; retentionDays:number };
+    events: { id:string; name:string; dateLabel:string; prepared:boolean; category:"special"|"community" }[];
+    community: { enabled:boolean; notes:string };
+    history: { id:string; section:string; action:string; createdAt:string }[];
   };
-  const c=copy[language]??copy.es;
-  const cards=[{id:"growth",icon:"🎯",title:c[3],desc:c[4]},{id:"loyalty",icon:"💙",title:c[5],desc:c[6]},{id:"events",icon:"🎁",title:c[7],desc:c[8]},{id:"community",icon:"👥",title:c[9],desc:c[10]},{id:"history",icon:"📜",title:c[11],desc:c[12]}];
-  const milestones=[{servers:10,months:1},{servers:25,months:2},{servers:50,months:3},{servers:100,months:6}];
-  const next=botGuildCount===null?null:milestones.find(item=>botGuildCount<item.servers)??null;
-  return <><PageHeading eyebrow={c[0]} title={c[1]} description={c[2]}/><div className="module-grid">{cards.map(item=><button type="button" className="module-card" key={item.id} onClick={()=>setSection(item.id)} aria-pressed={section===item.id} style={{textAlign:"left",cursor:"pointer",borderColor:section===item.id?"#438bff":undefined}}><div className="module-card-top"><div className="module-symbol">{item.icon}</div><span className="premium-tag">{section===item.id?"ABIERTO":"PREPARACIÓN"}</span></div><h3>{item.title}</h3><p>{item.desc}</p></button>)}</div>{section==="growth"&&<section className="content-card" style={{marginTop:20}}><div className="module-card-top"><div><small>{c[16]}</small><h2 style={{margin:"8px 0 0",fontSize:32}}>{botGuildCount===null?"—":botGuildCount}</h2></div><span className="premium-tag">GROWTH</span></div><h3 style={{marginTop:20}}>{c[17]}</h3><div className="module-grid">{milestones.map(item=>{const reached=botGuildCount!==null&&botGuildCount>=item.servers;return <article className="module-card" key={item.servers}><div className="module-card-top"><div className="module-symbol">🏆</div><span className="premium-tag">{reached?c[24]:c[23]}</span></div><h3>{item.servers} {c[19]}</h3><p>{c[18]}: <strong>{item.months} {c[20]}</strong></p></article>;})}</div><p style={{marginTop:18}}>{next?c[25]+": "+next.servers+" "+c[19]:botGuildCount===null?c[21]:c[26]}</p><small>{botGuildCount===null?c[21]:c[22]}</small></section>}{section!=="growth"&&<section className="content-card" style={{marginTop:20}}><h3>{cards.find(item=>item.id===section)?.title}</h3><p>{cards.find(item=>item.id===section)?.desc}</p><small>{c[13]}</small></section>}<section className="content-card" style={{marginTop:20}}><h3 style={{color:"#fbbf24"}}>🔒 {c[13]}</h3><p>{c[14]}</p><small>{c[15]}</small></section></>;
+  const [section,setSection]=useState("growth");
+  const [state,setState]=useState<RewardsState|null>(null);
+  const [loading,setLoading]=useState(true);
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState("");
+  const [success,setSuccess]=useState("");
+  const en=language==="en";
+  const labels=en?{
+    eyebrow:"PRIVATE ADMINISTRATION",title:"NEXUS REWARDS ADMIN",desc:"Owner-only workspace to prepare and supervise the rewards programme.",
+    growth:"Growth",growthDesc:"Milestones and server eligibility.",loyalty:"Loyalty",loyaltyDesc:"Rewards for servers that stay with NEXUS BOT.",events:"Events",eventsDesc:"Annual celebrations and community activities.",community:"Community",communityDesc:"Recognition for individual members.",history:"History",historyDesc:"Audit trail of administrative changes.",
+    total:"Servers using NEXUS BOT",milestones:"Growth milestones",reward:"Premium reward",servers:"servers",months:"months",pending:"Pending manual verification",verify:"Every server must be checked before any reward is approved. Milestones are cumulative: 10 servers = 1 month, 25 = 2 months, 50 = 3 months and 100 = 6 months.",
+    draft:"DRAFT · NOT ACTIVE",loyaltyInfo:"Draft proposal for server loyalty. These values can be adjusted, but the programme stays inactive until its final rules are approved.",stay:"Required retention after receiving a reward (days)",prepare:"Prepared for administration",save:"Save changes",saving:"Saving…",saved:"Changes saved.",loadError:"Could not load Rewards Admin settings.",saveError:"Could not save. Cloudflare KV may have reached its daily write quota.",
+    eventInfo:"Events are shown as planned. Marking one as prepared does not start a draw or accept entries.",prepared:"Prepared",planned:"Not prepared",communityInfo:"The member-reward scope and rules still need final approval. This section cannot be activated here.",communityNote:"Planning notes",communityPlaceholder:"Notes about member eligibility and reward rules…",noHistory:"No administrative changes have been recorded yet.",delivery:"PRIZE DELIVERY DISABLED",deliveryInfo:"Premium prize delivery and draws are hard-disabled. No reward or winner is issued automatically.",refresh:"Reload"
+  }:{
+    eyebrow:"ADMINISTRACIÓN PRIVADA",title:"NEXUS REWARDS ADMIN",desc:"Espacio privado del propietario para preparar y supervisar el programa de recompensas.",
+    growth:"Growth",growthDesc:"Hitos y elegibilidad de servidores.",loyalty:"Loyalty",loyaltyDesc:"Recompensas para servidores que permanecen con NEXUS BOT.",events:"Events",eventsDesc:"Celebraciones anuales y actividades de comunidad.",community:"Community",communityDesc:"Reconocimientos para miembros individuales.",history:"Historial",historyDesc:"Registro de cambios administrativos.",
+    total:"Servidores usando NEXUS BOT",milestones:"Hitos de crecimiento",reward:"Recompensa Premium",servers:"servidores",months:"meses",pending:"Pendiente de verificación manual",verify:"Cada servidor debe revisarse antes de aprobar cualquier premio. Los hitos son acumulados: 10 servidores = 1 mes, 25 = 2 meses, 50 = 3 meses y 100 = 6 meses.",
+    draft:"BORRADOR · NO ACTIVO",loyaltyInfo:"Propuesta de fidelidad para servidores. Estos valores se pueden ajustar, pero el programa seguirá inactivo hasta aprobar sus reglas definitivas.",stay:"Permanencia obligatoria tras recibir un premio (días)",prepare:"Preparado para administración",save:"Guardar cambios",saving:"Guardando…",saved:"Cambios guardados.",loadError:"No se pudo cargar la configuración de Rewards Admin.",saveError:"No se pudo guardar. Es posible que Cloudflare KV haya alcanzado su cuota diaria de escrituras.",
+    eventInfo:"Los eventos aparecen como previstos. Marcar uno como preparado no inicia un sorteo ni acepta participaciones.",prepared:"Preparado",planned:"Sin preparar",communityInfo:"El alcance y las reglas de los premios a miembros todavía necesitan aprobación definitiva. Esta sección no se puede activar desde aquí.",communityNote:"Notas de planificación",communityPlaceholder:"Notas sobre elegibilidad de miembros y reglas de premios…",noHistory:"Todavía no hay cambios administrativos registrados.",delivery:"ENTREGAS DESACTIVADAS",deliveryInfo:"La entrega de Premium promocional y los sorteos están bloqueados. No se entrega ningún premio ni se elige ningún ganador automáticamente.",refresh:"Recargar"
+  };
+  const load=async()=>{
+    setLoading(true);setError("");
+    try{
+      const response=await fetch("/api/owner/rewards",{credentials:"same-origin",cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok||!data?.authorized||!data?.state) throw new Error(data?.error||labels.loadError);
+      setState(data.state);
+    }catch(e){setError(e instanceof Error?e.message:labels.loadError);}
+    finally{setLoading(false);}
+  };
+  useEffect(()=>{void load();},[]);
+  const save=async()=>{
+    if(!state)return;
+    setSaving(true);setError("");setSuccess("");
+    try{
+      const response=await fetch("/api/owner/rewards",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({state})});
+      const data=await response.json();
+      if(!response.ok||!data?.success)throw new Error(data?.error||labels.saveError);
+      setState(data.state);setSuccess(labels.saved);
+    }catch(e){setError(e instanceof Error?e.message:labels.saveError);}
+    finally{setSaving(false);}
+  };
+  const updateLoyalty=(index:number,key:"months"|"days",value:number)=>{
+    setState(current=>current?({...current,loyalty:{...current.loyalty,tiers:current.loyalty.tiers.map((tier,i)=>i===index?{...tier,[key]:value}:tier)}}):current);
+  };
+  const cards=[
+    {id:"growth",icon:"🎯",title:labels.growth,desc:labels.growthDesc},
+    {id:"loyalty",icon:"💙",title:labels.loyalty,desc:labels.loyaltyDesc},
+    {id:"events",icon:"🎁",title:labels.events,desc:labels.eventsDesc},
+    {id:"community",icon:"👥",title:labels.community,desc:labels.communityDesc},
+    {id:"history",icon:"📜",title:labels.history,desc:labels.historyDesc}
+  ];
+  return <><PageHeading eyebrow={labels.eyebrow} title={labels.title} description={labels.desc}/>
+    <div className="module-grid">{cards.map(item=><button type="button" className="module-card" key={item.id} onClick={()=>setSection(item.id)} aria-pressed={section===item.id} style={{textAlign:"left",cursor:"pointer",borderColor:section===item.id?"#438bff":undefined}}><div className="module-card-top"><div className="module-symbol">{item.icon}</div><span className="premium-tag">{section===item.id?(en?"OPEN":"ABIERTO"):(en?"READY":"PREPARACIÓN")}</span></div><h3>{item.title}</h3><p>{item.desc}</p></button>)}</div>
+    {loading?<section className="content-card" style={{marginTop:20}}>{en?"Loading settings…":"Cargando configuración…"}</section>:error&&!state?<section className="content-card" style={{marginTop:20}}><p>{error}</p><button className="primary-button" onClick={()=>void load()}>{labels.refresh}</button></section>:state&&<>
+      {section==="growth"&&<section className="content-card" style={{marginTop:20}}>
+        <div className="module-card-top"><div><small>{labels.total}</small><h2 style={{margin:"8px 0 0",fontSize:32}}>{botGuildCount===null?"—":botGuildCount}</h2></div><span className="premium-tag">GROWTH</span></div>
+        <h3 style={{marginTop:20}}>{labels.milestones}</h3><div className="module-grid">{state.growth.milestones.map(item=>{const reached=botGuildCount!==null&&botGuildCount>=item.servers;return <article className="module-card" key={item.servers}><div className="module-card-top"><div className="module-symbol">🏆</div><span className="premium-tag">{reached?(en?"REACHED":"ALCANZADO"):(en?"PENDING":"PENDIENTE")}</span></div><h3>{item.servers} {labels.servers}</h3><p>{labels.reward}: <strong>{item.months} {labels.months}</strong></p></article>;})}</div>
+        <p style={{marginTop:18}}>{labels.verify}</p><small>{labels.pending}</small>
+      </section>}
+      {section==="loyalty"&&<section className="content-card" style={{marginTop:20}}>
+        <div className="module-card-top"><h3>{labels.loyalty}</h3><span className="premium-tag">{labels.draft}</span></div><p>{labels.loyaltyInfo}</p>
+        <div className="module-grid">{state.loyalty.tiers.map((tier,index)=><article className="module-card" key={index}><h3>{tier.months} {en?"months":"meses"}</h3><label>{en?"Premium reward (days)":"Recompensa Premium (días)"}</label><input type="number" min="0" max="365" value={tier.days} onChange={e=>updateLoyalty(index,"days",Number(e.target.value))}/></article>)}</div>
+        <div style={{marginTop:18}}><label>{labels.stay}</label><input type="number" min="0" max="3650" value={state.loyalty.retentionDays} onChange={e=>setState(current=>current?({...current,loyalty:{...current.loyalty,retentionDays:Number(e.target.value)}}):current)}/></div>
+      </section>}
+      {section==="events"&&<section className="content-card" style={{marginTop:20}}><p>{labels.eventInfo}</p><div className="users-feature-grid">{state.events.map(event=><article className="content-card" key={event.id}><div className="module-card-top"><span className="premium-tag">{event.category==="special"?(en?"SPECIAL":"ESPECIAL"):(en?"COMMUNITY":"COMUNIDAD")}</span><input aria-label={event.name} type="checkbox" checked={event.prepared} onChange={e=>setState(current=>current?({...current,events:current.events.map(item=>item.id===event.id?{...item,prepared:e.target.checked}:item)}):current)}/></div><h3>{event.name}</h3><p>{event.dateLabel}</p><small>{event.prepared?labels.prepared:labels.planned}</small></article>)}</div></section>}
+      {section==="community"&&<section className="content-card" style={{marginTop:20}}><div className="module-card-top"><h3>{labels.community}</h3><span className="premium-tag">{labels.draft}</span></div><p>{labels.communityInfo}</p><label>{labels.communityNote}</label><textarea rows={5} value={state.community.notes} placeholder={labels.communityPlaceholder} onChange={e=>setState(current=>current?({...current,community:{...current.community,notes:e.target.value}}):current)}/></section>}
+      {section==="history"&&<section className="content-card" style={{marginTop:20}}><h3>{labels.history}</h3>{state.history.length? <div className="recent-activity-list">{state.history.map(item=><article className="recent-activity-item" key={item.id}><span className="recent-activity-icon"><Activity size={15}/></span><div><b>{item.section}</b><p>{item.action}</p><small>{new Date(item.createdAt).toLocaleString(language)}</small></div></article>)}</div>:<p>{labels.noHistory}</p>}</section>}
+      <section className="content-card" style={{marginTop:20}}><h3 style={{color:"#fbbf24"}}>🔒 {labels.delivery}</h3><p>{labels.deliveryInfo}</p></section>
+      {section!=="growth"&&<div style={{display:"flex",justifyContent:"flex-end",marginTop:16}}><button className="primary-button" onClick={()=>void save()} disabled={saving}>{saving?labels.saving:labels.save}</button></div>}
+      {success&&<p role="status" style={{color:"#22c55e",marginTop:12}}>{success}</p>}
+      {error&&<p role="alert" style={{color:"#f87171",marginTop:12}}>{error}</p>}
+    </>}
+  </>;
 }
-
 function ModuleGlyph({ id }: { id: string }) {
   const symbols: Record<string, string> = {
     logros: "🏆",
