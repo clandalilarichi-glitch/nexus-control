@@ -6,6 +6,7 @@ const DEFAULT_CONFIG={
   enabled:false,
   announcement_channel_id:null,
   benefits_channel_id:null,
+  booster_role_id:null,
   boost_start_message:"¡Gracias {user} por impulsar {server}! Ahora tenemos {boost_count} boosts.",
   boost_end_message:"Gracias por haber impulsado {server}, {user}. ¡Esperamos verte pronto de nuevo!",
   premium_rewards_enabled:false,
@@ -36,7 +37,7 @@ function validate(c){
   const allowed=new Set(Object.keys(DEFAULT_CONFIG));
   for(const key of Object.keys(c))if(!allowed.has(key))return "Campo no permitido: "+key;
   if("enabled" in c&&typeof c.enabled!=="boolean")return "enabled debe ser booleano.";
-  for(const key of ["announcement_channel_id","benefits_channel_id"])
+  for(const key of ["announcement_channel_id","benefits_channel_id","booster_role_id"])
     if(key in c&&c[key]!==null&&(typeof c[key]!=="string"||!/^\d{17,20}$/.test(c[key])))return "El ID del canal no es válido.";
   for(const key of ["boost_start_message","boost_end_message"])
     if(key in c&&(typeof c[key]!=="string"||c[key].length>1000))return "Los mensajes no pueden superar los 1000 caracteres.";
