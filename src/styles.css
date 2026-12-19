@@ -861,3 +861,19 @@ label{line-height:1.45}
 @media (max-width: 560px) {
   .settings-toggle-row textarea { width: 100%; }
 }
+
+/* NEXUS CONTROL · Inteligencia artificial */
+.ai-page { display: flex; flex-direction: column; gap: 14px; width: 100%; }
+.ai-field { display: grid; gap: 8px; width: 100%; color: #aebed3; font-size: 11px; }
+.ai-field > span { color: #dce7f7; font-weight: 700; }
+.ai-field input:not([type="range"]), .ai-field textarea {
+  width: 100%; min-height: 42px; padding: 10px 12px;
+  color: #e5edf7; background: #0e1929; border: 1px solid #2a3c55;
+  border-radius: 8px; outline: none; box-sizing: border-box;
+}
+.ai-field textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+.ai-field input:focus, .ai-field textarea:focus { border-color: #579bff; box-shadow: 0 0 0 2px #579bff22; }
+.ai-field input[type="range"] { width: 100%; accent-color: #579bff; }
+.ai-field input:disabled, .ai-field textarea:disabled { opacity: .5; cursor: not-allowed; }
+.ai-field small, .ai-note { color: #91a4bc; font-size: 10px; line-height: 1.6; }
+.ai-note { margin: 0; padding: 12px 14px; border: 1px solid #263a56; border-radius: 9px; background: #101b2b; }
