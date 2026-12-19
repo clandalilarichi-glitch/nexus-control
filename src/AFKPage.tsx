@@ -41,7 +41,7 @@ export default function AFKPage({ onBack, language, guildId }: Props) {
       const response = await fetch("/api/discord/guilds/" + guildId + "/afk", {
         method: "PUT", credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config)
+        body: JSON.stringify(isPremium ? config : { enabled: config.enabled, notify_mentions: config.notify_mentions, auto_clear_on_message: config.auto_clear_on_message })
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error || t.error);
