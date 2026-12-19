@@ -869,6 +869,7 @@ function WebAnalyticsPage({language}:{language:string}) {
   return <section className="page-section">
     <div className="page-heading"><div><span className="eyebrow">PRIVATE · OWNER ONLY</span><h1>NEXUS WEB ANALYTICS</h1><p>{en?"Website traffic and audience overview.":"Estadísticas de visitas y actividad de la web."}</p></div></div>
     <div className="news-filter-buttons analytics-range" role="group" aria-label={en?"Date range":"Periodo"}>{ranges.map(item=><button key={item.value} className={days===item.value?"active":""} onClick={()=>setDays(item.value)}>{item.label}</button>)}</div>
+    <div className="analytics-export"><button className="secondary-button" onClick={()=>{window.location.href=`/api/owner/web-analytics?days=${days}&format=csv`;}}>{en?"Export CSV":"Exportar CSV"}</button></div>
     {loading?<div className="empty-state">{en?"Loading analytics…":"Cargando estadísticas…"}</div>:error?<div className="empty-state">{error}</div>:data?.configured===false?
       <div className="empty-state"><b>{en?"Database setup required":"Falta configurar la base de datos"}</b><span>{en?"Bind the Cloudflare D1 database as NEXUS_ANALYTICS.":"Vincula la base de datos D1 de Cloudflare con el nombre NEXUS_ANALYTICS."}</span></div>:
       <>
