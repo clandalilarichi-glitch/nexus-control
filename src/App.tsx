@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  Activity, Bell, Bot, ChevronDown, ChevronRight, CircleHelp, Command,
+  Activity, Bell, Bot, BarChart3, ChevronDown, ChevronRight, CircleHelp, Command,
   Crown, Gauge, LayoutDashboard, LifeBuoy, Search, Settings2,
   ShieldCheck, Users, X, Menu, ArrowUpRight, LockKeyhole, Server, Newspaper,
   Gift, Trophy, CalendarDays, Sparkles, Target,
