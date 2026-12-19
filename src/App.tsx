@@ -22,6 +22,7 @@ import TournamentsPage from "./TournamentsPage";
 import InvitesPage from "./InvitesPage";
 import VerificationPage from "./VerificationPage";
 import BumpPage from "./BumpPage";
+import BoostersPage from "./BoostersPage";
 import VotesPage from "./VotesPage";
 import MusicPage from "./MusicPage";
 import RadioFmPage from "./RadioFmPage";
@@ -645,6 +646,7 @@ function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModu
   if (module.id === "invitaciones-vanity") return <InvitesPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "verificacion") return <VerificationPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "bump") return <BumpPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "boosters") return <BoostersPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "musica") return <MusicPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "radio-fm") return <RadioFmPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "votos") return <VotesPage onBack={onBack} language={language} guildId={guildId}/>;
