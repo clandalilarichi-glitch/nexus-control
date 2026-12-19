@@ -97,9 +97,14 @@ export async function onRequestPost({ request, env }) {
     const supplied = input.events.find((item) => item?.id === event.id);
     return { ...event, prepared: supplied?.prepared === true };
   });
-  const previous = await env.AUTH_SESSIONS.get(STATE_KEY);
   let oldState = null;
-  try { oldState = previous ? JSON.parse(previous) : null; } catch { oldState = null; }
+  try {
+    const previous = await env.AUTH_SESSIONS.get(STATE_KEY);
+    oldState = previous ? JSON.parse(previous) : null;
+  } catch (error) {
+    console.error("[NEXUS REWARDS] No se pudo leer el estado previo:", error?.stack || error?.message || error);
+    return json({ error: "No se pudo leer el historial antes de guardar." }, 503);
+  }
   const history = Array.isArray(oldState?.history) ? oldState.history : [];
   const changedSections = [];
   if (JSON.stringify(oldState?.loyalty) !== JSON.stringify(input.loyalty)) changedSections.push("Loyalty");
