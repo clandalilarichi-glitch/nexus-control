@@ -165,7 +165,7 @@ function validate(body) {
   if (rpg.missions !== undefined) {
     if (!Array.isArray(rpg.missions) || rpg.missions.length > 500) return "El catálogo admite entre 1 y 500 misiones RPG.";
     const keys = new Set();
-    const objectives = new Set(["fishing","mining","exploration","woodcutting","crafting","pet_adventure","profession_work","trading","club_contribution","golem_collect","hunting","messages","daily","xp_earned","level_up","voice_minutes","invite_valid","bump","vote"]);
+    const objectives = new Set(["fishing","mining","exploration","woodcutting","crafting","pet_adventure","profession_work","trading","club_contribution","golem_collect","hunting","messages","daily","xp_earned","level_up","voice_minutes","bump","vote"]);
     const availableItems = new Set((Array.isArray(rpg.items) ? rpg.items : []).filter(item => item.active).map(item => item.item_key));
     for (const mission of rpg.missions) {
       if (!mission || !/^[a-z0-9_]{2,100}$/.test(mission.mission_key || "") || keys.has(mission.mission_key)) return "Cada misión necesita una clave única válida.";
