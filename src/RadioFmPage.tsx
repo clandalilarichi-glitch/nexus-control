@@ -61,12 +61,12 @@ export default function RadioFmPage({ onBack, language, guildId }: Props) {
         {config.stations.length === 0 ? <p className="soft-status">{t[17]}</p> : config.stations.map((station, index) => <div className="community-form-grid levels-fields" key={index}>
           <label className="field-label">{t[7]}<input maxLength={80} value={station.name} onChange={e => setConfig(v => ({ ...v, stations: v.stations.map((item, i) => i === index ? { ...item, name: e.target.value } : item) }))}/></label>
           <label className="field-label">{t[8]}<input type="url" maxLength={500} value={station.url} onChange={e => setConfig(v => ({ ...v, stations: v.stations.map((item, i) => i === index ? { ...item, url: e.target.value } : item) }))}/></label>
-          <button type="button" className="secondary-button" onClick={() => setConfig(v => ({ ...v, stations: v.stations.filter((_, i) => i !== index) }))}>{t[9]}</button>
+          <button type="button" className="primary-button" onClick={() => setConfig(v => ({ ...v, stations: v.stations.filter((_, i) => i !== index) }))}>{t[9]}</button>
         </div>)}
         <div className="community-form-grid levels-fields">
           <label className="field-label">{t[7]}<input maxLength={80} value={newStation.name} onChange={e => setNewStation(v => ({ ...v, name: e.target.value }))}/></label>
           <label className="field-label">{t[8]}<input type="url" maxLength={500} value={newStation.url} onChange={e => setNewStation(v => ({ ...v, url: e.target.value }))}/></label>
-          <button type="button" className="secondary-button" onClick={addStation} disabled={!newStation.name.trim() || !newStation.url.trim() || config.stations.length >= 100}>{t[6]}</button>
+          <button type="button" className="primary-button" onClick={addStation} disabled={!newStation.name.trim() || !newStation.url.trim() || config.stations.length >= 100}>{t[6]}</button>
         </div>
       </section>
       <section className="levels-save-row"><button className="primary-button" onClick={save} disabled={saving}>{saving ? t[13] : t[11]}</button>{message && <span className="soft-status">{message}</span>}</section>
