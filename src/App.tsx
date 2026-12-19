@@ -330,10 +330,34 @@ function App() {
           <footer className="footer"><span>© 2026 NEXUS CONTROL</span><span>{({es:"Construido para comunidades.",en:"Built for communities.",fr:"Conçu pour les communautés.",de:"Für Communities entwickelt.",it:"Creato per le community.",pt:"Criado para comunidades."} as Record<string,string>)[language]} <b>{({es:"Hecho con propósito.",en:"Made with purpose.",fr:"Fait avec conviction.",de:"Mit Sinn entwickelt.",it:"Creato con uno scopo.",pt:"Feito com propósito."} as Record<string,string>)[language]}</b></span><span>v1.0</span></footer>
         </div>
       </main>
+      <AnalyticsConsent page={view} language={language}/>
     </div>
   );
 }
 
+function AnalyticsConsent({page,language}:{page:string;language:string}) {
+  const [consent,setConsent]=useState<"accepted"|"rejected"|null>(() => {
+    const saved=window.localStorage.getItem("nexus-web-analytics-consent");
+    return saved==="accepted"||saved==="rejected"?saved:null;
+  });
+  useEffect(()=>{
+    if(consent!=="accepted") return;
+    let visitorId=window.localStorage.getItem("nexus-web-analytics-visitor");
+    if(!visitorId){visitorId=window.crypto.randomUUID();window.localStorage.setItem("nexus-web-analytics-visitor",visitorId);}
+    fetch("/api/analytics/event",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({path:"/control/"+page,visitorId}),keepalive:true}).catch(()=>undefined);
+  },[consent,page]);
+  if(consent!==null) return null;
+  const en=language==="en";
+  const choose=(value:"accepted"|"rejected")=>{window.localStorage.setItem("nexus-web-analytics-consent",value);setConsent(value);};
+  return <aside role="dialog" aria-label={en?"Analytics consent":"Consentimiento de analítica"} style={{position:"fixed",zIndex:1000,bottom:16,left:16,right:16,maxWidth:680,margin:"0 auto",padding:18,borderRadius:14,background:"#101827",border:"1px solid #334155",boxShadow:"0 12px 40px rgba(0,0,0,.4)",color:"#f8fafc"}}>
+    <strong>{en?"Help us improve NEXUS CONTROL":"Ayúdanos a mejorar NEXUS CONTROL"}</strong>
+    <p style={{margin:"8px 0 14px",fontSize:13,lineHeight:1.5,color:"#cbd5e1"}}>{en?"With your permission, we collect anonymous page views, country, device category and referring site. We do not store IP addresses or Discord account details. You can reject optional analytics.":"Con tu permiso, recopilamos visitas anónimas, país, tipo de dispositivo y sitio de procedencia. No guardamos direcciones IP ni datos de tu cuenta de Discord. Puedes rechazar la analítica opcional."}</p>
+    <div style={{display:"flex",gap:10,justifyContent:"flex-end",flexWrap:"wrap"}}>
+      <button className="secondary-button" onClick={()=>choose("rejected")}>{en?"Reject":"Rechazar"}</button>
+      <button className="primary-button" onClick={()=>choose("accepted")}>{en?"Accept analytics":"Aceptar analítica"}</button>
+    </div>
+  </aside>;
+}
 
 function RewardsPage({language,botGuildCount}:{language:string;botGuildCount:number|null}) {
   const copy:Record<string,string[]> = {
@@ -850,6 +874,8 @@ function WebAnalyticsPage({language}:{language:string}) {
       <><div className="stats-grid">
         <article className="stat-card"><span>{en?"Total page views":"Visitas totales"}</span><strong>{number(data?.totals?.pageViews)}</strong></article>
         <article className="stat-card"><span>{en?"Today's page views":"Visitas de hoy"}</span><strong>{number(data?.totals?.today)}</strong></article>
+        <article className="stat-card"><span>{en?"Unique visitors":"Visitantes únicos"}</span><strong>{number(data?.totals?.uniqueVisitors)}</strong></article>
+        <article className="stat-card"><span>{en?"Unique visitors today":"Visitantes únicos hoy"}</span><strong>{number(data?.totals?.todayUniqueVisitors)}</strong></article>
       </div>
       <div className="panel-card"><h2>{en?"Top pages":"Páginas más visitadas"}</h2>{(data?.pages||[]).length?data.pages.map((item:any)=><p key={item.path}>{item.path} · {number(item.views)}</p>):<p>{en?"No visits recorded yet.":"Todavía no hay visitas registradas."}</p>}</div>
       <div className="panel-card"><h2>{en?"Countries and traffic sources":"Países y procedencia del tráfico"}</h2>{[...(data?.countries||[]),...(data?.referrers||[])].map((item:any,index:number)=><p key={index}>{item.country||item.source} · {number(item.views)}</p>)}</div>
