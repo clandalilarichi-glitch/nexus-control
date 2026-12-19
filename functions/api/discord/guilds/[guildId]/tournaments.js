@@ -2,7 +2,7 @@ import { discordFetch,getSession,json } from "../../../../_lib/auth.js";
 const PREFIX="tournaments:config:",ADMIN=0x8n,MANAGE=0x20n;
 const DEFAULT={
  enabled:false,registration_channel_id:null,announcement_channel_id:null,staff_role_ids:[],
- premium_options:{round_robin:false,expanded_capacity:false,automatic_reminders:false,advanced_statistics:false}
+ premium_options:{round_robin:false,expanded_capacity:false}
 };
 async function authorize(request,env,guildId){
  const session=await getSession(request,env);if(!session)return {error:json({error:"Inicia sesión con Discord."},401)};
