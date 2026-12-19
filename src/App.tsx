@@ -20,6 +20,8 @@ import InvitesPage from "./InvitesPage";
 import VerificationPage from "./VerificationPage";
 import BumpPage from "./BumpPage";
 import VotesPage from "./VotesPage";
+import MusicPage from "./MusicPage";
+import RadioFmPage from "./RadioFmPage";
 import NewsPage from "./NewsPage";
 
 type View = "overview" | "servers" | "modules" | "premium" | "rewards" | "rewards-admin" | "moderation" | "users" | "settings" | "faq" | "support" | "news";
@@ -528,6 +530,8 @@ function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModu
   if (module.id === "invitaciones-vanity") return <InvitesPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "verificacion") return <VerificationPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "bump") return <BumpPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "musica") return <MusicPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "radio-fm") return <RadioFmPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "votos") return <VotesPage onBack={onBack} language={language} guildId={guildId}/>;
   const copy:Record<string,string[]> = {
     es:["Volver a módulos","CONFIGURACIÓN","Estado del módulo","Activa o desactiva esta herramienta en el servidor seleccionado.","Activar módulo","Vista previa de configuración","Los cambios todavía no se guardan ni se envían a NEXUS BOT. Primero conectaremos Discord y la API segura.","Opciones específicas","Este módulo tendrá sus propios ajustes, permisos, canales y automatizaciones. Los campos se implementarán según las funciones reales del módulo.","Configuración avanzada","Próximamente","Categoría","Plan","Premium previsto","Por definir","Guardado","No conectado"],
