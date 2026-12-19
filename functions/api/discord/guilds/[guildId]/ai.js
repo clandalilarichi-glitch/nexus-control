@@ -12,6 +12,13 @@ const DEFAULT_CONFIG = {
 const ADMINISTRATOR = 0x8n;
 const MANAGE_GUILD = 0x20n;
 
+// Keep the panel aligned with NEXUS BOT's built-in permanent-premium servers.
+const PERMANENT_PREMIUM_GUILD_IDS = new Set([
+  "1557156491130175500",
+  "1580645905869054167",
+  "1575161563474694184"
+]);
+
 async function authorizeGuild(request, env, guildId) {
   const session = await getSession(request, env);
   if (!session) return { error: json({ error: "Inicia sesión con Discord para continuar." }, 401) };
@@ -34,6 +41,7 @@ async function authorizeGuild(request, env, guildId) {
 }
 
 async function hasPremium(env, guildId) {
+  if (PERMANENT_PREMIUM_GUILD_IDS.has(guildId)) return true;
   const raw = await env.AUTH_SESSIONS.get(`premium:override:${guildId}`);
   if (!raw) return false;
   try { return JSON.parse(raw)?.status === "premium_permanent"; }
