@@ -1,43 +1,37 @@
 import { getSession, json } from "../../_lib/auth.js";
-
 const OWNER_ERROR = "No tienes permiso para acceder a NEXUS WEB ANALYTICS.";
-
 async function requireOwner(request, env) {
   const session = await getSession(request, env);
   if (!session) return { response: json({ error: "Inicia sesión con Discord." }, 401) };
-  if (!env.NEXUS_OWNER_DISCORD_ID || session.user?.id !== env.NEXUS_OWNER_DISCORD_ID) {
-    return { response: json({ error: OWNER_ERROR }, 403) };
-  }
+  if (!env.NEXUS_OWNER_DISCORD_ID || session.user?.id !== env.NEXUS_OWNER_DISCORD_ID) return { response: json({ error: OWNER_ERROR }, 403) };
   return { session };
 }
-
 export async function onRequestGet({ request, env }) {
   const auth = await requireOwner(request, env);
   if (auth.response) return auth.response;
-  if (!env.NEXUS_ANALYTICS) {
-    return json({ authorized: true, configured: false, message: "Falta vincular la base de datos D1 NEXUS_ANALYTICS." }, 200);
-  }
+  if (!env.NEXUS_ANALYTICS) return json({ authorized: true, configured: false, message: "Falta vincular la base de datos D1 NEXUS_ANALYTICS." }, 200);
+  const requestedDays = Number(new URL(request.url).searchParams.get("days") || 30);
+  const days = [1, 7, 30, 365].includes(requestedDays) ? requestedDays : 30;
+  const offset = -(days - 1);
+  const modifier = `${offset} days`;
   try {
-    const [totals, today, uniqueVisitors, todayUniqueVisitors, pages, countries, referrers, devices, trend] = await Promise.all([
+    const [totals,today,uniqueVisitors,todayUniqueVisitors,periodTotals,pages,countries,referrers,devices,trend] = await Promise.all([
       env.NEXUS_ANALYTICS.prepare("SELECT COUNT(*) AS pageViews FROM web_analytics_events").first(),
       env.NEXUS_ANALYTICS.prepare("SELECT COUNT(*) AS pageViews FROM web_analytics_events WHERE event_date = date('now')").first(),
       env.NEXUS_ANALYTICS.prepare("SELECT COUNT(DISTINCT visitor_hash) AS visitors FROM web_analytics_events").first(),
       env.NEXUS_ANALYTICS.prepare("SELECT COUNT(DISTINCT visitor_hash) AS visitors FROM web_analytics_events WHERE event_date = date('now')").first(),
-      env.NEXUS_ANALYTICS.prepare("SELECT page_path AS path, COUNT(*) AS views FROM web_analytics_events GROUP BY page_path ORDER BY views DESC LIMIT 10").all(),
-      env.NEXUS_ANALYTICS.prepare("SELECT COALESCE(country_code, 'Unknown') AS country, COUNT(*) AS views FROM web_analytics_events GROUP BY country_code ORDER BY views DESC LIMIT 10").all(),
-      env.NEXUS_ANALYTICS.prepare("SELECT COALESCE(referrer_host, 'Direct') AS source, COUNT(*) AS views FROM web_analytics_events GROUP BY referrer_host ORDER BY views DESC LIMIT 10").all(),
-      env.NEXUS_ANALYTICS.prepare("SELECT device_type AS device, COUNT(*) AS views FROM web_analytics_events GROUP BY device_type ORDER BY views DESC").all(),
-      env.NEXUS_ANALYTICS.prepare("SELECT event_date AS date, COUNT(*) AS views FROM web_analytics_events WHERE event_date >= date('now', '-29 days') GROUP BY event_date ORDER BY event_date").all()
+      env.NEXUS_ANALYTICS.prepare("SELECT COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS visitors FROM web_analytics_events WHERE event_date >= date('now', ?)").bind(modifier).first(),
+      env.NEXUS_ANALYTICS.prepare("SELECT page_path AS path, COUNT(*) AS views FROM web_analytics_events WHERE event_date >= date('now', ?) GROUP BY page_path ORDER BY views DESC LIMIT 10").bind(modifier).all(),
+      env.NEXUS_ANALYTICS.prepare("SELECT COALESCE(country_code, 'Unknown') AS country, COUNT(*) AS views FROM web_analytics_events WHERE event_date >= date('now', ?) GROUP BY country_code ORDER BY views DESC LIMIT 10").bind(modifier).all(),
+      env.NEXUS_ANALYTICS.prepare("SELECT COALESCE(referrer_host, 'Direct') AS source, COUNT(*) AS views FROM web_analytics_events WHERE event_date >= date('now', ?) GROUP BY referrer_host ORDER BY views DESC LIMIT 10").bind(modifier).all(),
+      env.NEXUS_ANALYTICS.prepare("SELECT device_type AS device, COUNT(*) AS views FROM web_analytics_events WHERE event_date >= date('now', ?) GROUP BY device_type ORDER BY views DESC").bind(modifier).all(),
+      env.NEXUS_ANALYTICS.prepare("SELECT event_date AS date, COUNT(*) AS views, COUNT(DISTINCT visitor_hash) AS visitors FROM web_analytics_events WHERE event_date >= date('now', ?) GROUP BY event_date ORDER BY event_date").bind(modifier).all()
     ]);
-    return json({
-      authorized: true, configured: true,
-      totals: { pageViews: totals?.pageViews ?? 0, today: today?.pageViews ?? 0, uniqueVisitors: uniqueVisitors?.visitors ?? 0, todayUniqueVisitors: todayUniqueVisitors?.visitors ?? 0 },
-      pages: pages.results ?? [], countries: countries.results ?? [],
-      referrers: referrers.results ?? [], devices: devices.results ?? [],
-      trend: trend.results ?? []
-    });
-  } catch (error) {
-    console.error("[NEXUS WEB ANALYTICS] Error al consultar D1:", error?.stack || error?.message || error);
-    return json({ error: "No se pudieron consultar las estadísticas." }, 503);
+    return json({ authorized:true, configured:true, rangeDays:days,
+      totals:{pageViews:totals?.pageViews??0,today:today?.pageViews??0,uniqueVisitors:uniqueVisitors?.visitors??0,todayUniqueVisitors:todayUniqueVisitors?.visitors??0,periodViews:periodTotals?.views??0,periodVisitors:periodTotals?.visitors??0},
+      pages:pages.results??[],countries:countries.results??[],referrers:referrers.results??[],devices:devices.results??[],trend:trend.results??[] });
+  } catch(error) {
+    console.error("[NEXUS WEB ANALYTICS] Error al consultar D1:",error?.stack||error?.message||error);
+    return json({error:"No se pudieron consultar las estadísticas."},503);
   }
 }
