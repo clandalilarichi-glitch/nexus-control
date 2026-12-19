@@ -25,7 +25,7 @@ import MusicPage from "./MusicPage";
 import RadioFmPage from "./RadioFmPage";
 import NewsPage from "./NewsPage";
 
-type View = "overview" | "servers" | "modules" | "premium" | "rewards" | "rewards-admin" | "moderation" | "users" | "settings" | "faq" | "support" | "news";
+type View = "overview" | "servers" | "modules" | "premium" | "rewards" | "rewards-admin" | "web-analytics" | "moderation" | "users" | "settings" | "faq" | "support" | "news";
 
 
 const interfaceText: Record<string, Record<string, string>> = {
@@ -241,7 +241,7 @@ function App() {
     { id: "modules" as const, label: t("modules"), icon: Command, group: "GESTIÓN" },
     { id: "premium" as const, label: t("premium"), icon: Crown, group: "GESTIÓN" },
     { id: "rewards" as const, label: "NEXUS REWARDS", icon: Gift, group: "GESTIÓN" },
-    ...(rewardsAdminAccess ? [{ id: "rewards-admin" as const, label: "REWARDS ADMIN", icon: ShieldCheck, group: "GESTIÓN" }] : []),
+    ...(rewardsAdminAccess ? [{ id: "rewards-admin" as const, label: "REWARDS ADMIN", icon: ShieldCheck, group: "GESTIÓN" }, { id: "web-analytics" as const, label: "WEB ANALYTICS", icon: BarChart3, group: "SISTEMA" }] : []),
     { id: "moderation" as const, label: t("moderation"), icon: ShieldCheck, group: "GESTIÓN" },
     { id: "users" as const, label: t("users"), icon: Users, group: "GESTIÓN" },
     { id: "news" as const, label: ({es:"Novedades",en:"What's new",fr:"Nouveautés",de:"Neuigkeiten",it:"Novità",pt:"Novidades"} as Record<string,string>)[language] || "Novedades", icon: Newspaper, group: "SISTEMA" },
@@ -312,6 +312,8 @@ function App() {
             <RewardsPage language={language} botGuildCount={botGuildCount}/>
           ) : view === "rewards-admin" ? (
             <RewardsAdminPage language={language} botGuildCount={botGuildCount}/>
+          ) : view === "web-analytics" ? (
+            <WebAnalyticsPage language={language}/>
           ) : view === "moderation" ? (
             <ModerationPage guildId={selectedGuildId} language={language}/>
           ) : view === "users" ? (
@@ -824,4 +826,33 @@ function FaqPage({query,setQuery,openFaq,setOpenFaq,language}:{query:string;setQ
   };
   const u=ui[language]??ui.es;
   return <><PageHeading eyebrow={u[0]} title={title} description={subtitle}/><div className="faq-search"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={u[1]}/></div><div className="faq-list">{visible.map(item=><section className={openFaq===item.index?"faq-item open":"faq-item"} key={item.index}><button onClick={()=>setOpenFaq(openFaq===item.index?null:item.index)}><span>{item.q}</span><ChevronDown size={18}/></button>{openFaq===item.index&&<p>{item.a}</p>}</section>)}{visible.length===0&&<div className="empty-state">{u[2]}</div>}</div><div className="faq-contact"><LifeBuoy size={20}/><span><b>{u[3]}</b><small>{u[4]}</small></span><a href="mailto:soportenexusbot@gmail.com">{u[5]}</a></div></>;
+}
+
+function WebAnalyticsPage({language}:{language:string}) {
+  const [data,setData]=useState<any>(null);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
+  const en=language==="en";
+  useEffect(()=>{
+    let active=true;
+    fetch("/api/owner/web-analytics",{credentials:"same-origin",cache:"no-store"})
+      .then(async response=>{const body=await response.json().catch(()=>({}));if(!response.ok)throw new Error(body.error||"No se pudieron cargar las estadísticas.");return body;})
+      .then(body=>{if(active)setData(body);})
+      .catch(reason=>{if(active)setError(reason.message||"Error de conexión.");})
+      .finally(()=>{if(active)setLoading(false);});
+    return ()=>{active=false;};
+  },[]);
+  const number=(value:number)=>new Intl.NumberFormat(en?"en-US":"es-ES").format(value||0);
+  return <section className="page-section">
+    <div className="page-heading"><div><span className="eyebrow">PRIVATE · OWNER ONLY</span><h1>NEXUS WEB ANALYTICS</h1><p>{en?"Website traffic and audience overview.":"Estadísticas de visitas y actividad de la web."}</p></div></div>
+    {loading?<div className="empty-state">{en?"Loading analytics…":"Cargando estadísticas…"}</div>:error?<div className="empty-state">{error}</div>:data?.configured===false?
+      <div className="empty-state"><b>{en?"Database setup required":"Falta configurar la base de datos"}</b><span>{en?"Create the Cloudflare D1 database, apply migrations/0001_web_analytics.sql and bind it as NEXUS_ANALYTICS.":"Crea la base de datos D1 en Cloudflare, aplica migrations/0001_web_analytics.sql y vincúlala con el nombre NEXUS_ANALYTICS."}</span></div>:
+      <><div className="stats-grid">
+        <article className="stat-card"><span>{en?"Total page views":"Visitas totales"}</span><strong>{number(data?.totals?.pageViews)}</strong></article>
+        <article className="stat-card"><span>{en?"Today's page views":"Visitas de hoy"}</span><strong>{number(data?.totals?.today)}</strong></article>
+      </div>
+      <div className="panel-card"><h2>{en?"Top pages":"Páginas más visitadas"}</h2>{(data?.pages||[]).length?data.pages.map((item:any)=><p key={item.path}>{item.path} · {number(item.views)}</p>):<p>{en?"No visits recorded yet.":"Todavía no hay visitas registradas."}</p>}</div>
+      <div className="panel-card"><h2>{en?"Countries and traffic sources":"Países y procedencia del tráfico"}</h2>{[...(data?.countries||[]),...(data?.referrers||[])].map((item:any,index:number)=><p key={index}>{item.country||item.source} · {number(item.views)}</p>)}</div>
+      </>}
+  </section>;
 }
