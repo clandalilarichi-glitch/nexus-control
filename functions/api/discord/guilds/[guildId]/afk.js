@@ -4,7 +4,9 @@ const PREFIX = "afk:config:";
 const DEFAULT_CONFIG = {
   enabled: false,
   notify_mentions: true,
-  auto_clear_on_message: true
+  auto_clear_on_message: true,
+  mention_message: "",
+  return_message: ""
 };
 const ADMINISTRATOR = 0x8n;
 const MANAGE_GUILD = 0x20n;
@@ -30,11 +32,21 @@ async function authorizeGuild(request, env, guildId) {
   return { session };
 }
 
+async function hasPremium(env, guildId) {
+  const raw = await env.AUTH_SESSIONS.get(`premium:override:${guildId}`);
+  if (!raw) return false;
+  try { return JSON.parse(raw)?.status === "premium_permanent"; }
+  catch { return false; }
+}
+
 function validate(config) {
   if (!config || typeof config !== "object" || Array.isArray(config)) return "La configuración debe ser un objeto JSON.";
   for (const key of Object.keys(config)) if (!Object.hasOwn(DEFAULT_CONFIG, key)) return "Campo no permitido: " + key;
   for (const key of ["enabled", "notify_mentions", "auto_clear_on_message"]) {
     if (key in config && typeof config[key] !== "boolean") return key + " debe ser booleano.";
+  }
+  for (const key of ["mention_message", "return_message"]) {
+    if (key in config && (typeof config[key] !== "string" || config[key].length > 1500)) return key + " debe ser texto de hasta 1500 caracteres.";
   }
   return null;
 }
@@ -45,8 +57,9 @@ export async function onRequestGet({ request, env, params }) {
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
   const raw = await env.AUTH_SESSIONS.get(PREFIX + guildId);
-  if (!raw) return json({ config: DEFAULT_CONFIG, updatedAt: null });
-  try { return json(JSON.parse(raw)); }
+  const isPremium = await hasPremium(env, guildId);
+  if (!raw) return json({ config: DEFAULT_CONFIG, updatedAt: null, isPremium });
+  try { return json({ ...JSON.parse(raw), isPremium }); }
   catch { return json({ error: "La configuración guardada no es válida." }, 500); }
 }
 
@@ -60,6 +73,10 @@ export async function onRequestPut({ request, env, params }) {
   catch { return json({ error: "El cuerpo debe ser JSON válido." }, 400); }
   const error = validate(body);
   if (error) return json({ error }, 400);
+  const isPremium = await hasPremium(env, guildId);
+  if (!isPremium && ((body.mention_message || "").trim() || (body.return_message || "").trim())) {
+    return json({ error: "Los mensajes AFK personalizados requieren NEXUS BOT PREMIUM." }, 403);
+  }
   const key = PREFIX + guildId;
   let current = { config: DEFAULT_CONFIG };
   const raw = await env.AUTH_SESSIONS.get(key);
@@ -70,5 +87,5 @@ export async function onRequestPut({ request, env, params }) {
     updatedAt: new Date().toISOString()
   };
   await env.AUTH_SESSIONS.put(key, JSON.stringify(saved));
-  return json({ success: true, ...saved });
+  return json({ success: true, ...saved, isPremium });
 }
