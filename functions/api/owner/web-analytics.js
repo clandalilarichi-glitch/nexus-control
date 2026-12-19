@@ -1,0 +1,41 @@
+import { getSession, json } from "../../_lib/auth.js";
+
+const OWNER_ERROR = "No tienes permiso para acceder a NEXUS WEB ANALYTICS.";
+
+async function requireOwner(request, env) {
+  const session = await getSession(request, env);
+  if (!session) return { response: json({ error: "Inicia sesión con Discord." }, 401) };
+  if (!env.NEXUS_OWNER_DISCORD_ID || session.user?.id !== env.NEXUS_OWNER_DISCORD_ID) {
+    return { response: json({ error: OWNER_ERROR }, 403) };
+  }
+  return { session };
+}
+
+export async function onRequestGet({ request, env }) {
+  const auth = await requireOwner(request, env);
+  if (auth.response) return auth.response;
+  if (!env.NEXUS_ANALYTICS) {
+    return json({ authorized: true, configured: false, message: "Falta vincular la base de datos D1 NEXUS_ANALYTICS." }, 200);
+  }
+  try {
+    const [totals, today, pages, countries, referrers, devices, trend] = await Promise.all([
+      env.NEXUS_ANALYTICS.prepare("SELECT COUNT(*) AS pageViews FROM web_analytics_events").first(),
+      env.NEXUS_ANALYTICS.prepare("SELECT COUNT(*) AS pageViews FROM web_analytics_events WHERE event_date = date('now')").first(),
+      env.NEXUS_ANALYTICS.prepare("SELECT page_path AS path, COUNT(*) AS views FROM web_analytics_events GROUP BY page_path ORDER BY views DESC LIMIT 10").all(),
+      env.NEXUS_ANALYTICS.prepare("SELECT COALESCE(country_code, 'Unknown') AS country, COUNT(*) AS views FROM web_analytics_events GROUP BY country_code ORDER BY views DESC LIMIT 10").all(),
+      env.NEXUS_ANALYTICS.prepare("SELECT COALESCE(referrer_host, 'Direct') AS source, COUNT(*) AS views FROM web_analytics_events GROUP BY referrer_host ORDER BY views DESC LIMIT 10").all(),
+      env.NEXUS_ANALYTICS.prepare("SELECT device_type AS device, COUNT(*) AS views FROM web_analytics_events GROUP BY device_type ORDER BY views DESC").all(),
+      env.NEXUS_ANALYTICS.prepare("SELECT event_date AS date, COUNT(*) AS views FROM web_analytics_events WHERE event_date >= date('now', '-29 days') GROUP BY event_date ORDER BY event_date").all()
+    ]);
+    return json({
+      authorized: true, configured: true,
+      totals: { pageViews: totals?.pageViews ?? 0, today: today?.pageViews ?? 0 },
+      pages: pages.results ?? [], countries: countries.results ?? [],
+      referrers: referrers.results ?? [], devices: devices.results ?? [],
+      trend: trend.results ?? []
+    });
+  } catch (error) {
+    console.error("[NEXUS WEB ANALYTICS] Error al consultar D1:", error?.stack || error?.message || error);
+    return json({ error: "No se pudieron consultar las estadísticas." }, 503);
+  }
+}
