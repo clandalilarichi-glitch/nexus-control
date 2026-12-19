@@ -84,7 +84,7 @@ export default function ReportsPage({ onBack, language, guildId }: Props) {
           <label className="toggle-row"><input type="checkbox" checked={config.enabled} onChange={event => setConfig(current => ({ ...current, enabled:event.target.checked }))}/><span>{t[4]}</span></label>
           <div className="module-card">
             <h3>{t[7]}</h3><p>{t[8]}</p>
-            <label>{t[5]}<DiscordChannelSelect guildId={guildId} value={config.report_channel_id || ""} onChange={value => setConfig(current => ({ ...current, report_channel_id:value || null }))} language={language}/></label>
+            <label>{t[5]}<DiscordChannelSelect guildId={guildId} value={config.report_channel_id || ""} onChange={value => setConfig(current => ({ ...current, report_channel_id:value || null }))} language={language} allowedTypes={[0,5]}/></label>
             <label>{t[6]}<DiscordRoleSelect guildId={guildId} value={config.staff_role_ids} onChange={value => setConfig(current => ({ ...current, staff_role_ids:value }))} language={language}/></label>
           </div>
           <div className="module-card">
