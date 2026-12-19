@@ -37,8 +37,19 @@ pt:["Voltar aos módulos","GESTÃO DA EQUIPA","Candidaturas","Publica vagas, rec
 function parseQuestions(value:string) {
   return value.split("\n").map(item=>item.trim()).filter(Boolean).slice(0,5);
 }
-function makePositionId(value:string) {
-  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,54) || "puesto";
+function normalizeConfig(value:any):Config {
+  const positions = Array.isArray(value?.positions) ? value.positions.map((position:any) => ({
+    ...position,
+    role_id:position.role_id || null,
+    enabled:position.enabled !== false,
+    questions:Array.isArray(position.questions) ? position.questions : DEFAULT_QUESTIONS
+  })) : DEFAULT_POSITIONS;
+  return {
+    ...defaults,
+    ...value,
+    positions,
+    premium_options:{ ...defaults.premium_options, ...(value?.premium_options || {}) }
+  };
 }
 
 export default function ApplicationsPage({onBack,language,guildId}:Props) {
@@ -55,7 +66,7 @@ export default function ApplicationsPage({onBack,language,guildId}:Props) {
       .then(async response=>{
         const data=await response.json();
         if(!response.ok) throw new Error(data.error||t[24]);
-        if(active) setConfig({...defaults,...data.config,premium_options:{...defaults.premium_options,...data.config?.premium_options},positions:Array.isArray(data.config?.positions)?data.config.positions:DEFAULT_POSITIONS});
+        if(active) setConfig(normalizeConfig(data.config));
       })
       .catch(error=>{if(active)setMessage(error instanceof Error?error.message:t[24]);})
       .finally(()=>{if(active)setLoading(false);});
@@ -81,7 +92,7 @@ export default function ApplicationsPage({onBack,language,guildId}:Props) {
       const response=await fetch("/api/discord/guilds/"+guildId+"/applications",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(config)});
       const data=await response.json();
       if(!response.ok) throw new Error(data.error||t[24]);
-      setConfig({...defaults,...data.config,premium_options:{...defaults.premium_options,...data.config?.premium_options}});
+      setConfig(normalizeConfig(data.config));
       setMessage(t[23]);
     } catch(error) {
       setMessage(error instanceof Error?error.message:t[24]);
