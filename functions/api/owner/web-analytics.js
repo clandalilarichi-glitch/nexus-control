@@ -14,6 +14,21 @@ export async function onRequestGet({ request, env }) {
   const days = [1, 7, 30, 365].includes(requestedDays) ? requestedDays : 30;
   const offset = -(days - 1);
   const modifier = `${offset} days`;
+  if (new URL(request.url).searchParams.get("format") === "csv") {
+    try {
+      const rows = await env.NEXUS_ANALYTICS.prepare("SELECT event_date AS date, page_path AS page, COALESCE(referrer_host, 'Direct') AS source, device_type AS device, COALESCE(country_code, 'Unknown') AS country FROM web_analytics_events WHERE event_date >= date('now', ?) ORDER BY occurred_at DESC").bind(modifier).all();
+      const escapeCsv = (value) => {
+        const text = String(value ?? "");
+        return /[",\\r\\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+      };
+      const lines = [["date","page","source","device","country"], ...(rows.results ?? []).map(row => [row.date,row.page,row.source,row.device,row.country])];
+      const csv = "\\uFEFF" + lines.map(line => line.map(escapeCsv).join(",")).join("\\r\\n");
+      return new Response(csv, { status: 200, headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="nexus-web-analytics-${days}-days.csv"`, "Cache-Control": "no-store" } });
+    } catch (error) {
+      console.error("[NEXUS WEB ANALYTICS] Error al exportar CSV:",error?.stack||error?.message||error);
+      return json({error:"No se pudo exportar el informe."},503);
+    }
+  }
   try {
     const [totals,today,uniqueVisitors,todayUniqueVisitors,periodTotals,pages,countries,referrers,devices,trend] = await Promise.all([
       env.NEXUS_ANALYTICS.prepare("SELECT COUNT(*) AS pageViews FROM web_analytics_events").first(),
