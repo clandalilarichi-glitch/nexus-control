@@ -13,6 +13,7 @@ import CommunityPage from "./CommunityPage";
 import ModerationPage from "./ModerationPage";
 import LevelsPage from "./LevelsPage";
 import EconomyPage from "./EconomyPage";
+import AchievementsPage from "./AchievementsPage";
 import TicketsPage from "./TicketsPage";
 import PartnersPage from "./PartnersPage";
 import AlliancesPage from "./AlliancesPage";
@@ -634,6 +635,7 @@ function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModu
   if (module.id === "comunidad") return <CommunityPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "niveles") return <LevelsPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "economia") return <EconomyPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "logros") return <AchievementsPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "tickets") return <TicketsPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "socios") return <PartnersPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "alianzas") return <AlliancesPage onBack={onBack} language={language} guildId={guildId}/>;
