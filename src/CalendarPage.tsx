@@ -75,7 +75,7 @@ export default function CalendarPage({ onBack, language, guildId }: Props) {
           <button type="button" className={"toggle " + (config.enabled ? "toggle-on" : "")} role="switch" aria-checked={config.enabled} onClick={() => setConfig(v => ({ ...v, enabled: !v.enabled }))}><span /></button>
         </div>
         <label className="field-label">{t[5]}
-          <DiscordChannelSelect guildId={guildId} value={config.announcement_channel_id || ""} onChange={value => setConfig(v => ({ ...v, announcement_channel_id: value || null }))} language={language} />
+          <DiscordChannelSelect guildId={guildId} value={config.announcement_channel_id || ""} onChange={value => setConfig(v => ({ ...v, announcement_channel_id: value || null }))} language={language} allowedTypes={[0,5]} />
         </label>
       </section>
       <section className="content-card community-role-card"><h3>{t[6]}</h3>
