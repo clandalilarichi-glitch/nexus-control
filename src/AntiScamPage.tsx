@@ -102,7 +102,7 @@ export default function AntiScamPage({ onBack, language, guildId }: Props) {
           <label className="toggle-row"><input type="checkbox" checked={config.enabled} onChange={event => setConfig(current => ({ ...current, enabled: event.target.checked }))}/><span>{t[4]}</span></label>
           <div className="module-card">
             <h3>{t[12]}</h3><p>{t[13]}</p>
-            <label>{t[5]}<DiscordChannelSelect guildId={guildId} value={config.log_channel_id || ""} onChange={value => setConfig(current => ({ ...current, log_channel_id: value || null }))} language={language}/></label>
+            <label>{t[5]}<DiscordChannelSelect guildId={guildId} value={config.log_channel_id || ""} onChange={value => setConfig(current => ({ ...current, log_channel_id: value || null }))} language={language} allowedTypes={[0,5]}/></label>
             {([["delete_suspicious_links",6],["warn_member",7],["block_shorteners",8],["block_punycode",9],["block_ip_hosts",10],["detect_impersonation",11]] as const).map(([key,index]) => (
               <label className="toggle-row" key={key}><input type="checkbox" checked={config[key]} onChange={event => setConfig(current => ({ ...current, [key]: event.target.checked }))}/><span>{t[index]}</span></label>
             ))}
@@ -112,7 +112,7 @@ export default function AntiScamPage({ onBack, language, guildId }: Props) {
             <label>{t[16]}<textarea className="community-input" rows={4} value={config.blocked_domains.join("\n")} onChange={event => setConfig(current => ({ ...current, blocked_domains: parseDomains(event.target.value) }))} placeholder="example-scam.com"/></label>
             <label>{t[17]}<textarea className="community-input" rows={4} value={config.allowed_domains.join("\n")} onChange={event => setConfig(current => ({ ...current, allowed_domains: parseDomains(event.target.value) }))} placeholder="example.com"/></label>
             <label>{t[18]}<DiscordRoleSelect guildId={guildId} value={config.excluded_role_ids} onChange={value => setConfig(current => ({ ...current, excluded_role_ids: value }))} language={language}/></label>
-            <label>{t[19]}<DiscordChannelSelect guildId={guildId} value={config.excluded_channel_ids[0] || ""} onChange={value => setConfig(current => ({ ...current, excluded_channel_ids: value ? [value] : [] }))} language={language}/></label>
+            <label>{t[19]}<DiscordChannelSelect guildId={guildId} value={config.excluded_channel_ids[0] || ""} onChange={value => setConfig(current => ({ ...current, excluded_channel_ids: value ? [value] : [] }))} language={language} allowedTypes={[0,5]}/></label>
             <label className="toggle-row"><input type="checkbox" checked={config.automatic_timeout} onChange={event => setConfig(current => ({ ...current, automatic_timeout: event.target.checked }))}/><span>{t[20]}</span></label>
             <label>{t[21]}<input className="community-input" type="number" min="1" max="40320" value={config.timeout_minutes} onChange={event => setConfig(current => ({ ...current, timeout_minutes: Math.max(1, Math.min(40320, Number(event.target.value) || 1)) }))}/></label>
           </div>
