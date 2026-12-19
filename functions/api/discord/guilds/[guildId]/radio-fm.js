@@ -2,8 +2,9 @@ import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
 
 const PREFIX = "radio-fm:config:";
 const DEFAULT_CONFIG = {
-  "enabled": false,
-  "stations": []
+  enabled: false,
+  alwaysOn: false,
+  stations: []
 };
 const ADMINISTRATOR = 0x8n;
 const MANAGE_GUILD = 0x20n;
@@ -33,6 +34,7 @@ function validate(config) {
   for (const key of Object.keys(config)) if (!Object.hasOwn(DEFAULT_CONFIG, key)) return "Campo no permitido: " + key;
   return ((config) => {
   if ("enabled" in config && typeof config.enabled !== "boolean") return "enabled debe ser booleano.";
+  if ("alwaysOn" in config && typeof config.alwaysOn !== "boolean") return "alwaysOn debe ser booleano.";
   if ("stations" in config) {
     if (!Array.isArray(config.stations) || config.stations.length > 100) return "Puedes guardar hasta 100 emisoras.";
     const names = new Set();
