@@ -53,7 +53,7 @@ export default function ConfessionsPage({onBack,language,guildId}:Props){
           </div>
           <div className="module-card">
             <h3>{t[8]}</h3><p>{t[9]}</p><h3>{t[10]}</h3><p>{t[11]}</p>
-            <label>{t[12]}<textarea className="community-input" rows={4} value={config.premium_options.blocked_terms.join("\n")} onChange={event=>setConfig(current=>({...current,premium_options:{...current.premium_options,blocked_terms:parseTerms(event.target.value)}}))} placeholder="término1, término2"/></label>
+            <label>{t[12]}<textarea className="community-input" rows={4} value={config.premium_options.blocked_terms.join("\n")} onChange={event=>setConfig(current=>({...current,premium_options:{...current.premium_options,blocked_terms:parseTerms(event.target.value)}}))} placeholder={"término1\\ntérmino2"}/></label>
             <label>{t[13]}<input className="community-input" type="number" min="5" max="1440" value={config.premium_options.cooldown_minutes} onChange={event=>setConfig(current=>({...current,premium_options:{...current.premium_options,cooldown_minutes:Math.max(5,Math.min(1440,Number(event.target.value)||5))}}))}/></label>
           </div>
           <button className="primary-button" disabled={saving} onClick={save}>{saving?t[16]:t[14]}</button>
