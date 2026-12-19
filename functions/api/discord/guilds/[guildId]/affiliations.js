@@ -2,7 +2,7 @@ import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
 const PREFIX="affiliations:config:", ADMIN=0x8n, MANAGE=0x20n;
 const DEFAULT={
  enabled:false,request_channel_id:null,review_channel_id:null,announcement_channel_id:null,
- staff_role_ids:[],premium_options:{},
+ staff_role_ids:[],premium_options:{automations:false,advanced_filters:false,expanded_stats:false},
  embed_config:{title:"🤝 Solicitud de afiliación",description:"¿Quieres afiliar tu comunidad con nosotros? Completa la solicitud y nuestro equipo la revisará.",color:"#397de8",image_url:"",thumbnail_url:"",footer:"NEXUS BOT · AFILIACIONES"}
 };
 async function authorize(request,env,guildId){
