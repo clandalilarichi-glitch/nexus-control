@@ -51,7 +51,7 @@ export default function AFKPage({ onBack, language, guildId }: Props) {
     } catch (error: any) { setMessage(error.message || t.error); }
     finally { setSaving(false); }
   }
-  const toggle = (key: keyof Config, title: string, help: string) => (
+  const toggle = (key: "enabled" | "notify_mentions" | "auto_clear_on_message", title: string, help: string) => (
     <label className="settings-toggle-row">
       <span><strong>{title}</strong><small>{help}</small></span>
       <input type="checkbox" checked={config[key]} onChange={event => setConfig(value => ({ ...value, [key]: event.target.checked }))}/>
