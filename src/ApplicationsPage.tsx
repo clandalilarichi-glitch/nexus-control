@@ -118,7 +118,7 @@ export default function ApplicationsPage({onBack,language,guildId}:Props) {
           <div className="module-heading"><h2>{t[14]}</h2><button className="secondary-button" onClick={addPosition} disabled={config.positions.length>=100}>+ {t[14]}</button></div>
           {config.positions.map(position=>(
             <div className="module-card" key={position.id}>
-              <div className="row-between"><h3>{position.name||t[15]}</h3><button className="secondary-button" onClick={()=>removePosition(position.id)}>{t[25]}</button></div>
+              <div className="row-between"><h3>{position.name||t[15]}</h3><button className="secondary-button" onClick={()=>removePosition(position.id)}>{t[24]}</button></div>
               <label>{t[15]}<input className="community-input" value={position.name} maxLength={80} onChange={event=>updatePosition(position.id,{name:event.target.value,id:position.id})}/></label>
               <label>{t[16]}<textarea className="community-input" rows={2} maxLength={500} value={position.description} onChange={event=>updatePosition(position.id,{description:event.target.value})}/></label>
               <label>{t[17]}<DiscordRoleSelect guildId={guildId} value={position.role_id?[position.role_id]:[]} onChange={value=>updatePosition(position.id,{role_id:value[0]||null})} language={language}/></label>
