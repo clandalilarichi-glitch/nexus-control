@@ -18,9 +18,11 @@ export async function onRequestGet({ request, env }) {
     return json({ authorized: true, configured: false, message: "Falta vincular la base de datos D1 NEXUS_ANALYTICS." }, 200);
   }
   try {
-    const [totals, today, pages, countries, referrers, devices, trend] = await Promise.all([
+    const [totals, today, uniqueVisitors, todayUniqueVisitors, pages, countries, referrers, devices, trend] = await Promise.all([
       env.NEXUS_ANALYTICS.prepare("SELECT COUNT(*) AS pageViews FROM web_analytics_events").first(),
       env.NEXUS_ANALYTICS.prepare("SELECT COUNT(*) AS pageViews FROM web_analytics_events WHERE event_date = date('now')").first(),
+      env.NEXUS_ANALYTICS.prepare("SELECT COUNT(DISTINCT visitor_hash) AS visitors FROM web_analytics_events").first(),
+      env.NEXUS_ANALYTICS.prepare("SELECT COUNT(DISTINCT visitor_hash) AS visitors FROM web_analytics_events WHERE event_date = date('now')").first(),
       env.NEXUS_ANALYTICS.prepare("SELECT page_path AS path, COUNT(*) AS views FROM web_analytics_events GROUP BY page_path ORDER BY views DESC LIMIT 10").all(),
       env.NEXUS_ANALYTICS.prepare("SELECT COALESCE(country_code, 'Unknown') AS country, COUNT(*) AS views FROM web_analytics_events GROUP BY country_code ORDER BY views DESC LIMIT 10").all(),
       env.NEXUS_ANALYTICS.prepare("SELECT COALESCE(referrer_host, 'Direct') AS source, COUNT(*) AS views FROM web_analytics_events GROUP BY referrer_host ORDER BY views DESC LIMIT 10").all(),
@@ -29,7 +31,7 @@ export async function onRequestGet({ request, env }) {
     ]);
     return json({
       authorized: true, configured: true,
-      totals: { pageViews: totals?.pageViews ?? 0, today: today?.pageViews ?? 0 },
+      totals: { pageViews: totals?.pageViews ?? 0, today: today?.pageViews ?? 0, uniqueVisitors: uniqueVisitors?.visitors ?? 0, todayUniqueVisitors: todayUniqueVisitors?.visitors ?? 0 },
       pages: pages.results ?? [], countries: countries.results ?? [],
       referrers: referrers.results ?? [], devices: devices.results ?? [],
       trend: trend.results ?? []
