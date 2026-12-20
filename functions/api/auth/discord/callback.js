@@ -2,7 +2,7 @@ import { clearCookie, json, randomToken, setCookie, signedValue, verifySignedVal
 
 function readCookieValues(request, name) {
   const header = request.headers.get("Cookie") || "";
-  return header.split(";").map((part) => part.trim()).filter((part) => part.startsWith(\`${name}=\`)).map((part) => {
+  return header.split(";").map((part) => part.trim()).filter((part) => part.startsWith(`${name}=`)).map((part) => {
     try { return decodeURIComponent(part.slice(name.length + 1)); } catch { return ""; }
   }).filter(Boolean);
 }
@@ -40,7 +40,7 @@ export async function onRequestGet({ request, env }) {
       return json({ error: "Discord no aceptó el código de autorización.", oauth_error: typeof discordError.error === "string" ? discordError.error : "unknown", http_status: tokenResponse.status, retry: "Comprueba la configuración OAuth de la aplicación de Discord antes de volver a intentarlo." }, 502, { "Set-Cookie": clearCookie(STATE_COOKIE) });
     }
     const tokens = await tokenResponse.json();
-    const userResponse = await fetch("https://discord.com/api/v10/users/@me", { headers: { Authorization: \`Bearer ${tokens.access_token}\` } });
+    const userResponse = await fetch("https://discord.com/api/v10/users/@me", { headers: { Authorization: `Bearer ${tokens.access_token}` } });
     if (!userResponse.ok) throw new Error("No se pudo obtener el perfil de Discord.");
     const user = await userResponse.json();
 
@@ -59,7 +59,7 @@ export async function onRequestGet({ request, env }) {
     } catch (error) {
       if (!env.AUTH_SESSIONS) throw error;
       console.error("[OAUTH_CALLBACK] Neon no disponible; sesión guardada en KV de respaldo:", error instanceof Error ? error.message : "error");
-      await env.AUTH_SESSIONS.put(\`session:${sessionId}\`, JSON.stringify(session), { expirationTtl: SESSION_TTL });
+      await env.AUTH_SESSIONS.put(`session:${sessionId}`, JSON.stringify(session), { expirationTtl: SESSION_TTL });
       storage = "kv-fallback";
     }
     console.info("[OAUTH_CALLBACK] Sesión creada:", { storage });
