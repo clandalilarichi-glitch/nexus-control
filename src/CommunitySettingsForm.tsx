@@ -9,10 +9,18 @@ type Config = {
   welcome_channel_id: string | null;
   welcome_message: string;
   welcome_image_url: string | null;
+  welcome_embed_title: string;
+  welcome_embed_description: string;
+  welcome_embed_color: string;
+  welcome_embed_thumbnail_url: string | null;
   goodbye_enabled: boolean;
   goodbye_channel_id: string | null;
   goodbye_message: string;
   goodbye_image_url: string | null;
+  goodbye_embed_title: string;
+  goodbye_embed_description: string;
+  goodbye_embed_color: string;
+  goodbye_embed_thumbnail_url: string | null;
   autorole_enabled: boolean;
   autorole_role_ids: string[];
   presentation_enabled: boolean;
@@ -52,8 +60,8 @@ const labels: Record<string, string[]> = {
 };
 
 const defaults: Config = {
-  welcome_enabled: false, welcome_channel_id: null, welcome_message: "¡Bienvenido/a {user} a {server}!", welcome_image_url: null,
-  goodbye_enabled: false, goodbye_channel_id: null, goodbye_message: "¡{username} ha salido de {server}.", goodbye_image_url: null,
+  welcome_enabled: false, welcome_channel_id: null, welcome_message: "¡Bienvenido/a {user} a {server}!", welcome_image_url: null, welcome_embed_title: "👋 ¡Bienvenido/a!", welcome_embed_description: "", welcome_embed_color: "#5865F2", welcome_embed_thumbnail_url: null,
+  goodbye_enabled: false, goodbye_channel_id: null, goodbye_message: "¡{username} ha salido de {server}.", goodbye_image_url: null, goodbye_embed_title: "💙 Hasta pronto", goodbye_embed_description: "", goodbye_embed_color: "#5865F2", goodbye_embed_thumbnail_url: null,
   autorole_enabled: false, autorole_role_ids: [],
   presentation_enabled: false, presentation_channel_id: null,
   presentation_prompt: "¡Demos la bienvenida a {username}! Cuando quieras, cuéntanos algo sobre ti.",
@@ -161,9 +169,17 @@ export default function CommunitySettingsForm({ guildId, language, rolePanel }: 
         <label>{t[4]}<DiscordChannelSelect guildId={guildId} language={language} value={config.welcome_channel_id || ""} onChange={(value) => update("welcome_channel_id", value || null)} className="community-input"/></label>
         <label>{t[5]}<textarea className="community-input" value={config.welcome_message} onChange={(e) => update("welcome_message", e.target.value)} maxLength={2000}/></label>
         <label>{t[14]}<input className="community-input" type="url" value={config.welcome_image_url || ""} onChange={(e) => update("welcome_image_url", e.target.value.trim() || null)} placeholder="https://…"/></label>
+        <label>Título del embed<input className="community-input" value={config.welcome_embed_title} onChange={(e) => update("welcome_embed_title", e.target.value)} maxLength={256}/></label>
+        <label>Descripción del embed<textarea className="community-input" value={config.welcome_embed_description} onChange={(e) => update("welcome_embed_description", e.target.value)} maxLength={4000} placeholder="Vacío = usar el mensaje de bienvenida"/></label>
+        <label>Color del embed<input className="community-input" type="color" value={config.welcome_embed_color} onChange={(e) => update("welcome_embed_color", e.target.value)}/></label>
+        <label>Miniatura del embed (URL)<input className="community-input" type="url" value={config.welcome_embed_thumbnail_url || ""} onChange={(e) => update("welcome_embed_thumbnail_url", e.target.value.trim() || null)} placeholder="https://…"/></label>
         <label>{t[6]}<DiscordChannelSelect guildId={guildId} language={language} value={config.goodbye_channel_id || ""} onChange={(value) => update("goodbye_channel_id", value || null)} className="community-input"/></label>
         <label>{t[7]}<textarea className="community-input" value={config.goodbye_message} onChange={(e) => update("goodbye_message", e.target.value)} maxLength={2000}/></label>
         <label>{t[15]}<input className="community-input" type="url" value={config.goodbye_image_url || ""} onChange={(e) => update("goodbye_image_url", e.target.value.trim() || null)} placeholder="https://…"/></label>
+        <label>Título del embed<input className="community-input" value={config.goodbye_embed_title} onChange={(e) => update("goodbye_embed_title", e.target.value)} maxLength={256}/></label>
+        <label>Descripción del embed<textarea className="community-input" value={config.goodbye_embed_description} onChange={(e) => update("goodbye_embed_description", e.target.value)} maxLength={4000} placeholder="Vacío = usar el mensaje de despedida"/></label>
+        <label>Color del embed<input className="community-input" type="color" value={config.goodbye_embed_color} onChange={(e) => update("goodbye_embed_color", e.target.value)}/></label>
+        <label>Miniatura del embed (URL)<input className="community-input" type="url" value={config.goodbye_embed_thumbnail_url || ""} onChange={(e) => update("goodbye_embed_thumbnail_url", e.target.value.trim() || null)} placeholder="https://…"/></label>
       </div>
     </section>
     <section className="content-card community-role-card">
