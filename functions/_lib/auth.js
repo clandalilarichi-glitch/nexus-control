@@ -87,14 +87,18 @@ export async function saveSession(env, sessionId, session) {
   const expiresAt = new Date(session.expiresAt);
   if (env.NEON_DATABASE_URL) {
     const sql = neonSql(env);
-    const encrypted = await encryptSessionTokens({ accessToken: session.accessToken, refreshToken: session.refreshToken || null }, env.SESSION_ENCRYPTION_KEY);
+    const accessEncrypted = await encryptSessionTokens({ token: session.accessToken }, env.SESSION_ENCRYPTION_KEY);
+    const refreshEncrypted = session.refreshToken
+      ? await encryptSessionTokens({ token: session.refreshToken }, env.SESSION_ENCRYPTION_KEY)
+      : null;
     await sql`INSERT INTO control_oauth_sessions
-      (session_id, discord_user_id, user_data, access_token_ciphertext, refresh_token_ciphertext, token_expires_at, expires_at)
-      VALUES (${sessionId}, ${session.user.id}, ${JSON.stringify(session.user)}::jsonb, ${encrypted}, NULL, ${session.tokenExpiresAt ? new Date(session.tokenExpiresAt) : null}, ${expiresAt})
+      (session_id, discord_user_id, user_data, access_token_ciphertext, refresh_token_ciphertext, encryption_key_version, token_expires_at, expires_at)
+      VALUES (${sessionId}, ${session.user.id}, ${JSON.stringify(session.user)}::jsonb, ${accessEncrypted}, ${refreshEncrypted}, 'v1', ${session.tokenExpiresAt ? new Date(session.tokenExpiresAt) : null}, ${expiresAt})
       ON CONFLICT (session_id) DO UPDATE SET
         discord_user_id = EXCLUDED.discord_user_id, user_data = EXCLUDED.user_data,
         access_token_ciphertext = EXCLUDED.access_token_ciphertext,
         refresh_token_ciphertext = EXCLUDED.refresh_token_ciphertext,
+        encryption_key_version = EXCLUDED.encryption_key_version,
         token_expires_at = EXCLUDED.token_expires_at, expires_at = EXCLUDED.expires_at, updated_at = NOW()`;
     return "neon";
   }
@@ -107,12 +111,13 @@ async function readNeonSession(env, sessionId) {
     FROM control_oauth_sessions WHERE session_id = ${sessionId} AND expires_at > NOW() LIMIT 1`;
   if (!rows.length) return null;
   const row = rows[0];
-  const tokens = await decryptSessionTokens(row.access_token_ciphertext, env.SESSION_ENCRYPTION_KEY);
+  const accessToken = await decryptSessionTokens(row.access_token_ciphertext, env.SESSION_ENCRYPTION_KEY);
+  const refreshToken = await decryptSessionTokens(row.refresh_token_ciphertext, env.SESSION_ENCRYPTION_KEY);
   return {
     sessionId: row.session_id,
     user: typeof row.user_data === "string" ? JSON.parse(row.user_data) : row.user_data,
-    accessToken: tokens.accessToken || null,
-    refreshToken: tokens.refreshToken || null,
+    accessToken: accessToken.token || null,
+    refreshToken: refreshToken.token || null,
     tokenExpiresAt: row.token_expires_at ? new Date(row.token_expires_at).getTime() : 0,
     expiresAt: new Date(row.expires_at).getTime(),
   };
