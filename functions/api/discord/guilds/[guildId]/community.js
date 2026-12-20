@@ -77,9 +77,11 @@ function validateConfig(input) {
     if (["welcome_channel_id", "goodbye_channel_id", "presentation_channel_id", "announcements_channel_id", "rules_channel_id", "guide_channel_id", "daily_questions_channel_id"].includes(key) && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
       return key + " no es un ID de Discord válido.";
     }
-    if (["welcome_message", "goodbye_message", "welcome_embed_title", "goodbye_embed_title", "welcome_embed_description", "goodbye_embed_description", "presentation_prompt", "presentation_questions", "community_description", "announcement_message", "rules_content", "guide_content", "daily_questions_custom"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
+    if (["welcome_message", "goodbye_message", "welcome_embed_title", "goodbye_embed_title", "presentation_prompt", "presentation_questions", "community_description", "announcement_message", "rules_content", "guide_content", "daily_questions_custom"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
       return key + " debe ser texto de hasta 2000 caracteres.";
     }
+    if (["welcome_embed_description", "goodbye_embed_description"].includes(key) && (typeof value !== "string" || value.length > 4000)) return key + " debe ser texto de hasta 4000 caracteres.";
+    if (["welcome_embed_title", "goodbye_embed_title"].includes(key) && (typeof value !== "string" || value.length > 256)) return key + " debe tener hasta 256 caracteres.";
     if (key === "daily_questions_custom" && value.split(/\r?\n/).filter((question) => question.trim()).length > 100) return "No puedes guardar más de 100 preguntas personalizadas.";
     if (["welcome_image_url", "goodbye_image_url", "welcome_embed_thumbnail_url", "goodbye_embed_thumbnail_url", "announcement_image_url", "rules_image_url", "guide_image_url", "daily_questions_image_url"].includes(key) && value !== null) {
       if (typeof value !== "string" || value.length > 2048) return key + " debe ser una URL válida.";
