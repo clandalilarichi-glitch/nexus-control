@@ -10,7 +10,8 @@
     },
     {
       "binding": "TOPGG_VOTES",
-      "id": "88602b27971646c495cce78ee1cbd968"
+      "id": "88602b27971646c495cce78ee1cbd968",
+      "remote": true
     }
   ],
   "d1_databases": [
