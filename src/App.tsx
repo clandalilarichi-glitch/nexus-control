@@ -613,6 +613,7 @@ function ModuleGlyph({ id }: { id: string }) {
     confesiones: "🤫",
     "comandos-personalizados": "⌨️",
     diagnostico: "🩺",
+    api: "🔗",
     economia: "🪙",
     sorteos: "🎁",
     "invitaciones-vanity": "🎟️",
