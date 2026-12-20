@@ -7,7 +7,7 @@ async function authorized(request, env) {
   const x=new Uint8Array(a),y=new Uint8Array(b);let d=0;for(let i=0;i<x.length;i++)d|=x[i]^y[i];return d===0;
 }
 async function index(env){try{const v=JSON.parse(await env.AUTH_SESSIONS.get(INDEX)||"[]");return Array.isArray(v)?[...new Set(v.filter(k=>typeof k==="string"&&k.startsWith("levels:data:")&&k!==INDEX))]:[]}catch{return[]}}
-async function save(env,keys){const v=[...new Set(keys)].slice(-500);if(v.length)await env.AUTH_SESSIONS.put(INDEX,JSON.stringify(v),{expirationTtl:600});else await env.AUTH_SESSIONS.delete(INDEX)}
+async function save(env,keys){const v=[...new Set(keys)].slice(-500);if(v.length)await env.AUTH_SESSIONS.put(INDEX,JSON.stringify(v),{expirationTtl:600})}
 export async function onRequestGet({request,env}){
  if(!(await authorized(request,env)))return json({error:"No autorizado."},401);
  const keys=await index(env),requests=[],keep=[];
