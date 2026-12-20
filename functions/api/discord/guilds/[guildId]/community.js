@@ -8,11 +8,11 @@ const ALLOWED_FIELDS = new Set([
   "welcome_enabled",
   "welcome_channel_id",
   "welcome_message",
-  "welcome_image_url",
+  "welcome_image_url", "welcome_embed_title", "welcome_embed_description", "welcome_embed_color", "welcome_embed_thumbnail_url",
   "goodbye_enabled",
   "goodbye_channel_id",
   "goodbye_message",
-  "goodbye_image_url",
+  "goodbye_image_url", "goodbye_embed_title", "goodbye_embed_description", "goodbye_embed_color", "goodbye_embed_thumbnail_url",
   "autorole_enabled",
   "autorole_role_ids",
   "presentation_enabled",
@@ -77,11 +77,11 @@ function validateConfig(input) {
     if (["welcome_channel_id", "goodbye_channel_id", "presentation_channel_id", "announcements_channel_id", "rules_channel_id", "guide_channel_id", "daily_questions_channel_id"].includes(key) && value !== null && (typeof value !== "string" || !/^\d{17,20}$/.test(value))) {
       return key + " no es un ID de Discord válido.";
     }
-    if (["welcome_message", "goodbye_message", "presentation_prompt", "presentation_questions", "community_description", "announcement_message", "rules_content", "guide_content", "daily_questions_custom"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
+    if (["welcome_message", "goodbye_message", "welcome_embed_title", "goodbye_embed_title", "welcome_embed_description", "goodbye_embed_description", "presentation_prompt", "presentation_questions", "community_description", "announcement_message", "rules_content", "guide_content", "daily_questions_custom"].includes(key) && (typeof value !== "string" || value.length > 2000)) {
       return key + " debe ser texto de hasta 2000 caracteres.";
     }
     if (key === "daily_questions_custom" && value.split(/\r?\n/).filter((question) => question.trim()).length > 100) return "No puedes guardar más de 100 preguntas personalizadas.";
-    if (["welcome_image_url", "goodbye_image_url", "announcement_image_url", "rules_image_url", "guide_image_url", "daily_questions_image_url"].includes(key) && value !== null) {
+    if (["welcome_image_url", "goodbye_image_url", "welcome_embed_thumbnail_url", "goodbye_embed_thumbnail_url", "announcement_image_url", "rules_image_url", "guide_image_url", "daily_questions_image_url"].includes(key) && value !== null) {
       if (typeof value !== "string" || value.length > 2048) return key + " debe ser una URL válida.";
       try {
         const imageUrl = new URL(value);
@@ -90,6 +90,7 @@ function validateConfig(input) {
         return key + " debe ser una URL válida.";
       }
     }
+    if (["welcome_embed_color", "goodbye_embed_color"].includes(key) && (typeof value !== "string" || !/^#[0-9a-fA-F]{6}$/.test(value))) return key + " debe ser un color hexadecimal válido (#RRGGBB).";
     if (key === "autorole_role_ids" && (!Array.isArray(value) || value.length > 20 || value.some((id) => typeof id !== "string" || !/^\d{17,20}$/.test(id)))) {
       return "autorole_role_ids debe contener hasta 20 IDs de rol válidos.";
     }
@@ -190,10 +191,10 @@ export async function onRequestGet({ request, env, params }) {
         enabled: false,
         welcome_enabled: false,
         welcome_channel_id: null,
-        welcome_message: "¡Bienvenido/a {user} a {server}!",
+        welcome_message: "¡Bienvenido/a {user} a {server}!", welcome_embed_title: "👋 ¡Bienvenido/a!", welcome_embed_description: "", welcome_embed_color: "#5865F2", welcome_embed_thumbnail_url: null,
         goodbye_enabled: false,
         goodbye_channel_id: null,
-        goodbye_message: "¡{username} ha salido de {server}.",
+        goodbye_message: "¡{username} ha salido de {server}.", goodbye_embed_title: "💙 Hasta pronto", goodbye_embed_description: "", goodbye_embed_color: "#5865F2", goodbye_embed_thumbnail_url: null,
         autorole_enabled: false,
         autorole_role_ids: [],
         presentation_enabled: false,
