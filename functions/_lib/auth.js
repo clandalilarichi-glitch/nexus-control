@@ -19,7 +19,7 @@ async function hmac(value, secret) {
   return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value)));
 }
 export async function signedValue(value, secret) {
-  return \`${value}.${base64Url(await hmac(value, secret))}\`;
+  return `${value}.${base64Url(await hmac(value, secret))}`;
 }
 export async function verifySignedValue(signed, secret) {
   if (!signed || !secret) return null;
@@ -36,17 +36,17 @@ export async function verifySignedValue(signed, secret) {
 }
 export function cookie(request, name) {
   const header = request.headers.get("Cookie") || "";
-  const entries = header.split(";").map((part) => part.trim()).filter((part) => part.startsWith(\`${name}=\`));
+  const entries = header.split(";").map((part) => part.trim()).filter((part) => part.startsWith(`${name}=`));
   for (const entry of entries) {
     try { return decodeURIComponent(entry.slice(name.length + 1)); } catch { /* prueba la siguiente cookie */ }
   }
   return null;
 }
 export function setCookie(name, value, maxAge) {
-  return \`${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}\`;
+  return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 }
 export function clearCookie(name) {
-  return \`${name}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0\`;
+  return `${name}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
 export function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers } });
@@ -73,7 +73,7 @@ export async function encryptSessionTokens(tokens, secret) {
   const key = await encryptionKey(secret);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(tokens)));
-  return \`${base64Url(iv)}.${base64Url(new Uint8Array(cipher))}\`;
+  return `${base64Url(iv)}.${base64Url(new Uint8Array(cipher))}`;
 }
 async function decryptSessionTokens(value, secret) {
   if (!value) return {};
@@ -88,23 +88,23 @@ export async function saveSession(env, sessionId, session) {
   if (env.NEON_DATABASE_URL) {
     const sql = neonSql(env);
     const encrypted = await encryptSessionTokens({ accessToken: session.accessToken, refreshToken: session.refreshToken || null }, env.SESSION_ENCRYPTION_KEY);
-    await sql\`INSERT INTO control_oauth_sessions
+    await sql`INSERT INTO control_oauth_sessions
       (session_id, discord_user_id, user_data, access_token_ciphertext, refresh_token_ciphertext, token_expires_at, expires_at)
-      VALUES (\${sessionId}, \${session.user.id}, \${JSON.stringify(session.user)}::jsonb, \${encrypted}, NULL, \${session.tokenExpiresAt ? new Date(session.tokenExpiresAt) : null}, \${expiresAt})
+      VALUES (${sessionId}, ${session.user.id}, ${JSON.stringify(session.user)}::jsonb, ${encrypted}, NULL, ${session.tokenExpiresAt ? new Date(session.tokenExpiresAt) : null}, ${expiresAt})
       ON CONFLICT (session_id) DO UPDATE SET
         discord_user_id = EXCLUDED.discord_user_id, user_data = EXCLUDED.user_data,
         access_token_ciphertext = EXCLUDED.access_token_ciphertext,
         refresh_token_ciphertext = EXCLUDED.refresh_token_ciphertext,
-        token_expires_at = EXCLUDED.token_expires_at, expires_at = EXCLUDED.expires_at, updated_at = NOW()\`;
+        token_expires_at = EXCLUDED.token_expires_at, expires_at = EXCLUDED.expires_at, updated_at = NOW()`;
     return "neon";
   }
-  await env.AUTH_SESSIONS.put(\`session:${sessionId}\`, JSON.stringify(session), { expirationTtl: SESSION_TTL });
+  await env.AUTH_SESSIONS.put(`session:${sessionId}`, JSON.stringify(session), { expirationTtl: SESSION_TTL });
   return "kv";
 }
 async function readNeonSession(env, sessionId) {
   const sql = neonSql(env);
-  const rows = await sql\`SELECT session_id, discord_user_id, user_data, access_token_ciphertext, refresh_token_ciphertext, token_expires_at, expires_at
-    FROM control_oauth_sessions WHERE session_id = \${sessionId} AND expires_at > NOW() LIMIT 1\`;
+  const rows = await sql`SELECT session_id, discord_user_id, user_data, access_token_ciphertext, refresh_token_ciphertext, token_expires_at, expires_at
+    FROM control_oauth_sessions WHERE session_id = ${sessionId} AND expires_at > NOW() LIMIT 1`;
   if (!rows.length) return null;
   const row = rows[0];
   const tokens = await decryptSessionTokens(row.access_token_ciphertext, env.SESSION_ENCRYPTION_KEY);
@@ -120,10 +120,10 @@ async function readNeonSession(env, sessionId) {
 export async function deleteSession(env, sessionId) {
   if (env.NEON_DATABASE_URL) {
     const sql = neonSql(env);
-    await sql\`DELETE FROM control_oauth_sessions WHERE session_id = \${sessionId}\`;
+    await sql`DELETE FROM control_oauth_sessions WHERE session_id = ${sessionId}`;
   }
   if (env.AUTH_SESSIONS) {
-    try { await env.AUTH_SESSIONS.delete(\`session:${sessionId}\`); } catch (error) {
+    try { await env.AUTH_SESSIONS.delete(`session:${sessionId}`); } catch (error) {
       console.warn("[AUTH] No se pudo limpiar la sesión heredada de KV:", error instanceof Error ? error.message : "error");
     }
   }
@@ -143,11 +143,11 @@ export async function getSession(request, env) {
   }
   if (!env.AUTH_SESSIONS) return null;
   try {
-    const raw = await env.AUTH_SESSIONS.get(\`session:${sessionId}\`);
+    const raw = await env.AUTH_SESSIONS.get(`session:${sessionId}`);
     if (!raw) return null;
     const session = JSON.parse(raw);
     if (!session.expiresAt || session.expiresAt <= Date.now()) {
-      await env.AUTH_SESSIONS.delete(\`session:${sessionId}\`).catch(() => {});
+      await env.AUTH_SESSIONS.delete(`session:${sessionId}`).catch(() => {});
       return null;
     }
     return { ...session, sessionId };
@@ -157,8 +157,8 @@ export async function getSession(request, env) {
   }
 }
 export async function discordFetch(path, accessToken) {
-  const request = () => fetch(\`https://discord.com/api/v10${path}\`, {
-    headers: { Authorization: \`Bearer ${accessToken}\`, "User-Agent": "NEXUS-CONTROL/1.0" },
+  const request = () => fetch(`https://discord.com/api/v10${path}`, {
+    headers: { Authorization: `Bearer ${accessToken}`, "User-Agent": "NEXUS-CONTROL/1.0" },
   });
   let response = await request();
   if (response.status === 429) {
@@ -170,7 +170,7 @@ export async function discordFetch(path, accessToken) {
       response = await request();
     }
   }
-  if (!response.ok) throw new Error(\`Discord API respondió ${response.status}\`);
+  if (!response.ok) throw new Error(`Discord API respondió ${response.status}`);
   return response.json();
 }
 export { SESSION_COOKIE, STATE_COOKIE, SESSION_TTL };
