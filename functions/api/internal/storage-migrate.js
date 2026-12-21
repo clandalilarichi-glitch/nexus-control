@@ -2,7 +2,7 @@ import { neon } from "@neondatabase/serverless";
 import { json } from "../../_lib/auth.js";
 
 const NAMESPACES = new Set(["AUTH_SESSIONS", "TOPGG_VOTES"]);
-const PAGE_LIMIT = 100;
+const PAGE_LIMIT = 500;
 
 async function safeEqual(left, right) {
   const encoder = new TextEncoder();
@@ -46,28 +46,40 @@ async function migrateKvPage(env, body) {
     ? page.keys.filter((entry) => !entry.name.startsWith("session:"))
     : page.keys;
 
-  // Multi-key get: up to 100 values per binding call. Cloudflare still bills each
-  // key read, so only persistent records are fetched.
-  const values = keysToMigrate.length
-    ? await binding.get(keysToMigrate.map((entry) => entry.name))
-    : new Map();
-  skippedEphemeralSessions = page.keys.length - keysToMigrate.length;
-
-  for (const entry of keysToMigrate) {
-    const value = values instanceof Map ? values.get(entry.name) : values?.[entry.name];
-    if (value === null || value === undefined) {
-      skipped += 1;
-      continue;
+  // Cloudflare bulk KV reads accept up to 100 keys and are billed per key.
+  // Read only durable records, in bounded batches, then insert the whole page
+  // with one PostgreSQL statement to stay below the Workers subrequest limit.
+  const records = [];
+  for (let i = 0; i < keysToMigrate.length; i += 100) {
+    const batch = keysToMigrate.slice(i, i + 100);
+    const values = await binding.get(batch.map((entry) => entry.name));
+    for (const entry of batch) {
+      const value = values instanceof Map ? values.get(entry.name) : values?.[entry.name];
+      if (value === null || value === undefined) {
+        skipped += 1;
+        continue;
+      }
+      records.push({
+        key: entry.name,
+        value: String(value),
+        metadata: entry.metadata ?? null,
+        expires_at: entry.expiration ? new Date(entry.expiration * 1000).toISOString() : null
+      });
     }
-    const expiresAt = entry.expiration ? new Date(entry.expiration * 1000) : null;
+  }
+
+  if (records.length) {
+    const payload = JSON.stringify(records);
     const inserted = await sql`INSERT INTO control_kv (namespace, key, value, metadata, expires_at)
-      VALUES (${namespace}, ${entry.name}, ${String(value)},
-        ${entry.metadata == null ? null : JSON.stringify(entry.metadata)}::jsonb, ${expiresAt})
+      SELECT ${namespace}, item.key, item.value, item.metadata, item.expires_at
+      FROM jsonb_to_recordset(${payload}::jsonb)
+        AS item(key text, value text, metadata jsonb, expires_at timestamptz)
       ON CONFLICT (namespace, key) DO NOTHING
       RETURNING key`;
-    if (inserted.length) migrated += 1;
-    else alreadyPresent += 1;
+    migrated = inserted.length;
+    alreadyPresent = records.length - migrated;
   }
+  skippedEphemeralSessions = page.keys.length - keysToMigrate.length;
 
   return json({
     namespace,
