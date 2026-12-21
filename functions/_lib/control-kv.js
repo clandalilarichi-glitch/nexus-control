@@ -43,7 +43,16 @@ export function controlKv(env, bindingName) {
       if (rows[0] && rows[0].expires_at && new Date(rows[0].expires_at).getTime() <= Date.now()) {
         return null;
       }
-      let value = legacy ? await legacy.get(key, options) : null;
+      let value = null;
+      if (legacy) {
+        try {
+          value = await legacy.get(key, options);
+        } catch (error) {
+          // KV may temporarily reject reads (for example, after its daily quota).
+          // In transitional mode, use the mirrored Neon value when available.
+          console.warn("[CONTROL_KV] No se pudo leer KV; se intenta recuperar desde Neon:", error?.message || error);
+        }
+      }
       if (value === undefined || value === null) value = rows[0]?.value;
       if (value === undefined || value === null) return null;
       if (options?.type === "json") {
