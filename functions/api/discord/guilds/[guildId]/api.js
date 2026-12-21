@@ -1,3 +1,4 @@
+import { controlKv } from "../../../../_lib/control-kv.js";
 import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
 
 const PREFIX = "api:config:";
@@ -35,14 +36,14 @@ async function authorizeGuild(request, env, guildId) {
   if (!session) return { error: json({ error: "Inicia sesión con Discord para continuar." }, 401) };
   const key = `api:permission:${session.sessionId}:${guildId}`;
   let guild = null;
-  const cached = await env.AUTH_SESSIONS.get(key);
+  const cached = await controlKv(env, "AUTH_SESSIONS").get(key);
   if (cached) { try { guild = JSON.parse(cached); } catch { guild = null; } }
   if (!guild) {
     const guilds = await discordFetch("/users/@me/guilds", session.accessToken);
     const found = guilds.find(item => item.id === guildId);
     if (!found) return { error: json({ error: "No tienes acceso a este servidor." }, 403) };
     guild = { id: found.id, owner: Boolean(found.owner), permissions: found.permissions || "0" };
-    await env.AUTH_SESSIONS.put(key, JSON.stringify(guild), { expirationTtl: 120 });
+    await controlKv(env, "AUTH_SESSIONS").put(key, JSON.stringify(guild), { expirationTtl: 120 });
   }
   const permissions = BigInt(guild.permissions || "0");
   if (!guild.owner && (permissions & ADMINISTRATOR) !== ADMINISTRATOR && (permissions & MANAGE_GUILD) !== MANAGE_GUILD) {
@@ -53,7 +54,7 @@ async function authorizeGuild(request, env, guildId) {
 
 async function hasPremium(env, guildId) {
   if (PERMANENT_PREMIUM_GUILD_IDS.has(guildId)) return true;
-  const raw = await env.AUTH_SESSIONS.get(`premium:override:${guildId}`);
+  const raw = await controlKv(env, "AUTH_SESSIONS").get(`premium:override:${guildId}`);
   if (!raw) return false;
   try { return JSON.parse(raw)?.status === "premium_permanent"; }
   catch { return false; }
@@ -89,7 +90,7 @@ export async function onRequestGet({ request, env, params }) {
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
   const premium = await hasPremium(env, guildId);
-  const raw = await env.AUTH_SESSIONS.get(PREFIX + guildId);
+  const raw = await controlKv(env, "AUTH_SESSIONS").get(PREFIX + guildId);
   if (!raw) return json({ guildId, config: DEFAULT_CONFIG, updatedAt: null, isPremium: premium, limits: { webhooks: premium ? 10 : 1 } });
   try {
     const saved = JSON.parse(raw);
@@ -119,7 +120,7 @@ export async function onRequestPut({ request, env, params }) {
   if (body.webhooks.length > maximum) return json({ error: `Tu plan permite hasta ${maximum} webhook(s).` }, 400);
   const key = PREFIX + guildId;
   let previous = { config: DEFAULT_CONFIG };
-  const raw = await env.AUTH_SESSIONS.get(key);
+  const raw = await controlKv(env, "AUTH_SESSIONS").get(key);
   if (raw) { try { previous = JSON.parse(raw); } catch { previous = { config: DEFAULT_CONFIG }; } }
   const oldById = new Map((previous.config?.webhooks || []).map(item => [item.id, item]));
   const seen = new Set();
@@ -148,7 +149,7 @@ export async function onRequestPut({ request, env, params }) {
     normalized.push({ id, name, url: item.url, enabled: item.enabled, events, secretEncrypted });
   }
   const saved = { guildId, config: { webhooks: normalized }, updatedAt: new Date().toISOString() };
-  await env.AUTH_SESSIONS.put(key, JSON.stringify(saved));
+  await controlKv(env, "AUTH_SESSIONS").put(key, JSON.stringify(saved));
   return json({
     success: true,
     guildId,
