@@ -123,11 +123,10 @@ export default function AutomationsPage({ onBack, language, guildId }: { onBack:
             </>}
             {action.type === "send_dm" && <label className="field-label">{t[29]}<textarea value={action.message} maxLength={1500} onChange={e => updateAction(rule.id, actionIndex, { message: e.target.value })}/></label>}
             {(action.type === "add_role" || action.type === "remove_role") && <label className="field-label">{t[30]}<DiscordRoleSelect guildId={guildId} value={action.role_id ? [action.role_id] : []} onChange={value => updateAction(rule.id, actionIndex, { role_id: value[0] || "" } as Partial<Action>)} language={language}/></label>}
-            {rule.actions.length > 1 && <button type="button" className="secondary-button" onClick={() => updateRule(rule.id, { actions: rule.actions.filter((_, i) => i !== actionIndex) })}>{t[32]}</button>}
+            {rule.actions.length > 1 && <button type="button" className="secondary-button" onClick={() => updateRule(rule.id, { actions: rule.actions.filter((_, i) => i !== actionIndex) })}>{t[42]}</button>}
           </div>)}
         </div>)}
       </section>
-      <section className="content-card community-role-card"><p>{t[36]}</p></section>
       <button type="button" className="primary-button" onClick={save} disabled={saving}>{saving ? t[8] : t[6]}</button>
       {message && <p role="status">{message}</p>}
     </>}
