@@ -7,7 +7,7 @@ const MANAGE_GUILD = 0x20n;
 export async function onRequestGet({ request, env, params }) {
   const guildId = params.guildId;
   if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
-  if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
+  if (!env.NEON_DATABASE_URL && !env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
 
   const session = await getSession(request, env);
   if (!session) return json({ error: "Inicia sesión con Discord para continuar." }, 401);
