@@ -21,10 +21,14 @@ export function controlKv(env, bindingName) {
 
   return {
     async get(key, options = {}) {
-      const rows = await sql`SELECT value FROM control_kv
+      const rows = await sql`SELECT value, deleted_at, expires_at FROM control_kv
         WHERE namespace = ${namespace} AND key = ${String(key)}
-          AND (expires_at IS NULL OR expires_at > NOW()) LIMIT 1`;
+        LIMIT 1`;
+      if (rows[0]?.deleted_at) return null;
       let value = rows[0]?.value;
+      if (rows[0] && rows[0].expires_at && new Date(rows[0].expires_at).getTime() <= Date.now()) {
+        return null;
+      }
       // During migration, fall back to the legacy namespace without copying a key
       // whose original expiration cannot be recovered safely. The batch migration
       // copies expiration and metadata from KV list entries.
@@ -47,13 +51,23 @@ export function controlKv(env, bindingName) {
       await sql`INSERT INTO control_kv (namespace, key, value, metadata, expires_at)
         VALUES (${namespace}, ${String(key)}, ${String(value)}, ${metadata}::jsonb, ${expiresAt})
         ON CONFLICT (namespace, key) DO UPDATE SET value = EXCLUDED.value,
-          metadata = EXCLUDED.metadata, expires_at = EXCLUDED.expires_at, updated_at = NOW()`;
-      if (legacy) await legacy.put(key, value, options);
+          metadata = EXCLUDED.metadata, expires_at = EXCLUDED.expires_at,
+          deleted_at = NULL, updated_at = NOW()`;
+      if (legacy) {
+        try { await legacy.put(key, value, options); }
+        catch (error) { console.warn("[CONTROL_KV] Neon guardó el dato, pero falló la escritura secundaria en KV:", error?.message || error); }
+      }
     },
 
     async delete(key) {
-      await sql`DELETE FROM control_kv WHERE namespace = ${namespace} AND key = ${String(key)}`;
-      if (legacy) await legacy.delete(key);
+      await sql`INSERT INTO control_kv (namespace, key, value, deleted_at)
+        VALUES (${namespace}, ${String(key)}, '', NOW())
+        ON CONFLICT (namespace, key) DO UPDATE SET value = '',
+          metadata = NULL, expires_at = NULL, deleted_at = NOW(), updated_at = NOW()`;
+      if (legacy) {
+        try { await legacy.delete(key); }
+        catch (error) { console.warn("[CONTROL_KV] La clave quedó borrada en Neon, pero falló el borrado secundario en KV:", error?.message || error); }
+      }
     },
 
     async list(options = {}) {
@@ -62,11 +76,13 @@ export function controlKv(env, bindingName) {
       const limit = Math.max(1, Math.min(PAGE_SIZE, Number(options.limit) || PAGE_SIZE));
       const rows = options.reverse
         ? await sql`SELECT key, expires_at, metadata FROM control_kv
-            WHERE namespace = ${namespace} AND (expires_at IS NULL OR expires_at > NOW())
+            WHERE namespace = ${namespace} AND deleted_at IS NULL
+              AND (expires_at IS NULL OR expires_at > NOW())
               AND LEFT(key, LENGTH(${prefix})) = ${prefix} AND (${cursor}::text IS NULL OR key < ${cursor})
             ORDER BY key DESC LIMIT ${limit + 1}`
         : await sql`SELECT key, expires_at, metadata FROM control_kv
-            WHERE namespace = ${namespace} AND (expires_at IS NULL OR expires_at > NOW())
+            WHERE namespace = ${namespace} AND deleted_at IS NULL
+              AND (expires_at IS NULL OR expires_at > NOW())
               AND LEFT(key, LENGTH(${prefix})) = ${prefix} AND (${cursor}::text IS NULL OR key > ${cursor})
             ORDER BY key ASC LIMIT ${limit + 1}`;
       const keys = rows.slice(0, limit).map(row => ({
