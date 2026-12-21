@@ -1,3 +1,4 @@
+import { controlKv } from "../../../../_lib/control-kv.js";
 import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
 
 const ADMINISTRATOR = 0x8n;
@@ -25,7 +26,7 @@ export async function onRequestGet({ request, env, params }) {
       return json({ error: "Necesitas permisos para gestionar el servidor." }, 403);
     }
 
-    const raw = await env.AUTH_SESSIONS.get("community:channels:" + guildId);
+    const raw = await controlKv(env, "AUTH_SESSIONS").get("community:channels:" + guildId);
     if (!raw) return json({ channels: [], updatedAt: null, pendingSync: true });
     try {
       const data = JSON.parse(raw);
