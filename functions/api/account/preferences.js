@@ -20,7 +20,7 @@ function normalizePreferences(value) {
   const language = LANGUAGES.includes(value.language) ? value.language : "es";
   const theme = THEMES.includes(value.theme) ? value.theme : "nexus";
   const notificationsEnabled = typeof value.notificationsEnabled === "boolean" ? value.notificationsEnabled : true;
-  const selectedGuildId = typeof value.selectedGuildId === "string" && /^\\d{17,20}$/.test(value.selectedGuildId) ? value.selectedGuildId : "";
+  const selectedGuildId = typeof value.selectedGuildId === "string" && /^\d{17,20}$/.test(value.selectedGuildId) ? value.selectedGuildId : "";
   const activity = Array.isArray(value.activity)
     ? value.activity.slice(0, 8).filter((item) =>
         item && typeof item.id === "string" && typeof item.title === "string" &&
