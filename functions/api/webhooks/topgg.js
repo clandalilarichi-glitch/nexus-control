@@ -94,7 +94,7 @@ export async function onRequestPost({ request, env }) {
     }
     const storedEvent = existing ? JSON.parse(existing) : null;
     if (!existing || storedEvent?.status === "pending") {
-      await addPendingVoteToIndex(env.TOPGG_VOTES,eventId);
+      await addPendingVoteToIndex(controlKv(env, "TOPGG_VOTES"),eventId);
     }
     return json({ received: true, duplicate: Boolean(existing) },200);
   } catch (error) {
