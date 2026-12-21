@@ -1,3 +1,4 @@
+import { controlKv } from "../../_lib/control-kv.js";
 
 import { json } from "../../_lib/auth.js";
 
@@ -34,7 +35,7 @@ export async function onRequestPost({ request, env }) {
       return json({ error: "No autorizado." }, 401);
     }
 
-    const kv = env?.AUTH_SESSIONS;
+    const kv = controlKv(env, "AUTH_SESSIONS");
     if (!kv) {
       return json({ error: "Almacenamiento no disponible." }, 503);
     }
