@@ -1,4 +1,4 @@
-import { controlKv } from "../../../_lib/control-kv.js";
+import { controlKv } from "../../../../_lib/control-kv.js";
 import {discordFetch,getSession,json} from "../../../../_lib/auth.js";
 const PREFIX="giveaways:config:",ADMIN=0x8n,MANAGE=0x20n;
 const DEFAULT={enabled:false,announcement_channel_id:null,staff_role_ids:[],premium_options:{expanded_active_limit:false,custom_requirements:false,multiple_winners:false}};
