@@ -89,7 +89,7 @@ export async function onRequestGet({request,env,params}){
   try{
     const saved=JSON.parse(raw);
     let sources=Array.isArray(saved.config?.sources)?saved.config.sources:[];
-    if(!premium)sources=sources.slice(0,1).map(item=>({...item,platform:"youtube",role_id:null,message_title:DEFAULT_TITLE,message_description:DEFAULT_DESCRIPTION}));
+    if(!premium)sources=sources.filter(item=>item.platform==="youtube").slice(0,1).map(item=>({...item,role_id:null,message_title:DEFAULT_TITLE,message_description:DEFAULT_DESCRIPTION}));
     return json({guildId,config:{enabled:saved.config?.enabled===true,sources},updatedAt:saved.updatedAt||null,isPremium:premium,limits:{sources:premium?20:1}});
   }catch{return json({error:"La configuración guardada no es válida."},500);}
 }
