@@ -883,3 +883,9 @@ label{line-height:1.45}
 .guild-card{cursor:pointer}
 .guild-card:focus-visible{outline:2px solid #70c4ff;outline-offset:2px}
 .guild-invite-button{padding:7px 9px;gap:5px}
+
+
+.premium-checkout-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.premium-checkout-actions .primary-button{flex:1;min-width:190px;justify-content:center}
+.secondary-button{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #415878;border-radius:8px;background:#17243a;color:#c7d7ef;padding:10px 14px;font-size:11px;font-weight:700}
+.secondary-button:hover{background:#203553;border-color:#5a7eae}
