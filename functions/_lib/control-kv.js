@@ -15,7 +15,7 @@ const parseMetadata = (value) => {
 
 /**
  * KV-compatible Neon storage.
- * Transitional mode (default): Neon first, legacy KV fallback and secondary writes.
+ * Transitional mode (default): legacy KV is authoritative; writes are mirrored to Neon.
  * Neon-only mode: no KV reads, writes, deletes, or fallback at all.
  * Enable with NEXUS_STORAGE_MODE=neon only after the one-time import is verified.
  */
@@ -30,9 +30,15 @@ export function controlKv(env, bindingName) {
 
   return {
     async get(key, options = {}) {
-      const rows = await sql`SELECT value, deleted_at, expires_at FROM control_kv
-        WHERE namespace = ${namespace} AND key = ${String(key)}
-        LIMIT 1`;
+      let rows = [];
+      try {
+        rows = await sql`SELECT value, deleted_at, expires_at FROM control_kv
+          WHERE namespace = ${namespace} AND key = ${String(key)}
+          LIMIT 1`;
+      } catch (error) {
+        if (!legacy) throw error;
+        console.warn("[CONTROL_KV] Neon no está disponible; se consulta KV:", error?.message || error);
+      }
       if (rows[0]?.deleted_at) return null;
       if (rows[0] && rows[0].expires_at && new Date(rows[0].expires_at).getTime() <= Date.now()) {
         return null;
@@ -66,13 +72,23 @@ export function controlKv(env, bindingName) {
     },
 
     async delete(key) {
-      await sql`INSERT INTO control_kv (namespace, key, value, deleted_at)
-        VALUES (${namespace}, ${String(key)}, '', NOW())
-        ON CONFLICT (namespace, key) DO UPDATE SET value = '',
-          metadata = NULL, expires_at = NULL, deleted_at = NOW(), updated_at = NOW()`;
+      let neonDeleted = false;
+      try {
+        await sql`INSERT INTO control_kv (namespace, key, value, deleted_at)
+          VALUES (${namespace}, ${String(key)}, '', NOW())
+          ON CONFLICT (namespace, key) DO UPDATE SET value = '',
+            metadata = NULL, expires_at = NULL, deleted_at = NOW(), updated_at = NOW()`;
+        neonDeleted = true;
+      } catch (error) {
+        if (!legacy) throw error;
+        console.warn("[CONTROL_KV] Falló el borrado secundario en Neon:", error?.message || error);
+      }
       if (legacy) {
         try { await legacy.delete(key); }
-        catch (error) { console.warn("[CONTROL_KV] La clave quedó borrada en Neon, pero falló el borrado secundario en KV:", error?.message || error); }
+        catch (error) {
+          if (!neonDeleted) throw error;
+          console.warn("[CONTROL_KV] La clave quedó marcada como borrada en Neon, pero falló el borrado en KV:", error?.message || error);
+        }
       }
     },
 
