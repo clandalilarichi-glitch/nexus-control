@@ -5,7 +5,7 @@ const STATE_COOKIE = "nexus_oauth_state";
 const SESSION_TTL = 60 * 60 * 24 * 7;
 
 export function neonStorageOnly(env) {
-  return String(env.NEXUS_STORAGE_MODE || (env.NEON_DATABASE_URL ? "neon" : "")).toLowerCase() === "neon";
+  return Boolean(env.NEON_DATABASE_URL) || String(env.NEXUS_STORAGE_MODE || "").toLowerCase() === "neon";
 }
 
 function base64Url(bytes) {

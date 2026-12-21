@@ -1,7 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 
 const PAGE_SIZE = 1000;
-const neonOnly = (env) => String(env.NEXUS_STORAGE_MODE || (env.NEON_DATABASE_URL ? "neon" : "")).toLowerCase() === "neon";
+const neonOnly = (env) => Boolean(env.NEON_DATABASE_URL) || String(env.NEXUS_STORAGE_MODE || "").toLowerCase() === "neon";
 const decodeCursor = (cursor) => {
   if (!cursor) return null;
   try { return atob(cursor.replace(/-/g, "+").replace(/_/g, "/")); } catch { return null; }
@@ -15,8 +15,8 @@ const parseMetadata = (value) => {
 
 /**
  * KV-compatible Neon storage.
- * Neon is the default authoritative store whenever NEON_DATABASE_URL is configured.
- * Set NEXUS_STORAGE_MODE=kv only for an intentional temporary rollback.
+ * Neon is authoritative whenever NEON_DATABASE_URL is configured.
+ * A legacy KV binding is used only when Neon is not configured.
  * Neon-only mode performs no KV reads, writes, deletes, or fallback.
  */
 export function controlKv(env, bindingName) {
