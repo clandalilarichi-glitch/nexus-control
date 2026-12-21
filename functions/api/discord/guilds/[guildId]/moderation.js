@@ -165,7 +165,7 @@ export async function onRequestGet({ request, env, params }) {
     return json({ error: "No se pudieron verificar los permisos de Discord." }, 502);
   }
   if (access.error) return access.error;
-  if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
+  if (!env.NEON_DATABASE_URL && !env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
 
   const raw = await controlKv(env, "AUTH_SESSIONS").get(PREFIX + guildId);
   if (!raw) return json({ config: DEFAULT_CONFIG, updatedAt: null });
@@ -200,7 +200,7 @@ export async function onRequestPut({ request, env, params }) {
     return json({ error: "No se pudieron verificar los permisos de Discord." }, 502);
   }
   if (access.error) return access.error;
-  if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
+  if (!env.NEON_DATABASE_URL && !env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
 
   let body;
   try { body = await request.json(); }
