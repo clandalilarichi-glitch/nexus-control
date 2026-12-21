@@ -26,7 +26,7 @@ export async function onRequestGet({ request, env }) {
   if (!supplied || !(await safeEqual(supplied, secret))) {
     return json({ error: "No autorizado." }, 401);
   }
-  if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
+  if (!env.NEON_DATABASE_URL && !env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
 
   const records = await readBotGuildRecords(env, PREFIX);
   const configs = records.filter((value) => value?.guildId && value?.config && value?.updatedAt);
