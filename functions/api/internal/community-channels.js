@@ -1,3 +1,4 @@
+import { controlKv } from "../../_lib/control-kv.js";
 import { json } from "../../_lib/auth.js";
 
 const PREFIX = "community:channels:";
@@ -70,7 +71,7 @@ export async function onRequestPost({ request, env }) {
     const key = PREFIX + guild.guildId;
     const nextChannels = JSON.stringify(channels);
     const nextRoles = JSON.stringify(roles);
-    const previousRaw = await env.AUTH_SESSIONS.get(key);
+    const previousRaw = await controlKv(env, "AUTH_SESSIONS").get(key);
     let unchanged = false;
     if (previousRaw) {
       try {
@@ -82,7 +83,7 @@ export async function onRequestPost({ request, env }) {
     }
     if (unchanged) continue;
 
-    await env.AUTH_SESSIONS.put(key, JSON.stringify({
+    await controlKv(env, "AUTH_SESSIONS").put(key, JSON.stringify({
       guildId: guild.guildId,
       channels,
       roles,
