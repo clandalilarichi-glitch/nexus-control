@@ -54,7 +54,7 @@ async function addPendingVoteToIndex(kv, eventId) {
 export async function onRequestPost({ request, env }) {
   try {
     if (!env.TOPGG_WEBHOOK_SECRET) return json({ error: "El webhook de Top.gg no está configurado." },503);
-    if (!env.TOPGG_VOTES) return json({ error: "El almacenamiento de votos no está configurado." },503);
+    if (!env.NEON_DATABASE_URL && !env.TOPGG_VOTES) return json({ error: "El almacenamiento de votos no está configurado." },503);
     const rawBody = await request.text();
     if (rawBody.length > 65536) return json({ error: "El evento supera el tamaño permitido." },413);
     const signature = request.headers.get("x-topgg-signature") || "";
