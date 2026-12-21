@@ -105,7 +105,15 @@ export function controlKv(env, bindingName) {
       // During the reversible migration, KV remains the source of truth for
       // enumeration. Every new write is mirrored to Neon; Neon-only mode lists
       // directly from PostgreSQL after the import has been verified.
-      if (legacy) return legacy.list(options);
+      if (legacy) {
+        try {
+          return await legacy.list(options);
+        } catch (error) {
+          // KV enumeration can fail when its daily read quota is exhausted.
+          // In transitional mode, recover the page from the Neon mirror.
+          console.warn("[CONTROL_KV] No se pudo enumerar KV; se intenta recuperar desde Neon:", error?.message || error);
+        }
+      }
       const prefix = String(options.prefix || "");
       const cursor = decodeCursor(options.cursor);
       const limit = Math.max(1, Math.min(PAGE_SIZE, Number(options.limit) || PAGE_SIZE));
