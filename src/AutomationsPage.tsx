@@ -105,7 +105,7 @@ export default function AutomationsPage({ onBack, language, guildId }: { onBack:
           <label className="field-label">{t[11]}<input value={rule.name} maxLength={60} onChange={e => updateRule(rule.id, { name: e.target.value })}/></label>
           <div className="form-grid">
             <label className="field-label">{t[13]}<select value={rule.trigger} onChange={e => updateRule(rule.id, { trigger: e.target.value as Trigger })}>{triggerOptions.map((value, i) => <option key={value} value={value}>{t[triggerLabels[i]]}</option>)}</select></label>
-            <label className="field-label">{t[31]}<input type="number" min={isPremium ? 10 : 60} max={isPremium ? 86400 : 3600} value={rule.cooldown_seconds} onChange={e => updateRule(rule.id, { cooldown_seconds: Number(e.target.value) || 60 })}/></label>
+            <label className="field-label">{t[31]}<input type="number" min={isPremium ? 10 : 60} max={isPremium ? 86400 : 60} value={rule.cooldown_seconds} disabled={!isPremium} onChange={e => updateRule(rule.id, { cooldown_seconds: Number(e.target.value) || 60 })}/></label>
           </div>
           <label className="field-label">{rule.enabled ? t[12] : t[13]}
             <button type="button" className={"toggle " + (rule.enabled ? "toggle-on" : "")} role="switch" aria-checked={rule.enabled} onClick={() => updateRule(rule.id, { enabled: !rule.enabled })}><span /></button>
@@ -123,7 +123,7 @@ export default function AutomationsPage({ onBack, language, guildId }: { onBack:
             </>}
             {action.type === "send_dm" && <label className="field-label">{t[29]}<textarea value={action.message} maxLength={1500} onChange={e => updateAction(rule.id, actionIndex, { message: e.target.value })}/></label>}
             {(action.type === "add_role" || action.type === "remove_role") && <label className="field-label">{t[30]}<DiscordRoleSelect guildId={guildId} value={action.role_id ? [action.role_id] : []} onChange={value => updateAction(rule.id, actionIndex, { role_id: value[0] || "" } as Partial<Action>)} language={language}/></label>}
-            {rule.actions.length > 1 && <button type="button" className="secondary-button" onClick={() => updateRule(rule.id, { actions: rule.actions.filter((_, i) => i !== actionIndex) })}>{t[31]}</button>}
+            {rule.actions.length > 1 && <button type="button" className="secondary-button" onClick={() => updateRule(rule.id, { actions: rule.actions.filter((_, i) => i !== actionIndex) })}>{t[32]}</button>}
           </div>)}
         </div>)}
       </section>
