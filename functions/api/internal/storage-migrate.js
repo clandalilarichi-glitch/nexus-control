@@ -47,9 +47,7 @@ async function migrateKvPage(env, body) {
       await sql`INSERT INTO control_kv (namespace, key, value, metadata, expires_at)
         VALUES (${namespace}, ${entry.name}, ${String(item.value)},
           ${item.metadata == null ? null : JSON.stringify(item.metadata)}::jsonb, ${expiresAt})
-        ON CONFLICT (namespace, key) DO UPDATE SET
-          value = EXCLUDED.value, metadata = EXCLUDED.metadata,
-          expires_at = EXCLUDED.expires_at, updated_at = NOW()`;
+        ON CONFLICT (namespace, key) DO NOTHING`;
       return true;
     }));
     migrated += results.filter(Boolean).length;
