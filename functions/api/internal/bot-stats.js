@@ -55,7 +55,7 @@ export async function onRequestPost({ request, env }) {
   const stats = { guildCount, estimatedUserCount, updatedAt };
   await storage.put(STATS_KEY, JSON.stringify(stats));
   if (Array.isArray(guildIds)) {
-    await env.AUTH_SESSIONS.put(GUILD_IDS_KEY, JSON.stringify({ guildIds: [...new Set(guildIds)], updatedAt }));
+    await storage.put(GUILD_IDS_KEY, JSON.stringify({ guildIds: [...new Set(guildIds)], updatedAt }));
   }
   return json({ success: true, ...stats });
 }
