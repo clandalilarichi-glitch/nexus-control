@@ -27,7 +27,7 @@ async function readPrefix(storage, prefix) {
       if (!raw) continue;
       try {
         const record = JSON.parse(raw);
-        if (record?.guildId && /^\\d{17,20}$/.test(record.guildId)) records.push(record);
+        if (record?.guildId && /^\d{17,20}$/.test(record.guildId)) records.push(record);
       } catch {
         // Ignore malformed records without failing the complete entitlement feed.
       }
