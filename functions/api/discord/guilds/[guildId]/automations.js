@@ -62,7 +62,7 @@ function validateConfig(config, premium) {
       return premium ? "Cada regla PREMIUM admite de 1 a 5 acciones." : "Cada regla FREE admite una acción.";
     }
     const cooldown = Number(rule.cooldown_seconds ?? 60);
-    if (!Number.isInteger(cooldown) || cooldown < (premium ? 10 : 60) || cooldown > (premium ? 86400 : 3600)) {
+    if (!Number.isInteger(cooldown) || (premium ? (cooldown < 10 || cooldown > 86400) : cooldown !== 60)) {
       return premium ? "El enfriamiento debe estar entre 10 y 86400 segundos." : "FREE admite un enfriamiento entre 60 y 3600 segundos.";
     }
     if (rule.trigger === "message.contains" && !validText(rule.keyword, 2, 100)) return "El activador por mensaje necesita una palabra o frase de 2 a 100 caracteres.";
