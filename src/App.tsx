@@ -10,6 +10,7 @@ import nexusControlLogo from "../file_0000000086988210a49af685cbc38cb1.webp";
 import nexusControlBanner from "../file_00000000332081f482562e400f38d6e9.webp";
 import { localizeCategory, localizeModules, type NexusLanguage } from "./data/moduleTranslations";
 import CommunityPage from "./CommunityPage";
+import ProfilesPage from "./ProfilesPage";
 import ModerationPage from "./ModerationPage";
 import LevelsPage from "./LevelsPage";
 import EconomyPage from "./EconomyPage";
@@ -650,6 +651,7 @@ function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModu
   if (module.id === "afk") return <AFKPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "ia") return <AIPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "comunidad") return <CommunityPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "perfiles-reputacion") return <ProfilesPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "niveles") return <LevelsPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "economia") return <EconomyPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "logros") return <AchievementsPage onBack={onBack} language={language} guildId={guildId}/>;
