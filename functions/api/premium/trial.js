@@ -41,7 +41,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   const guildId = body?.guildId;
-  if (typeof guildId !== "string" || !/^\\d{17,20}$/.test(guildId)) {
+  if (typeof guildId !== "string" || !/^\d{17,20}$/.test(guildId)) {
     return json({ error: "Indica un servidor válido." }, 400);
   }
 
