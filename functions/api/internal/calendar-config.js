@@ -1,3 +1,4 @@
+import { controlKv } from "../../_lib/control-kv.js";
 import { json } from "../../_lib/auth.js";
 import { readBotGuildRecords } from "../../_lib/bot-guild-records.js";
 
@@ -22,7 +23,7 @@ export async function onRequestGet({ request, env }) {
     const header = request.headers.get("Authorization") || "";
     const token = header.startsWith("Bearer ") ? header.slice(7) : "";
     if (!token || !(await equal(token, secret))) return json({ error: "No autorizado." }, 401);
-    if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
+    if (!env.NEON_DATABASE_URL && !env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
     const records = await readBotGuildRecords(env, PREFIX);
     const configs = records.filter(item => item?.guildId && item?.config && item?.updatedAt);
     return json({ configs, count: configs.length });

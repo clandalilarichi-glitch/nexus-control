@@ -1,3 +1,4 @@
+import { controlKv } from "../../../../_lib/control-kv.js";
 import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
 
 const PREFIX = "afk:config:";
@@ -16,14 +17,14 @@ async function authorizeGuild(request, env, guildId) {
   if (!session) return { error: json({ error: "Inicia sesión con Discord para continuar." }, 401) };
   const cacheKey = `afk:permission:${session.sessionId}:${guildId}`;
   let guild = null;
-  const cached = await env.AUTH_SESSIONS.get(cacheKey);
+  const cached = await controlKv(env, "AUTH_SESSIONS").get(cacheKey);
   if (cached) { try { guild = JSON.parse(cached); } catch { guild = null; } }
   if (!guild) {
     const guilds = await discordFetch("/users/@me/guilds", session.accessToken);
     const found = guilds.find(item => item.id === guildId);
     if (!found) return { error: json({ error: "No tienes acceso a este servidor." }, 403) };
     guild = { id: found.id, owner: Boolean(found.owner), permissions: found.permissions || "0" };
-    await env.AUTH_SESSIONS.put(cacheKey, JSON.stringify(guild), { expirationTtl: 120 });
+    await controlKv(env, "AUTH_SESSIONS").put(cacheKey, JSON.stringify(guild), { expirationTtl: 120 });
   }
   const permissions = BigInt(guild.permissions || "0");
   if (!guild.owner && (permissions & ADMINISTRATOR) !== ADMINISTRATOR && (permissions & MANAGE_GUILD) !== MANAGE_GUILD) {
@@ -33,7 +34,7 @@ async function authorizeGuild(request, env, guildId) {
 }
 
 async function hasPremium(env, guildId) {
-  const raw = await env.AUTH_SESSIONS.get(`premium:override:${guildId}`);
+  const raw = await controlKv(env, "AUTH_SESSIONS").get(`premium:override:${guildId}`);
   if (!raw) return false;
   try { return JSON.parse(raw)?.status === "premium_permanent"; }
   catch { return false; }
@@ -56,7 +57,7 @@ export async function onRequestGet({ request, env, params }) {
   if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
-  const raw = await env.AUTH_SESSIONS.get(PREFIX + guildId);
+  const raw = await controlKv(env, "AUTH_SESSIONS").get(PREFIX + guildId);
   const isPremium = await hasPremium(env, guildId);
   if (!raw) return json({ config: DEFAULT_CONFIG, updatedAt: null, isPremium });
   try { return json({ ...JSON.parse(raw), isPremium }); }
@@ -79,13 +80,13 @@ export async function onRequestPut({ request, env, params }) {
   }
   const key = PREFIX + guildId;
   let current = { config: DEFAULT_CONFIG };
-  const raw = await env.AUTH_SESSIONS.get(key);
+  const raw = await controlKv(env, "AUTH_SESSIONS").get(key);
   if (raw) { try { current = JSON.parse(raw); } catch { current = { config: DEFAULT_CONFIG }; } }
   const saved = {
     guildId,
     config: { ...DEFAULT_CONFIG, ...(current.config || {}), ...body },
     updatedAt: new Date().toISOString()
   };
-  await env.AUTH_SESSIONS.put(key, JSON.stringify(saved));
+  await controlKv(env, "AUTH_SESSIONS").put(key, JSON.stringify(saved));
   return json({ success: true, ...saved, isPremium });
 }

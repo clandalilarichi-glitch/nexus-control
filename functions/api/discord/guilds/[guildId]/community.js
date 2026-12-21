@@ -1,3 +1,4 @@
+import { controlKv } from "../../../../_lib/control-kv.js";
 import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
 
 const PREFIX = "community:config:";
@@ -184,9 +185,9 @@ export async function onRequestGet({ request, env, params }) {
     return json({ error: "No se pudieron verificar los permisos de Discord. Detalle: " + detail }, 502);
   }
   if (access.error) return access.error;
-  if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
+  if (!env.NEON_DATABASE_URL && !env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
 
-  const raw = await env.AUTH_SESSIONS.get(PREFIX + guildId);
+  const raw = await controlKv(env, "AUTH_SESSIONS").get(PREFIX + guildId);
   if (!raw) {
     return json({
       config: {
@@ -229,7 +230,7 @@ export async function onRequestPut({ request, env, params }) {
     return json({ error: "No se pudieron verificar los permisos de Discord. Detalle: " + detail }, 502);
   }
   if (access.error) return access.error;
-  if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
+  if (!env.NEON_DATABASE_URL && !env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
 
   let body;
   try {
@@ -243,7 +244,7 @@ export async function onRequestPut({ request, env, params }) {
 
   const key = PREFIX + guildId;
   let current = {};
-  const raw = await env.AUTH_SESSIONS.get(key);
+  const raw = await controlKv(env, "AUTH_SESSIONS").get(key);
   if (raw) {
     try { current = JSON.parse(raw); } catch { current = {}; }
   }
@@ -261,6 +262,6 @@ export async function onRequestPut({ request, env, params }) {
       Boolean(body.daily_questions_enabled ?? current.config?.daily_questions_enabled)
   };
   const saved = { guildId, config, updatedAt: new Date().toISOString() };
-  await env.AUTH_SESSIONS.put(key, JSON.stringify(saved));
+  await controlKv(env, "AUTH_SESSIONS").put(key, JSON.stringify(saved));
   return json({ success: true, ...saved });
 }

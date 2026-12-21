@@ -1,3 +1,4 @@
+import { controlKv } from "../../_lib/control-kv.js";
 import { getSession, json } from "../../_lib/auth.js";
 
 const KEY_PREFIX = "user:preferences:";
@@ -52,7 +53,7 @@ export async function onRequestGet({ request, env }) {
   if (!session?.user?.id) return json({ error: "Inicia sesión con Discord." }, 401);
   if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
   try {
-    const raw = await env.AUTH_SESSIONS.get(KEY_PREFIX + session.user.id);
+    const raw = await controlKv(env, "AUTH_SESSIONS").get(KEY_PREFIX + session.user.id);
     if (!raw) return json({ preferences: null });
     let preferences;
     try { preferences = normalizePreferences(JSON.parse(raw)); } catch { preferences = null; }
@@ -72,7 +73,7 @@ export async function onRequestPut({ request, env }) {
   const preferences = normalizePreferences(body);
   if (!preferences) return json({ error: "Preferencias no válidas." }, 400);
   try {
-    await env.AUTH_SESSIONS.put(KEY_PREFIX + session.user.id, JSON.stringify(preferences));
+    await controlKv(env, "AUTH_SESSIONS").put(KEY_PREFIX + session.user.id, JSON.stringify(preferences));
     return json({ success: true, updatedAt: preferences.updatedAt });
   } catch {
     return json({ error: "No se pudieron guardar tus preferencias." }, 503);

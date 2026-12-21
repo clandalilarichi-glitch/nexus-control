@@ -1,3 +1,4 @@
+import { controlKv } from "../../../../_lib/control-kv.js";
 import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
 const PREFIX = "calendar:config:";
 const ADMIN = 0x8n;
@@ -14,14 +15,14 @@ async function authorize(request, env, guildId) {
   if (!session) return { error: json({ error: "Inicia sesión con Discord." }, 401) };
   const key = "calendar:permission:" + session.sessionId + ":" + guildId;
   let guild = null;
-  const cached = await env.AUTH_SESSIONS.get(key);
+  const cached = await controlKv(env, "AUTH_SESSIONS").get(key);
   if (cached) { try { guild = JSON.parse(cached); } catch {} }
   if (!guild) {
     const list = await discordFetch("/users/@me/guilds", session.accessToken);
     const found = list.find(item => item.id === guildId);
     if (!found) return { error: json({ error: "No tienes acceso a este servidor." }, 403) };
     guild = { id: found.id, owner: !!found.owner, permissions: found.permissions || "0" };
-    await env.AUTH_SESSIONS.put(key, JSON.stringify(guild), { expirationTtl: 120 });
+    await controlKv(env, "AUTH_SESSIONS").put(key, JSON.stringify(guild), { expirationTtl: 120 });
   }
   const permissions = BigInt(guild.permissions || "0");
   if (!guild.owner && (permissions & ADMIN) !== ADMIN && (permissions & MANAGE) !== MANAGE) {
@@ -55,7 +56,7 @@ export async function onRequestGet({ request, env, params }) {
   if (!/^[0-9]{17,20}$/.test(id || "")) return json({ error: "ID de servidor no válido." }, 400);
   const auth = await authorize(request, env, id);
   if (auth.error) return auth.error;
-  const raw = await env.AUTH_SESSIONS.get(PREFIX + id);
+  const raw = await controlKv(env, "AUTH_SESSIONS").get(PREFIX + id);
   if (!raw) return json({ config: DEFAULT, updatedAt: null });
   try { return json(JSON.parse(raw)); } catch { return json({ error: "Configuración guardada no válida." }, 500); }
 }
@@ -70,7 +71,7 @@ export async function onRequestPut({ request, env, params }) {
   const error = validate(body);
   if (error) return json({ error }, 400);
   let current = { config: DEFAULT };
-  const raw = await env.AUTH_SESSIONS.get(PREFIX + id);
+  const raw = await controlKv(env, "AUTH_SESSIONS").get(PREFIX + id);
   if (raw) { try { current = JSON.parse(raw); } catch {} }
   const saved = {
     guildId: id,
@@ -82,6 +83,6 @@ export async function onRequestPut({ request, env, params }) {
     },
     updatedAt: new Date().toISOString()
   };
-  await env.AUTH_SESSIONS.put(PREFIX + id, JSON.stringify(saved));
+  await controlKv(env, "AUTH_SESSIONS").put(PREFIX + id, JSON.stringify(saved));
   return json({ success: true, ...saved });
 }

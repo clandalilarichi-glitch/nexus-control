@@ -1,3 +1,4 @@
+import { controlKv } from "../../_lib/control-kv.js";
 import { json } from "../../_lib/auth.js";
 
 const PREFIX = "votes:event:";
@@ -53,8 +54,8 @@ async function authorize(request,env) {
 export async function onRequestGet({ request,env }) {
   try {
     if (!(await authorize(request,env))) return json({error:"No autorizado."},401);
-    if (!env.TOPGG_VOTES) return json({error:"El almacenamiento de votos no está configurado."},503);
-    const rawIndex = await env.TOPGG_VOTES.get(INDEX_KEY);
+    if (!env.NEON_DATABASE_URL && !env.TOPGG_VOTES) return json({error:"El almacenamiento de votos no está configurado."},503);
+    const rawIndex = await controlKv(env, "TOPGG_VOTES").get(INDEX_KEY);
     let ids = [];
     if (rawIndex) {
       try {
@@ -63,7 +64,7 @@ export async function onRequestGet({ request,env }) {
       } catch {}
     }
     const records = await Promise.all(ids.slice(0, 50).map(async eventId => {
-      const raw = await env.TOPGG_VOTES.get(PREFIX + eventId);
+      const raw = await controlKv(env, "TOPGG_VOTES").get(PREFIX + eventId);
       if (!raw) return null;
       try {
         const event = JSON.parse(raw);
@@ -82,13 +83,13 @@ export async function onRequestGet({ request,env }) {
 export async function onRequestPost({ request,env }) {
   try {
     if (!(await authorize(request,env))) return json({error:"No autorizado."},401);
-    if (!env.TOPGG_VOTES) return json({error:"El almacenamiento de votos no está configurado."},503);
+    if (!env.NEON_DATABASE_URL && !env.TOPGG_VOTES) return json({error:"El almacenamiento de votos no está configurado."},503);
     let body;
     try { body = await request.json(); } catch { return json({error:"JSON no válido."},400); }
     const eventId = String(body?.eventId || "");
     if(!/^[a-zA-Z0-9:_-]{8,128}$/.test(eventId)) return json({error:"Identificador de voto no válido."},400);
     const key = PREFIX+eventId;
-    const raw = await env.TOPGG_VOTES.get(key);
+    const raw = await controlKv(env, "TOPGG_VOTES").get(key);
     if(!raw) return json({error:"El evento no existe."},404);
     let event;
     try { event = JSON.parse(raw); } catch { return json({error:"El evento almacenado no es válido."},500); }
@@ -103,9 +104,9 @@ export async function onRequestPost({ request,env }) {
       event.status = event.attempts >= 5 ? "failed" : "pending";
       event.updatedAt = new Date().toISOString();
     }
-    await env.TOPGG_VOTES.put(key,JSON.stringify(event),{expirationTtl:INDEX_TTL_SECONDS});
-    if (event.status === "pending") await addToIndex(env.TOPGG_VOTES,eventId);
-    else await removeFromIndex(env.TOPGG_VOTES,eventId);
+    await controlKv(env, "TOPGG_VOTES").put(key,JSON.stringify(event),{expirationTtl:INDEX_TTL_SECONDS});
+    if (event.status === "pending") await addToIndex(controlKv(env, "TOPGG_VOTES"),eventId);
+    else await removeFromIndex(controlKv(env, "TOPGG_VOTES"),eventId);
     return json({success:true,status:event.status,attempts:event.attempts});
   } catch(error) {
     console.error("[NEXUS CONTROL] Error confirmando voto:",error?.stack || error?.message || error);

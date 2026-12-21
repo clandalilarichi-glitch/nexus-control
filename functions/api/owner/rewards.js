@@ -1,3 +1,4 @@
+import { controlKv } from "../../_lib/control-kv.js";
 import { getSession, json } from "../../_lib/auth.js";
 
 const STATE_KEY = "rewards:admin-state";
@@ -56,7 +57,7 @@ export async function onRequestGet({ request, env }) {
   if (auth.response) return auth.response;
   if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
   try {
-    const raw = await env.AUTH_SESSIONS.get(STATE_KEY);
+    const raw = await controlKv(env, "AUTH_SESSIONS").get(STATE_KEY);
     let saved = null;
     try { saved = raw ? JSON.parse(raw) : null; } catch { saved = null; }
     return json({
@@ -99,7 +100,7 @@ export async function onRequestPost({ request, env }) {
   });
   let oldState = null;
   try {
-    const previous = await env.AUTH_SESSIONS.get(STATE_KEY);
+    const previous = await controlKv(env, "AUTH_SESSIONS").get(STATE_KEY);
     oldState = previous ? JSON.parse(previous) : null;
   } catch (error) {
     console.error("[NEXUS REWARDS] No se pudo leer el estado previo:", error?.stack || error?.message || error);
@@ -119,7 +120,7 @@ export async function onRequestPost({ request, env }) {
     history: [{ id: crypto.randomUUID(), section: changedSections.join(", ") || "Rewards Admin", action, createdAt: new Date().toISOString(), actor: auth.session.user.id }, ...history].slice(0, 100)
   };
   try {
-    await env.AUTH_SESSIONS.put(STATE_KEY, JSON.stringify(next));
+    await controlKv(env, "AUTH_SESSIONS").put(STATE_KEY, JSON.stringify(next));
     return json({ success: true, state: next, prizeDeliveryEnabled: false, drawsEnabled: false });
   } catch (error) {
     console.error("[NEXUS REWARDS] No se pudo guardar Rewards Admin:", error?.stack || error?.message || error);

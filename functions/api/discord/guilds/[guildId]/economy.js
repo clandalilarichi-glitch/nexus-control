@@ -1,3 +1,4 @@
+import { controlKv } from "../../../../_lib/control-kv.js";
 import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
 
 const PREFIX = "economy:config:";
@@ -23,7 +24,7 @@ async function authorizeGuild(request, env, guildId) {
   const session = await getSession(request, env);
   if (!session) return { error: json({ error: "Inicia sesión con Discord para continuar." }, 401) };
   const cacheKey = `economy:permission:${session.sessionId}:${guildId}`;
-  const cached = await env.AUTH_SESSIONS.get(cacheKey);
+  const cached = await controlKv(env, "AUTH_SESSIONS").get(cacheKey);
   let guild = null;
   if (cached) { try { guild = JSON.parse(cached); } catch { guild = null; } }
   if (!guild) {
@@ -31,7 +32,7 @@ async function authorizeGuild(request, env, guildId) {
     const found = guilds.find(item => item.id === guildId);
     if (!found) return { error: json({ error: "No tienes acceso a este servidor." }, 403) };
     guild = { id: found.id, owner: Boolean(found.owner), permissions: found.permissions || "0" };
-    await env.AUTH_SESSIONS.put(cacheKey, JSON.stringify(guild), { expirationTtl: 120 });
+    await controlKv(env, "AUTH_SESSIONS").put(cacheKey, JSON.stringify(guild), { expirationTtl: 120 });
   }
   const permissions = BigInt(guild.permissions || "0");
   if (!guild.owner && (permissions & ADMINISTRATOR) !== ADMINISTRATOR && (permissions & MANAGE_GUILD) !== MANAGE_GUILD)
@@ -334,7 +335,7 @@ export async function onRequestGet({ request, env, params }) {
   if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
   const access = await authorizeGuild(request, env, guildId);
   if (access.error) return access.error;
-  const [raw, globalZonesRaw, globalItemsRaw, globalRecipesRaw, globalPetsRaw, globalPetSettingsRaw, globalProfessionsRaw, globalMissionsRaw, globalBossesRaw, globalRacesRaw] = await Promise.all([env.AUTH_SESSIONS.get(PREFIX + guildId), env.AUTH_SESSIONS.get(RPG_ZONES_KEY), env.AUTH_SESSIONS.get(RPG_ITEMS_KEY), env.AUTH_SESSIONS.get(RPG_RECIPES_KEY), env.AUTH_SESSIONS.get(RPG_PETS_KEY), env.AUTH_SESSIONS.get(RPG_PET_SETTINGS_KEY), env.AUTH_SESSIONS.get(RPG_PROFESSIONS_KEY), env.AUTH_SESSIONS.get(RPG_MISSIONS_KEY), env.AUTH_SESSIONS.get(RPG_BOSSES_KEY), env.AUTH_SESSIONS.get(RPG_RACES_KEY)]);
+  const [raw, globalZonesRaw, globalItemsRaw, globalRecipesRaw, globalPetsRaw, globalPetSettingsRaw, globalProfessionsRaw, globalMissionsRaw, globalBossesRaw, globalRacesRaw] = await Promise.all([controlKv(env, "AUTH_SESSIONS").get(PREFIX + guildId), controlKv(env, "AUTH_SESSIONS").get(RPG_ZONES_KEY), controlKv(env, "AUTH_SESSIONS").get(RPG_ITEMS_KEY), controlKv(env, "AUTH_SESSIONS").get(RPG_RECIPES_KEY), controlKv(env, "AUTH_SESSIONS").get(RPG_PETS_KEY), controlKv(env, "AUTH_SESSIONS").get(RPG_PET_SETTINGS_KEY), controlKv(env, "AUTH_SESSIONS").get(RPG_PROFESSIONS_KEY), controlKv(env, "AUTH_SESSIONS").get(RPG_MISSIONS_KEY), controlKv(env, "AUTH_SESSIONS").get(RPG_BOSSES_KEY), controlKv(env, "AUTH_SESSIONS").get(RPG_RACES_KEY)]);
   let globalZones = null;
   if (globalZonesRaw) { try { globalZones = JSON.parse(globalZonesRaw); } catch { return json({ error: "El catálogo global de zonas no es válido." }, 500); } }
   let globalItems = null;
@@ -398,13 +399,13 @@ export async function onRequestPut({ request, env, params }) {
   const rpgClubsSettings = { ...DEFAULT_CLUB_SETTINGS, ...(rpg.clubs_settings || {}) };
   const rpgGolemsSettings = { ...DEFAULT_GOLEM_SETTINGS, ...(rpg.golems_settings || {}) };
   if (canManageGlobalRpgCatalogs) {
-    await Promise.all([env.AUTH_SESSIONS.put(RPG_ZONES_KEY, JSON.stringify(rpgZones)), env.AUTH_SESSIONS.put(RPG_ITEMS_KEY, JSON.stringify(rpgItems)), env.AUTH_SESSIONS.put(RPG_RECIPES_KEY, JSON.stringify(rpgRecipes)), env.AUTH_SESSIONS.put(RPG_PETS_KEY, JSON.stringify(rpgPets)), env.AUTH_SESSIONS.put(RPG_PROFESSIONS_KEY, JSON.stringify(rpgProfessions)), env.AUTH_SESSIONS.put(RPG_MISSIONS_KEY, JSON.stringify(rpgMissions)), env.AUTH_SESSIONS.put(RPG_BOSSES_KEY, JSON.stringify(rpgBosses)), env.AUTH_SESSIONS.put(RPG_RACES_KEY, JSON.stringify(rpgRaces)), ...(rpgPetSettings ? [env.AUTH_SESSIONS.put(RPG_PET_SETTINGS_KEY, JSON.stringify(rpgPetSettings))] : [])]);
+    await Promise.all([controlKv(env, "AUTH_SESSIONS").put(RPG_ZONES_KEY, JSON.stringify(rpgZones)), controlKv(env, "AUTH_SESSIONS").put(RPG_ITEMS_KEY, JSON.stringify(rpgItems)), controlKv(env, "AUTH_SESSIONS").put(RPG_RECIPES_KEY, JSON.stringify(rpgRecipes)), controlKv(env, "AUTH_SESSIONS").put(RPG_PETS_KEY, JSON.stringify(rpgPets)), controlKv(env, "AUTH_SESSIONS").put(RPG_PROFESSIONS_KEY, JSON.stringify(rpgProfessions)), controlKv(env, "AUTH_SESSIONS").put(RPG_MISSIONS_KEY, JSON.stringify(rpgMissions)), controlKv(env, "AUTH_SESSIONS").put(RPG_BOSSES_KEY, JSON.stringify(rpgBosses)), controlKv(env, "AUTH_SESSIONS").put(RPG_RACES_KEY, JSON.stringify(rpgRaces)), ...(rpgPetSettings ? [controlKv(env, "AUTH_SESSIONS").put(RPG_PET_SETTINGS_KEY, JSON.stringify(rpgPetSettings))] : [])]);
   } else {
-    const [zonesRaw,itemsRaw,recipesRaw,petsRaw,petSettingsRaw,professionsRaw,missionsRaw,bossesRaw,racesRaw] = await Promise.all([env.AUTH_SESSIONS.get(RPG_ZONES_KEY),env.AUTH_SESSIONS.get(RPG_ITEMS_KEY),env.AUTH_SESSIONS.get(RPG_RECIPES_KEY),env.AUTH_SESSIONS.get(RPG_PETS_KEY),env.AUTH_SESSIONS.get(RPG_PET_SETTINGS_KEY),env.AUTH_SESSIONS.get(RPG_PROFESSIONS_KEY),env.AUTH_SESSIONS.get(RPG_MISSIONS_KEY),env.AUTH_SESSIONS.get(RPG_BOSSES_KEY),env.AUTH_SESSIONS.get(RPG_RACES_KEY)]);
+    const [zonesRaw,itemsRaw,recipesRaw,petsRaw,petSettingsRaw,professionsRaw,missionsRaw,bossesRaw,racesRaw] = await Promise.all([controlKv(env, "AUTH_SESSIONS").get(RPG_ZONES_KEY),controlKv(env, "AUTH_SESSIONS").get(RPG_ITEMS_KEY),controlKv(env, "AUTH_SESSIONS").get(RPG_RECIPES_KEY),controlKv(env, "AUTH_SESSIONS").get(RPG_PETS_KEY),controlKv(env, "AUTH_SESSIONS").get(RPG_PET_SETTINGS_KEY),controlKv(env, "AUTH_SESSIONS").get(RPG_PROFESSIONS_KEY),controlKv(env, "AUTH_SESSIONS").get(RPG_MISSIONS_KEY),controlKv(env, "AUTH_SESSIONS").get(RPG_BOSSES_KEY),controlKv(env, "AUTH_SESSIONS").get(RPG_RACES_KEY)]);
     const parse = (value,fallback) => { if (!value) return fallback; try { return JSON.parse(value); } catch { throw new Error("El catálogo RPG global guardado no es válido."); } };
     rpgZones=parse(zonesRaw,[]); rpgItems=parse(itemsRaw,[]); rpgRecipes=parse(recipesRaw,[]); rpgPets=parse(petsRaw,[]); rpgPetSettings=parse(petSettingsRaw,null); rpgProfessions=parse(professionsRaw,[]); rpgMissions=parse(missionsRaw,[]); rpgBosses=parse(bossesRaw,[]); rpgRaces=parse(racesRaw,[]);
   }
   const saved = { guildId, items: body.items, robbery, activities, rpg: { enabled: rpg.enabled, activities: rpg.activities, market_settings: rpgMarketSettings, clubs_settings: rpgClubsSettings, golems_settings: rpgGolemsSettings }, activity_rewards, role_salaries, updatedAt: new Date().toISOString() };
-  await env.AUTH_SESSIONS.put(PREFIX + guildId, JSON.stringify(saved));
+  await controlKv(env, "AUTH_SESSIONS").put(PREFIX + guildId, JSON.stringify(saved));
   return json({ success: true, ...saved, can_manage_global_rpg_catalogs: canManageGlobalRpgCatalogs, rpg: { ...saved.rpg, zones: rpgZones, items: rpgItems, recipes: rpgRecipes, pets: rpgPets, pet_settings: rpgPetSettings, professions: rpgProfessions, missions: rpgMissions, bosses: rpgBosses, races: rpgRaces, market_settings: rpgMarketSettings, clubs_settings: rpgClubsSettings, golems_settings: rpgGolemsSettings } });
 }

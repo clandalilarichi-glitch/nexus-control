@@ -1,3 +1,4 @@
+import { controlKv } from "../../_lib/control-kv.js";
 import { json } from "../../_lib/auth.js";
 
 function toHex(bytes) {
@@ -53,7 +54,7 @@ async function addPendingVoteToIndex(kv, eventId) {
 export async function onRequestPost({ request, env }) {
   try {
     if (!env.TOPGG_WEBHOOK_SECRET) return json({ error: "El webhook de Top.gg no está configurado." },503);
-    if (!env.TOPGG_VOTES) return json({ error: "El almacenamiento de votos no está configurado." },503);
+    if (!env.NEON_DATABASE_URL && !env.TOPGG_VOTES) return json({ error: "El almacenamiento de votos no está configurado." },503);
     const rawBody = await request.text();
     if (rawBody.length > 65536) return json({ error: "El evento supera el tamaño permitido." },413);
     const signature = request.headers.get("x-topgg-signature") || "";
@@ -75,7 +76,7 @@ export async function onRequestPost({ request, env }) {
         ? trace
         : toHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(signature+"."+rawBody))));
     const key = "votes:event:"+eventId;
-    const existing = await env.TOPGG_VOTES.get(key);
+    const existing = await controlKv(env, "TOPGG_VOTES").get(key);
     if (!existing) {
       const weight = Number(payload?.data?.weight);
       const event = {
@@ -89,11 +90,11 @@ export async function onRequestPost({ request, env }) {
         receivedAt: new Date().toISOString(),
         traceId: trace || null
       };
-      await env.TOPGG_VOTES.put(key,JSON.stringify(event),{expirationTtl:60*60*24*30});
+      await controlKv(env, "TOPGG_VOTES").put(key,JSON.stringify(event),{expirationTtl:60*60*24*30});
     }
     const storedEvent = existing ? JSON.parse(existing) : null;
     if (!existing || storedEvent?.status === "pending") {
-      await addPendingVoteToIndex(env.TOPGG_VOTES,eventId);
+      await addPendingVoteToIndex(controlKv(env, "TOPGG_VOTES"),eventId);
     }
     return json({ received: true, duplicate: Boolean(existing) },200);
   } catch (error) {

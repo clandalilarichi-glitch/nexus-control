@@ -1,3 +1,4 @@
+import { controlKv } from "../../../../_lib/control-kv.js";
 import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
 
 const ADMINISTRATOR = 0x8n;
@@ -6,7 +7,7 @@ const MANAGE_GUILD = 0x20n;
 export async function onRequestGet({ request, env, params }) {
   const guildId = params.guildId;
   if (!/^\d{17,20}$/.test(guildId || "")) return json({ error: "ID de servidor no válido." }, 400);
-  if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
+  if (!env.NEON_DATABASE_URL && !env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
 
   const session = await getSession(request, env);
   if (!session) return json({ error: "Inicia sesión con Discord para continuar." }, 401);
@@ -25,7 +26,7 @@ export async function onRequestGet({ request, env, params }) {
       return json({ error: "Necesitas permisos para gestionar el servidor." }, 403);
     }
 
-    const raw = await env.AUTH_SESSIONS.get("community:channels:" + guildId);
+    const raw = await controlKv(env, "AUTH_SESSIONS").get("community:channels:" + guildId);
     if (!raw) return json({ channels: [], updatedAt: null, pendingSync: true });
     try {
       const data = JSON.parse(raw);
