@@ -7,18 +7,16 @@
     {
       "binding": "AUTH_SESSIONS",
       "id": "a77af23b107c44fd91086d080d476f1a"
-    },
-    {
-      "binding": "TOPGG_VOTES",
-      "id": "88602b27971646c495cce78ee1cbd968",
-      "remote": true
     }
   ],
-  "d1_databases": [
-    {
-      "binding": "NEXUS_ANALYTICS",
-      "database_name": "nexus-analytics",
-      "database_id": "0c8b18ae-8549-4574-be21-b2d232681f06"
+  "env": {
+    "preview": {
+      "kv_namespaces": [
+        {
+          "binding": "AUTH_SESSIONS",
+          "id": "d0073625706247bda078005372294a1e"
+        }
+      ]
     }
-  ]
+  }
 }
