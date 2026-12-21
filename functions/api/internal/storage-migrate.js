@@ -37,14 +37,23 @@ async function migrateKvPage(env, body) {
   let migrated = 0;
   let alreadyPresent = 0;
   let skipped = 0;
+  let skippedEphemeralSessions = 0;
 
-  // Multi-key get: up to 100 values per binding call. KV still bills reads per key,
-  // but this avoids hundreds of concurrent single-key operations in one request.
-  const values = page.keys.length
-    ? await binding.get(page.keys.map((entry) => entry.name))
+  // OAuth sessions expire after seven days. They are intentionally not migrated:
+  // users with an old session simply sign in again. This avoids spending the KV
+  // daily read quota copying disposable session records.
+  const keysToMigrate = namespace === "AUTH_SESSIONS"
+    ? page.keys.filter((entry) => !entry.name.startsWith("session:"))
+    : page.keys;
+
+  // Multi-key get: up to 100 values per binding call. Cloudflare still bills each
+  // key read, so only persistent records are fetched.
+  const values = keysToMigrate.length
+    ? await binding.get(keysToMigrate.map((entry) => entry.name))
     : new Map();
+  skippedEphemeralSessions = page.keys.length - keysToMigrate.length;
 
-  for (const entry of page.keys) {
+  for (const entry of keysToMigrate) {
     const value = values instanceof Map ? values.get(entry.name) : values?.[entry.name];
     if (value === null || value === undefined) {
       skipped += 1;
@@ -65,6 +74,7 @@ async function migrateKvPage(env, body) {
     migrated,
     alreadyPresent,
     skipped,
+    skippedEphemeralSessions,
     complete: Boolean(page.list_complete),
     nextCursor: page.list_complete ? null : page.cursor || null
   });
