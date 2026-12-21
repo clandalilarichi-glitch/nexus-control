@@ -146,13 +146,13 @@ export async function getSession(request, env) {
     try {
       const session = await readNeonSession(env, sessionId);
       if (session) return session;
-      if (String(env.NEXUS_STORAGE_MODE || "").toLowerCase() === "neon") return null;
+      if (neonStorageOnly(env)) return null;
     } catch (error) {
       console.error("[AUTH] No se pudo leer la sesión en Neon:", error instanceof Error ? error.message : "error");
-      if (String(env.NEXUS_STORAGE_MODE || "").toLowerCase() === "neon") throw error;
+      if (neonStorageOnly(env)) throw error;
     }
   }
-  if (String(env.NEXUS_STORAGE_MODE || "").toLowerCase() === "neon" || !env.AUTH_SESSIONS) return null;
+  if (neonStorageOnly(env) || !env.AUTH_SESSIONS) return null;
   try {
     const raw = await env.AUTH_SESSIONS.get(`session:${sessionId}`);
     if (!raw) return null;
