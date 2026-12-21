@@ -63,7 +63,7 @@ function validateConfig(config, premium) {
     }
     const cooldown = Number(rule.cooldown_seconds ?? 60);
     if (!Number.isInteger(cooldown) || (premium ? (cooldown < 10 || cooldown > 86400) : cooldown !== 60)) {
-      return premium ? "El enfriamiento debe estar entre 10 y 86400 segundos." : "FREE admite un enfriamiento entre 60 y 3600 segundos.";
+      return premium ? "El enfriamiento debe estar entre 10 y 86400 segundos." : "FREE utiliza un enfriamiento fijo de 60 segundos.";
     }
     if (rule.trigger === "message.contains" && !validText(rule.keyword, 2, 100)) return "El activador por mensaje necesita una palabra o frase de 2 a 100 caracteres.";
     if (rule.channel_id !== null && rule.channel_id !== undefined && !SNOWFLAKE.test(rule.channel_id)) return "El canal de la regla no es válido.";
