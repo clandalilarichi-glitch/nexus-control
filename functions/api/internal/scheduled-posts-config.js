@@ -1,4 +1,3 @@
-import { controlKv } from "../../_lib/control-kv.js";
 import { json } from "../../_lib/auth.js";
 import { readBotGuildRecords } from "../../_lib/bot-guild-records.js";
 const PREFIX="scheduled-posts:config:";
