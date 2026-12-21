@@ -89,29 +89,29 @@ export default function AutomationsPage({ onBack, language, guildId }: { onBack:
         <div className="card-heading"><div><h3>{t[4]}</h3></div>
           <button type="button" className={"toggle " + (config.enabled ? "toggle-on" : "")} role="switch" aria-checked={config.enabled} onClick={() => setConfig(v => ({ ...v, enabled: !v.enabled }))}><span /></button>
         </div>
-        <p>{t[37]}</p>
+        <p>{t[38]}</p>
       </section>
       <section className="content-card community-role-card">
         <div className="card-heading"><div><h3>{t[5]}</h3></div>
           <button type="button" className="primary-button" disabled={config.rules.length >= limits.rules} onClick={() => setConfig(v => ({ ...v, rules: [...v.rules, newRule()] }))}>+ {t[5]}</button>
         </div>
-        <p><strong>{t[32]}</strong> — {t[33]}</p><p><strong>{t[34]}</strong> — {t[35]}</p>
-        {config.rules.length === 0 && <p>{t[40]}</p>}
+        <p><strong>{t[34]}</strong> — {t[35]}</p><p><strong>{t[36]}</strong> — {t[37]}</p>
+        {config.rules.length === 0 && <p>{t[41]}</p>}
         {config.rules.map((rule, ruleIndex) => <div className="content-card" key={rule.id} style={{ marginTop: 16 }}>
           <div className="card-heading">
             <h3>{rule.name || t[11]} #{ruleIndex + 1}</h3>
-            <button type="button" className="secondary-button" onClick={() => setConfig(v => ({ ...v, rules: v.rules.filter(item => item.id !== rule.id) }))}>{t[31]}</button>
+            <button type="button" className="secondary-button" onClick={() => setConfig(v => ({ ...v, rules: v.rules.filter(item => item.id !== rule.id) }))}>{t[32]}</button>
           </div>
           <label className="field-label">{t[11]}<input value={rule.name} maxLength={60} onChange={e => updateRule(rule.id, { name: e.target.value })}/></label>
           <div className="form-grid">
             <label className="field-label">{t[13]}<select value={rule.trigger} onChange={e => updateRule(rule.id, { trigger: e.target.value as Trigger })}>{triggerOptions.map((value, i) => <option key={value} value={value}>{t[triggerLabels[i]]}</option>)}</select></label>
-            <label className="field-label">{t[30]}<input type="number" min={isPremium ? 10 : 60} max={isPremium ? 86400 : 3600} value={rule.cooldown_seconds} onChange={e => updateRule(rule.id, { cooldown_seconds: Number(e.target.value) || 60 })}/></label>
+            <label className="field-label">{t[31]}<input type="number" min={isPremium ? 10 : 60} max={isPremium ? 86400 : 3600} value={rule.cooldown_seconds} onChange={e => updateRule(rule.id, { cooldown_seconds: Number(e.target.value) || 60 })}/></label>
           </div>
           <label className="field-label">{rule.enabled ? t[12] : t[13]}
             <button type="button" className={"toggle " + (rule.enabled ? "toggle-on" : "")} role="switch" aria-checked={rule.enabled} onClick={() => updateRule(rule.id, { enabled: !rule.enabled })}><span /></button>
           </label>
           {rule.trigger === "message.contains" && <label className="field-label">{t[20]}<input value={rule.keyword} maxLength={100} onChange={e => updateRule(rule.id, { keyword: e.target.value })}/></label>}
-          <div className="card-heading"><h3>{t[21]}</h3>{isPremium && rule.actions.length < limits.actionsPerRule && <button type="button" className="secondary-button" onClick={() => updateRule(rule.id, { actions: [...rule.actions, newAction()] })}>+ {t[32]}</button>}</div>
+          <div className="card-heading"><h3>{t[21]}</h3>{isPremium && rule.actions.length < limits.actionsPerRule && <button type="button" className="secondary-button" onClick={() => updateRule(rule.id, { actions: [...rule.actions, newAction()] })}>+ {t[33]}</button>}</div>
           {rule.actions.map((action, actionIndex) => <div key={actionIndex} className="content-card" style={{ marginTop: 10 }}>
             <label className="field-label">{t[21]}<select value={action.type} onChange={e => changeActionType(rule.id, actionIndex, e.target.value as Action["type"])}>
               <option value="send_embed">{t[22]}</option><option value="send_dm">{t[23]}</option><option value="add_role">{t[24]}</option><option value="remove_role">{t[25]}</option>
