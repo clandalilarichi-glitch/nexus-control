@@ -1,7 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 
 const PAGE_SIZE = 1000;
-const neonOnly = (env) => String(env.NEXUS_STORAGE_MODE || "").toLowerCase() === "neon";
+const neonOnly = (env) => String(env.NEXUS_STORAGE_MODE || (env.NEON_DATABASE_URL ? "neon" : "")).toLowerCase() === "neon";
 const decodeCursor = (cursor) => {
   if (!cursor) return null;
   try { return atob(cursor.replace(/-/g, "+").replace(/_/g, "/")); } catch { return null; }
@@ -15,9 +15,9 @@ const parseMetadata = (value) => {
 
 /**
  * KV-compatible Neon storage.
- * Transitional mode (default): legacy KV is authoritative; writes are mirrored to Neon.
- * Neon-only mode: no KV reads, writes, deletes, or fallback at all.
- * Enable with NEXUS_STORAGE_MODE=neon only after the one-time import is verified.
+ * Neon is the default authoritative store whenever NEON_DATABASE_URL is configured.
+ * Set NEXUS_STORAGE_MODE=kv only for an intentional temporary rollback.
+ * Neon-only mode performs no KV reads, writes, deletes, or fallback.
  */
 export function controlKv(env, bindingName) {
   const legacy = neonOnly(env) ? null : env[bindingName];
@@ -102,9 +102,8 @@ export function controlKv(env, bindingName) {
     },
 
     async list(options = {}) {
-      // During the reversible migration, KV remains the source of truth for
-      // enumeration. Every new write is mirrored to Neon; Neon-only mode lists
-      // directly from PostgreSQL after the import has been verified.
+      // Neon-only mode enumerates PostgreSQL directly. KV listing is retained
+      // solely for an explicit rollback to transitional KV mode.
       if (legacy) {
         try {
           return await legacy.list(options);
