@@ -1,4 +1,5 @@
 import { discordFetch, getSession, json } from "../../_lib/auth.js";
+import { controlKv } from "../../_lib/control-kv.js";
 
 const ADMINISTRATOR = 0x8n;
 const MANAGE_GUILD = 0x20n;
@@ -9,7 +10,8 @@ export async function onRequestGet({ request, env }) {
 
   try {
     const guilds = await discordFetch("/users/@me/guilds", session.accessToken);
-    const rawBotGuildIds = env.AUTH_SESSIONS ? await env.AUTH_SESSIONS.get("bot:installed-guild-ids") : null;
+    const storage = controlKv(env, "AUTH_SESSIONS");
+    const rawBotGuildIds = storage ? await storage.get("bot:installed-guild-ids") : null;
     let botGuildIds = null;
     if (rawBotGuildIds) {
       try {
