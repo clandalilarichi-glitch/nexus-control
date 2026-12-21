@@ -56,7 +56,7 @@ export function randomToken(bytes = 32) {
 }
 export function validateEnvironment(env) {
   const missing = ["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "SESSION_SECRET"].filter((key) => !env[key]);
-  if (!env.NEON_DATABASE_URL && !env.AUTH_SESSIONS) missing.push("NEON_DATABASE_URL o AUTH_SESSIONS");
+  if (!env.NEON_DATABASE_URL && (String(env.NEXUS_STORAGE_MODE || "").toLowerCase() === "neon" || !env.AUTH_SESSIONS)) missing.push("NEON_DATABASE_URL");
   if (env.NEON_DATABASE_URL && !env.SESSION_ENCRYPTION_KEY) missing.push("SESSION_ENCRYPTION_KEY");
   return missing;
 }
@@ -127,7 +127,7 @@ export async function deleteSession(env, sessionId) {
     const sql = neonSql(env);
     await sql`DELETE FROM control_oauth_sessions WHERE session_id = ${sessionId}`;
   }
-  if (env.AUTH_SESSIONS) {
+  if (String(env.NEXUS_STORAGE_MODE || "").toLowerCase() !== "neon" && env.AUTH_SESSIONS) {
     try { await env.AUTH_SESSIONS.delete(`session:${sessionId}`); } catch (error) {
       console.warn("[AUTH] No se pudo limpiar la sesión heredada de KV:", error instanceof Error ? error.message : "error");
     }
@@ -140,13 +140,13 @@ export async function getSession(request, env) {
 
   if (env.NEON_DATABASE_URL) {
     try {
-      const session = await readNeonSession(env, sessionId);
-      if (session) return session;
+      return await readNeonSession(env, sessionId);
     } catch (error) {
-      console.error("[AUTH] Neon no pudo leer la sesión; se intentará el respaldo KV:", error instanceof Error ? error.message : "error");
+      console.error("[AUTH] No se pudo leer la sesión en Neon:", error instanceof Error ? error.message : "error");
+      if (String(env.NEXUS_STORAGE_MODE || "").toLowerCase() === "neon") throw error;
     }
   }
-  if (!env.AUTH_SESSIONS) return null;
+  if (String(env.NEXUS_STORAGE_MODE || "").toLowerCase() === "neon" || !env.AUTH_SESSIONS) return null;
   try {
     const raw = await env.AUTH_SESSIONS.get(`session:${sessionId}`);
     if (!raw) return null;

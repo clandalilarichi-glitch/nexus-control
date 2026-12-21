@@ -1,6 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 
 const PAGE_SIZE = 1000;
+const neonOnly = (env) => String(env.NEXUS_STORAGE_MODE || "").toLowerCase() === "neon";
 const decodeCursor = (cursor) => {
   if (!cursor) return null;
   try { return atob(cursor.replace(/-/g, "+").replace(/_/g, "/")); } catch { return null; }
@@ -12,10 +13,18 @@ const parseMetadata = (value) => {
   try { return JSON.parse(value); } catch { return null; }
 };
 
-/** KV-compatible Neon storage with legacy fallback and transitional dual writes. */
+/**
+ * KV-compatible Neon storage.
+ * Transitional mode (default): Neon first, legacy KV fallback and secondary writes.
+ * Neon-only mode: no KV reads, writes, deletes, or fallback at all.
+ * Enable with NEXUS_STORAGE_MODE=neon only after the one-time import is verified.
+ */
 export function controlKv(env, bindingName) {
-  const legacy = env[bindingName];
-  if (!env.NEON_DATABASE_URL) return legacy || null;
+  const legacy = neonOnly(env) ? null : env[bindingName];
+  if (!env.NEON_DATABASE_URL) {
+    if (neonOnly(env)) throw new Error("NEXUS_STORAGE_MODE=neon requiere NEON_DATABASE_URL.");
+    return legacy || null;
+  }
   const sql = neon(env.NEON_DATABASE_URL);
   const namespace = bindingName;
 
@@ -29,9 +38,6 @@ export function controlKv(env, bindingName) {
       if (rows[0] && rows[0].expires_at && new Date(rows[0].expires_at).getTime() <= Date.now()) {
         return null;
       }
-      // During migration, fall back to the legacy namespace without copying a key
-      // whose original expiration cannot be recovered safely. The batch migration
-      // copies expiration and metadata from KV list entries.
       if ((value === undefined || value === null) && legacy) {
         value = await legacy.get(key);
       }

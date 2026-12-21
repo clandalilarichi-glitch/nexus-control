@@ -37,31 +37,56 @@ async function migrateKvPage(env, body) {
   let migrated = 0;
   let alreadyPresent = 0;
   let skipped = 0;
-  for (let i = 0; i < page.keys.length; i += 20) {
-    const batch = page.keys.slice(i, i + 20);
-    const results = await Promise.all(batch.map(async (entry) => {
-      const item = typeof binding.getWithMetadata === "function"
-        ? await binding.getWithMetadata(entry.name)
-        : { value: await binding.get(entry.name), metadata: entry.metadata };
-      if (item.value === null || item.value === undefined) return "missing";
-      const expiresAt = entry.expiration ? new Date(entry.expiration * 1000) : null;
-      const inserted = await sql`INSERT INTO control_kv (namespace, key, value, metadata, expires_at)
-        VALUES (${namespace}, ${entry.name}, ${String(item.value)},
-          ${item.metadata == null ? null : JSON.stringify(item.metadata)}::jsonb, ${expiresAt})
-        ON CONFLICT (namespace, key) DO NOTHING
-        RETURNING key`;
-      return inserted.length ? "migrated" : "alreadyPresent";
-    }));
-    migrated += results.filter(value => value === "migrated").length;
-    alreadyPresent += results.filter(value => value === "alreadyPresent").length;
-    skipped += results.filter(value => value === "missing").length;
+  let skippedEphemeralSessions = 0;
+
+  // OAuth sessions expire after seven days. They are intentionally not migrated:
+  // users with an old session simply sign in again. This avoids spending the KV
+  // daily read quota copying disposable session records.
+  const keysToMigrate = namespace === "AUTH_SESSIONS"
+    ? page.keys.filter((entry) => !entry.name.startsWith("session:"))
+    : page.keys;
+
+  // Cloudflare bulk KV reads accept up to 100 keys and are billed per key.
+  // Read only durable records, in bounded batches, then insert the whole page
+  // with one PostgreSQL statement to stay below the Workers subrequest limit.
+  const records = [];
+  for (let i = 0; i < keysToMigrate.length; i += 100) {
+    const batch = keysToMigrate.slice(i, i + 100);
+    const values = await binding.get(batch.map((entry) => entry.name));
+    for (const entry of batch) {
+      const value = values instanceof Map ? values.get(entry.name) : values?.[entry.name];
+      if (value === null || value === undefined) {
+        skipped += 1;
+        continue;
+      }
+      records.push({
+        key: entry.name,
+        value: String(value),
+        metadata: entry.metadata ?? null,
+        expires_at: entry.expiration ? new Date(entry.expiration * 1000).toISOString() : null
+      });
+    }
   }
+
+  if (records.length) {
+    const payload = JSON.stringify(records);
+    const inserted = await sql`INSERT INTO control_kv (namespace, key, value, metadata, expires_at)
+      SELECT ${namespace}, item.key, item.value, item.metadata, item.expires_at
+      FROM jsonb_to_recordset(${payload}::jsonb)
+        AS item(key text, value text, metadata jsonb, expires_at timestamptz)
+      ON CONFLICT (namespace, key) DO NOTHING
+      RETURNING key`;
+    migrated = inserted.length;
+    alreadyPresent = records.length - migrated;
+  }
+  skippedEphemeralSessions = page.keys.length - keysToMigrate.length;
 
   return json({
     namespace,
     migrated,
     alreadyPresent,
     skipped,
+    skippedEphemeralSessions,
     complete: Boolean(page.list_complete),
     nextCursor: page.list_complete ? null : page.cursor || null
   });
@@ -103,7 +128,15 @@ export async function onRequestPost({ request, env }) {
     if (body.source === "analytics") return await migrateAnalyticsPage(env, body);
     return await migrateKvPage(env, body);
   } catch (error) {
-    console.error("[CONTROL_STORAGE_MIGRATION] Error:", error?.stack || error?.message || error);
-    return json({ error: "No se pudo completar este lote de migración." }, 500);
+    const message = String(error?.message || error || "");
+    console.error("[CONTROL_STORAGE_MIGRATION] Error:", error?.stack || message);
+    if (/KV get\(\) limit exceeded/i.test(message)) {
+      return json({
+        error: "Se alcanzó el límite diario de lecturas de Cloudflare KV.",
+        code: "KV_DAILY_READ_LIMIT",
+        detail: "No se ha completado este lote. Reintenta cuando Cloudflare restablezca la cuota; los lotes anteriores permanecen guardados en Neon."
+      }, 429);
+    }
+    return json({ error: "No se pudo completar este lote de migración.", detail: message.slice(0, 240) }, 500);
   }
 }
