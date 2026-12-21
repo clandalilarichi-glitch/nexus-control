@@ -10,9 +10,9 @@ if ! command -v curl >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
 fi
 
 if [[ "${NEXUS_MIGRATION_RESET:-0}" == "1" ]]; then
-  printf '{}\\n' > "$STATE_FILE"
+  printf '{}\n' > "$STATE_FILE"
 fi
-[[ -f "$STATE_FILE" ]] || printf '{}\\n' > "$STATE_FILE"
+[[ -f "$STATE_FILE" ]] || printf '{}\n' > "$STATE_FILE"
 jq -e 'type == "object"' "$STATE_FILE" >/dev/null || {
   echo "El archivo de progreso no contiene JSON válido: $STATE_FILE" >&2
   exit 1
@@ -34,12 +34,12 @@ post_migration() {
     -H "Authorization: Bearer $SECRET" \
     -H "Content-Type: application/json" \
     -d "$payload" \
-    -w $'\\n%{http_code}')
-  status="${response##*$'\\n'}"
-  body="${response%$'\\n'*}"
+    -w $'\n%{http_code}')
+  status="${response##*$'\n'}"
+  body="${response%$'\n'*}"
   if [[ ! "$status" =~ ^2[0-9][0-9]$ ]]; then
     echo "La migración se ha detenido (HTTP $status)." >&2
-    printf '%s\\n' "$body" >&2
+    printf '%s\n' "$body" >&2
     return 1
   fi
   printf '%s' "$body"
