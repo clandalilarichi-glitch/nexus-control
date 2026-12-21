@@ -25,13 +25,11 @@ export function controlKv(env, bindingName) {
         WHERE namespace = ${namespace} AND key = ${String(key)}
           AND (expires_at IS NULL OR expires_at > NOW()) LIMIT 1`;
       let value = rows[0]?.value;
-      if (value === undefined && legacy) {
+      // During migration, fall back to the legacy namespace without copying a key
+      // whose original expiration cannot be recovered safely. The batch migration
+      // copies expiration and metadata from KV list entries.
+      if ((value === undefined || value === null) && legacy) {
         value = await legacy.get(key);
-        if (value !== null && value !== undefined) {
-          await sql`INSERT INTO control_kv (namespace, key, value)
-            VALUES (${namespace}, ${String(key)}, ${String(value)})
-            ON CONFLICT (namespace, key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`;
-        }
       }
       if (value === undefined || value === null) return null;
       if (options?.type === "json") {
