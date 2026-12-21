@@ -1,4 +1,5 @@
 import { json } from "../../_lib/auth.js";
+import { controlKv } from "../../_lib/control-kv.js";
 
 const OVERRIDE_PREFIX = "premium:override:";
 const SUBSCRIPTION_PREFIX = "premium:subscription:";
@@ -43,12 +44,13 @@ export async function onRequestGet({ request, env }) {
   const authorization = request.headers.get("Authorization") || "";
   const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
   if (!supplied || !(await safeEqual(supplied, secret))) return json({ error: "No autorizado." }, 401);
-  if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
+  const storage = controlKv(env, "AUTH_SESSIONS");
+  if (!storage) return json({ error: "Almacenamiento no disponible." }, 503);
 
   try {
     const [overrides, subscriptions] = await Promise.all([
-      readPrefix(env.AUTH_SESSIONS, OVERRIDE_PREFIX),
-      readPrefix(env.AUTH_SESSIONS, SUBSCRIPTION_PREFIX)
+      readPrefix(storage, OVERRIDE_PREFIX),
+      readPrefix(storage, SUBSCRIPTION_PREFIX)
     ]);
     const now = Date.now();
     const effective = new Map();
