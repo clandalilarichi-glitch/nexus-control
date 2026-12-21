@@ -194,17 +194,7 @@ export default function CommunitySettingsForm({ guildId, language, rolePanel }: 
 
     {rolePanel}
 
-    <section className="content-card community-presentation-card">
-      <div className="card-heading"><div><h3>{t[17]}</h3><p>{t[18]}</p></div>
-        <button type="button" className={"toggle " + (config.presentation_enabled ? "toggle-on" : "")} onClick={() => update("presentation_enabled", !config.presentation_enabled)} aria-label={t[19]}><span /></button>
-      </div>
-      <div className="community-form-grid">
-        <label>{t[20]}<DiscordChannelSelect guildId={guildId} language={language} value={config.presentation_channel_id || ""} onChange={(value) => update("presentation_channel_id", value || null)} className="community-input"/></label>
-        <label>{t[21]}<textarea className="community-input" value={config.presentation_prompt} onChange={(e) => update("presentation_prompt", e.target.value)} maxLength={1000}/></label>
-        <label>{t[22]}<textarea className="community-input" value={config.presentation_questions} onChange={(e) => update("presentation_questions", e.target.value)} maxLength={1000} placeholder={t[24]}/></label>
-      </div>
-      <div className="community-save-row"><span>{message}</span><button type="button" className="primary-button" onClick={() => void save()} disabled={loading || saving}>{saving ? t[10] : t[9]}</button></div>
-    </section>
+
     <section className="content-card community-role-card">
       <div className="card-heading"><div><h3>{t[33]}</h3><p>{t[34]}</p></div>
         <button type="button" className={"toggle " + (config.announcements_enabled ? "toggle-on" : "")} onClick={() => update("announcements_enabled", !config.announcements_enabled)} aria-label={t[35]}><span /></button>
