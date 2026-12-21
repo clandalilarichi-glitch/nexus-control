@@ -7,7 +7,7 @@ const STATS_KEY = "bot:global-stats";
 const MAX_AGE_MS = 20 * 60 * 1000;
 
 export async function onRequestGet({ env }) {
-  if (!env.AUTH_SESSIONS) return json({ available: false, guildCount: null, estimatedUserCount: null, guildIds: null, updatedAt: null }, 503);
+  if (!env.NEON_DATABASE_URL && !env.AUTH_SESSIONS) return json({ available: false, guildCount: null, estimatedUserCount: null, guildIds: null, updatedAt: null }, 503);
 
   let raw;
   try {
