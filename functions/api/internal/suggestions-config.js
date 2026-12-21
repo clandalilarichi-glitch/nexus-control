@@ -23,7 +23,7 @@ export async function onRequestGet({request,env}) {
     const authorization=request.headers.get("Authorization")||"";
     const supplied=authorization.startsWith("Bearer ")?authorization.slice(7):"";
     if(!supplied||!(await safeEqual(supplied,secret))) return json({error:"No autorizado."},401);
-    if(!env.AUTH_SESSIONS) return json({error:"Almacenamiento no disponible."},503);
+    if(!env.NEON_DATABASE_URL && !env.AUTH_SESSIONS) return json({error:"Almacenamiento no disponible."},503);
     const records=await readBotGuildRecords(env,PREFIX);
     const configs=records.filter(value=>value?.guildId&&value?.config&&value?.updatedAt);
     return json({configs,count:configs.length,updatedAt:new Date().toISOString()});
