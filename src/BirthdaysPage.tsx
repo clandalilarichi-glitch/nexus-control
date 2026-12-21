@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Cake, Gift, ShieldCheck, RefreshCw, Save } from "lucide-react";
+import { Cake, ShieldCheck, RefreshCw, Save } from "lucide-react";
 
 type BirthdayConfig = {
   enabled:boolean; channel_id:string|null; role_id:string|null; reward_coins:number;
