@@ -30,7 +30,7 @@ export async function onRequestPost({ request, env }) {
   if (!["monthly", "yearly"].includes(plan)) return json({ error: "Selecciona un plan válido." }, 400);
 
   const planId = plan === "monthly" ? env.PAYPAL_PLAN_MONTHLY_ID : env.PAYPAL_PLAN_YEARLY_ID;
-  if (!env.PAYPAL_CLIENT_ID || !env.PAYPAL_CLIENT_SECRET || !planId) {
+  if (!env.PAYPAL_CLIENT_ID || !env.PAYPAL_CLIENT_SECRET || !env.PAYPAL_WEBHOOK_ID || !planId) {
     return json({ error: "Los pagos de PayPal todavía no están configurados." }, 503);
   }
 
