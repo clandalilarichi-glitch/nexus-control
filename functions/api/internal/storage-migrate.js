@@ -82,7 +82,14 @@ async function migrateAnalyticsPage(env, body) {
       ON CONFLICT (id) DO NOTHING`));
   }
   const lastId = rows.length ? Number(rows[rows.length - 1].id) : afterId;
-  return json({ namespace: "NEXUS_ANALYTICS", migrated: rows.length, complete: rows.length < PAGE_LIMIT, nextAfterId: lastId });
+  const complete = rows.length < PAGE_LIMIT;
+  if (complete) {
+    await sql`SELECT setval(
+      pg_get_serial_sequence('control_web_analytics_events', 'id'),
+      COALESCE(MAX(id), 1), MAX(id) IS NOT NULL
+    ) FROM control_web_analytics_events`;
+  }
+  return json({ namespace: "NEXUS_ANALYTICS", migrated: rows.length, complete, nextAfterId: lastId });
 }
 
 export async function onRequestPost({ request, env }) {
