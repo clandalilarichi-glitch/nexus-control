@@ -3,6 +3,7 @@ import { controlKv } from "../../_lib/control-kv.js";
 import { json } from "../../_lib/auth.js";
 
 const STATS_KEY = "bot:global-stats";
+const GUILD_IDS_KEY = "bot:installed-guild-ids";
 
 async function safeEqual(left, right) {
   const encoder = new TextEncoder();
@@ -98,6 +99,9 @@ export async function onRequestPost({ request, env }) {
 
     try {
       await kv.put(STATS_KEY, JSON.stringify(stats));
+      if (Array.isArray(guildIds)) {
+        await kv.put(GUILD_IDS_KEY, JSON.stringify({ guildIds: [...new Set(guildIds)], updatedAt: stats.updatedAt }));
+      }
     } catch (error) {
       console.error(
         "[NEXUS CONTROL] Fallo al escribir estadísticas en KV:",

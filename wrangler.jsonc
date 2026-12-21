@@ -20,5 +20,15 @@
       "database_name": "nexus-analytics",
       "database_id": "0c8b18ae-8549-4574-be21-b2d232681f06"
     }
-  ]
+  ],
+  "env": {
+    "preview": {
+      "kv_namespaces": [
+        {
+          "binding": "AUTH_SESSIONS",
+          "id": "d0073625706247bda078005372294a1e"
+        }
+      ]
+    }
+  }
 }

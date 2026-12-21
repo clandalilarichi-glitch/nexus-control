@@ -10,6 +10,8 @@ import nexusControlLogo from "../file_0000000086988210a49af685cbc38cb1.webp";
 import nexusControlBanner from "../file_00000000332081f482562e400f38d6e9.webp";
 import { localizeCategory, localizeModules, type NexusLanguage } from "./data/moduleTranslations";
 import CommunityPage from "./CommunityPage";
+import OnboardingPage from "./OnboardingPage";
+import ProfilesPage from "./ProfilesPage";
 import ModerationPage from "./ModerationPage";
 import LevelsPage from "./LevelsPage";
 import EconomyPage from "./EconomyPage";
@@ -21,6 +23,8 @@ import AffiliationsPage from "./AffiliationsPage";
 import TournamentsPage from "./TournamentsPage";
 import GiveawaysPage from "./GiveawaysPage";
 import CalendarPage from "./CalendarPage";
+import RemindersPage from "./RemindersPage";
+import ScheduledPostsPage from "./ScheduledPostsPage";
 import TemporaryRolesPage from "./TemporaryRolesPage";
 import AntiScamPage from "./AntiScamPage";
 import ReportsPage from "./ReportsPage";
@@ -33,6 +37,12 @@ import InvitesPage from "./InvitesPage";
 import VerificationPage from "./VerificationPage";
 import BumpPage from "./BumpPage";
 import ApiPage from "./ApiPage";
+import AutomationsPage from "./AutomationsPage";
+import BackupsPage from "./BackupsPage";
+import BirthdaysPage from "./BirthdaysPage";
+import CustomCommandsPage from "./CustomCommandsPage";
+import DiagnosticsPage from "./DiagnosticsPage";
+import ExternalNotificationsPage from "./ExternalNotificationsPage";
 import BoostersPage from "./BoostersPage";
 import VotesPage from "./VotesPage";
 import MusicPage from "./MusicPage";
@@ -40,6 +50,10 @@ import RadioFmPage from "./RadioFmPage";
 import AFKPage from "./AFKPage";
 import AIPage from "./AIPage";
 import NewsPage from "./NewsPage";
+import StaffStatisticsPage from "./StaffStatisticsPage";
+import StarboardPage from "./StarboardPage";
+import TemporaryVoicePage from "./TemporaryVoicePage";
+import TranslationPage from "./TranslationPage";
 
 type View = "overview" | "servers" | "modules" | "premium" | "rewards" | "rewards-admin" | "web-analytics" | "moderation" | "users" | "settings" | "faq" | "support" | "news";
 
@@ -54,7 +68,7 @@ const interfaceText: Record<string, Record<string, string>> = {
 };
 
 function App() {
-  const [view, setView] = useState<View>("overview");
+  const [view, setView] = useState<View>(() => new URLSearchParams(window.location.search).has("premium") ? "premium" : "overview");
   const [selected, setSelected] = useState<NexusModule | null>(null);
   const [rewardsAdminAccess, setRewardsAdminAccess] = useState(false);
   const [query, setQuery] = useState("");
@@ -62,7 +76,7 @@ function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [authUser, setAuthUser] = useState<{ id?: string; username: string; globalName?: string | null; avatar?: string | null } | null>(null);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [guilds, setGuilds] = useState<{ id: string; name: string; icon: string | null; owner: boolean }[]>([]);
+  const [guilds, setGuilds] = useState<{ id: string; name: string; icon: string | null; owner: boolean; hasBot: boolean | null }[]>([]);
   const [selectedGuildId, setSelectedGuildId] = useState(() => window.localStorage.getItem("nexus-control-selected-guild") || "");
   const [guildsLoading, setGuildsLoading] = useState(false);
   const [botGuildCount, setBotGuildCount] = useState<number | null>(null);
@@ -312,7 +326,17 @@ function App() {
         </header>
 
         <div className="page-content">
-          {selected ? selected.id === "moderacion" ? (
+          {selected ? selected.id === "notificaciones-externas" ? (
+            <ExternalNotificationsPage guildId={selectedGuildId} language={language}/>
+          ) : selected.id === "diagnostico" ? (
+            <DiagnosticsPage guildId={selectedGuildId} language={language}/>
+          ) : selected.id === "comandos-personalizados" ? (
+            <CustomCommandsPage guildId={selectedGuildId} language={language}/>
+          ) : selected.id === "cumpleanos" ? (
+            <BirthdaysPage guildId={selectedGuildId} language={language}/>
+          ) : selected.id === "backups" ? (
+            <BackupsPage guildId={selectedGuildId} language={language}/>
+          ) : selected.id === "moderacion" ? (
             <ModerationPage guildId={selectedGuildId} language={language}/>
           ) : (
             <ModuleDetail module={selected} onBack={openModules} language={language} guildId={selectedGuildId}/>
@@ -323,7 +347,7 @@ function App() {
           ) : view === "modules" ? (
             <ModulesPage items={filteredModules} query={query} setQuery={setQuery} category={category} setCategory={setCategory} onSelect={setSelected} language={language}/>
           ) : view === "premium" ? (
-            <PremiumPage language={language}/>
+            <PremiumPage language={language} guildId={selectedGuildId}/>
           ) : view === "rewards" ? (
             <RewardsPage language={language} botGuildCount={botGuildCount}/>
           ) : view === "rewards-admin" ? (
@@ -647,9 +671,15 @@ function ModuleGlyph({ id }: { id: string }) {
 
 function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModule; onBack: () => void; language: NexusLanguage; guildId: string }) {
   const [enabled, setEnabled] = useState(false);
+  if (module.id === "estadisticas-staff") return <StaffStatisticsPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "starboard") return <StarboardPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "salas-temporales") return <TemporaryVoicePage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "traduccion") return <TranslationPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "afk") return <AFKPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "ia") return <AIPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "comunidad") return <CommunityPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "onboarding") return <OnboardingPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "perfiles-reputacion") return <ProfilesPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "niveles") return <LevelsPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "economia") return <EconomyPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "logros") return <AchievementsPage onBack={onBack} language={language} guildId={guildId}/>;
@@ -668,6 +698,8 @@ function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModu
   if (module.id === "confesiones") return <ConfessionsPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "minijuegos") return <MinigamesPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "calendario") return <CalendarPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "recordatorios") return <RemindersPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "publicaciones-programadas") return <ScheduledPostsPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "invitaciones-vanity") return <InvitesPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "verificacion") return <VerificationPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "bump") return <BumpPage onBack={onBack} language={language} guildId={guildId}/>;
@@ -676,6 +708,7 @@ function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModu
   if (module.id === "radio-fm") return <RadioFmPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "votos") return <VotesPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "api") return <ApiPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "automatizaciones") return <AutomationsPage onBack={onBack} language={language} guildId={guildId}/>;
   const copy:Record<string,string[]> = {
     es:["Volver a módulos","CONFIGURACIÓN","Estado del módulo","Activa o desactiva esta herramienta en el servidor seleccionado.","Activar módulo","Vista previa de configuración","Los cambios todavía no se guardan ni se envían a NEXUS BOT. Primero conectaremos Discord y la API segura.","Opciones específicas","Este módulo tendrá sus propios ajustes, permisos, canales y automatizaciones. Los campos se implementarán según las funciones reales del módulo.","Configuración avanzada","Próximamente","Categoría","Plan","Premium previsto","Por definir","Guardado","No conectado"],
     en:["Back to modules","SETTINGS","Module status","Enable or disable this tool on the selected server.","Enable module","Configuration preview","Changes are not saved or sent to NEXUS BOT yet. First, we'll connect Discord and the secure API.","Specific options","This module will have its own settings, permissions, channels and automations. Fields will be implemented according to the module's actual features.","Advanced settings","Coming soon","Category","Plan","Premium planned","To be defined","Saved","Not connected"],
@@ -723,7 +756,7 @@ function SettingsPage({ authUser, apiStatus, language, setLanguage, theme, setTh
 
 export default App;
 
-function ServersPage({ guilds, selectedGuildId, onSelect, loading, connected, onConnect, language }: { guilds: {id:string;name:string;icon:string|null;owner:boolean}[]; selectedGuildId:string; onSelect:(v:string)=>void; loading:boolean; connected:boolean; onConnect:()=>void; language:string }) {
+function ServersPage({ guilds, selectedGuildId, onSelect, loading, connected, onConnect, language }: { guilds: {id:string;name:string;icon:string|null;owner:boolean;hasBot:boolean|null}[]; selectedGuildId:string; onSelect:(v:string)=>void; loading:boolean; connected:boolean; onConnect:()=>void; language:string }) {
   const [serverQuery, setServerQuery] = useState("");
   const copy:Record<string,string[]> = {
     es:["GENERAL","Mis servidores","Consulta y selecciona los servidores de Discord que puedes administrar.","Tus comunidades","Selecciona el servidor en el que quieres trabajar.","disponibles","Conecta tu cuenta de Discord","Necesitamos tu autorización para consultar tus servidores.","Conectar con Discord","Cargando servidores…","No hay servidores administrables disponibles.","Propietario","Administrador","Seleccionar","Buscar servidor por nombre…","No hay servidores que coincidan con la búsqueda.","Armazenamento da sessão","A sessão é gerida através do Cloudflare KV.","Implementado"],
@@ -735,7 +768,7 @@ function ServersPage({ guilds, selectedGuildId, onSelect, loading, connected, on
   };
   const c=copy[language]??copy.es;
   const filteredGuilds=guilds.filter(guild=>guild.name.toLocaleLowerCase().includes(serverQuery.trim().toLocaleLowerCase()));
-  return <><PageHeading eyebrow={c[0]} title={c[1]} description={c[2]}/><div className="legacy-server-panel content-card"><div className="card-heading"><div><h3>{c[3]}</h3><p>{c[4]}</p></div><span className="soft-status">{guilds.length} {c[5]}</span></div>{!connected ? <div className="empty-state"><Server size={28}/><b>{c[6]}</b><span>{c[7]}</span><button className="primary-button" onClick={onConnect}>{c[8]} <ArrowUpRight size={15}/></button></div> : loading ? <div className="empty-state">{c[9]}</div> : guilds.length === 0 ? <div className="empty-state">{c[10]}</div> : <><label className="search-box server-search"><Search size={16}/><input value={serverQuery} onChange={event=>setServerQuery(event.target.value)} placeholder={c[14]} aria-label={c[14]}/>{serverQuery && <button type="button" aria-label="Clear search" onClick={()=>setServerQuery("")}><X size={15}/></button>}</label>{filteredGuilds.length===0 ? <div className="empty-state">{c[15]}</div> : <div className="guild-grid">{filteredGuilds.map(guild=><button key={guild.id} className={selectedGuildId===guild.id?"guild-card selected":"guild-card"} onClick={()=>onSelect(guild.id)}><span className="guild-avatar">{guild.icon ? <img src={"https://cdn.discordapp.com/icons/"+guild.id+"/"+guild.icon+".png?size=96"} alt=""/> : guild.name.slice(0,2).toUpperCase()}</span><span><b>{guild.name}</b><small>{guild.owner?c[11]:c[12]}</small></span><span className="guild-check">{selectedGuildId===guild.id?"✓":c[13]}</span></button>)}</div>}</>}</div><OwnerPremiumCard guildId={selectedGuildId} language={language}/></>;
+  return <><PageHeading eyebrow={c[0]} title={c[1]} description={c[2]}/><div className="legacy-server-panel content-card"><div className="card-heading"><div><h3>{c[3]}</h3><p>{c[4]}</p></div><span className="soft-status">{guilds.length} {c[5]}</span></div>{!connected ? <div className="empty-state"><Server size={28}/><b>{c[6]}</b><span>{c[7]}</span><button className="primary-button" onClick={onConnect}>{c[8]} <ArrowUpRight size={15}/></button></div> : loading ? <div className="empty-state">{c[9]}</div> : guilds.length === 0 ? <div className="empty-state">{c[10]}</div> : <><label className="search-box server-search"><Search size={16}/><input value={serverQuery} onChange={event=>setServerQuery(event.target.value)} placeholder={c[14]} aria-label={c[14]}/>{serverQuery && <button type="button" aria-label="Clear search" onClick={()=>setServerQuery("")}><X size={15}/></button>}</label>{filteredGuilds.length===0 ? <div className="empty-state">{c[15]}</div> : <div className="guild-grid">{filteredGuilds.map(guild=><div key={guild.id} className={selectedGuildId===guild.id?"guild-card selected":"guild-card"} role="button" tabIndex={0} onClick={()=>onSelect(guild.id)} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();onSelect(guild.id);}}}><span className="guild-avatar">{guild.icon ? <img src={"https://cdn.discordapp.com/icons/"+guild.id+"/"+guild.icon+".png?size=96"} alt=""/> : guild.name.slice(0,2).toUpperCase()}</span><span><b>{guild.name}</b><small>{guild.owner?c[11]:c[12]}</small></span><span className="guild-check">{selectedGuildId===guild.id?"✓":c[13]}</span>{guild.hasBot === false && <a className="invite-bot-button guild-invite-button" href="https://discord.com/oauth2/authorize?client_id=1573108009683517562&scope=bot%20applications.commands&permissions=0" target="_blank" rel="noopener noreferrer" onClick={event=>event.stopPropagation()}><Bot size={14}/><span>{({es:"Invitar",en:"Invite",fr:"Inviter",de:"Einladen",it:"Invita",pt:"Convidar"} as Record<string,string>)[language] || "Invitar"}</span><ArrowUpRight size={12}/></a>}</div>)}</div>}</>}</div><OwnerPremiumCard guildId={selectedGuildId} language={language}/></>;
 }
 
 
@@ -803,17 +836,181 @@ function OwnerPremiumCard({ guildId, language }: { guildId: string; language: st
   </section>;
 }
 
-function PremiumPage({language}:{language:string}) {
+function PremiumPage({language,guildId}:{language:string;guildId:string}) {
+  const [trialLoading, setTrialLoading] = useState(false);
+  const [trialMessage, setTrialMessage] = useState("");
+  const [trialStarted, setTrialStarted] = useState(false);
+  const [trialUsed, setTrialUsed] = useState(false);
+  const [billingStatus, setBillingStatus] = useState("loading");
+  const [billingExpiresAt, setBillingExpiresAt] = useState("");
+  const [canCancel, setCanCancel] = useState(false);
+  const [checkoutAvailable, setCheckoutAvailable] = useState(false);
+  const [billingLoading, setBillingLoading] = useState("");
+  const [billingMessage, setBillingMessage] = useState("");
+  const [billingMessageError, setBillingMessageError] = useState(false);
+
+  const trialCopy:Record<string,string[]> = {
+    es:["Activar prueba gratuita de 3 días","Selecciona primero un servidor de Discord.","La prueba gratuita se ha activado durante 3 días.","No se pudo activar la prueba. Comprueba los permisos o si ya se utilizó.","Prueba ya utilizada"],
+    en:["Start 3-day free trial","Select a Discord server first.","Your 3-day free trial is now active.","Could not start the trial. Check permissions or whether it was already used.","Trial already used"],
+    fr:["Activer l’essai gratuit de 3 jours","Sélectionnez d’abord un serveur Discord.","Votre essai gratuit de 3 jours est activé.","Impossible d’activer l’essai. Vérifiez les autorisations ou son utilisation précédente.","Essai déjà utilisé"],
+    de:["3-tägigen Gratiszeitraum starten","Wähle zuerst einen Discord-Server aus.","Dein 3-tägiger Gratiszeitraum ist jetzt aktiv.","Der Testzeitraum konnte nicht gestartet werden. Prüfe Berechtigungen oder vorherige Nutzung.","Testzeitraum bereits genutzt"],
+    it:["Attiva la prova gratuita di 3 giorni","Seleziona prima un server Discord.","La prova gratuita di 3 giorni è attiva.","Impossibile attivare la prova. Controlla i permessi o se è già stata utilizzata.","Prova già utilizzata"],
+    pt:["Ativar teste gratuito de 3 dias","Seleciona primeiro um servidor Discord.","O teste gratuito de 3 dias está ativo.","Não foi possível ativar o teste. Verifica as permissões ou se já foi utilizado.","Teste já utilizado"]
+  };
+  const trialLabels = trialCopy[language] ?? trialCopy.es;
+
+  const billingCopy:Record<string,string[]> = {
+    es:["Plan FREE","Prueba gratuita activa","Premium mensual activo","Premium anual activo","Premium permanente","Pagar 4,99 €/mes con PayPal","Pagar 49,99 €/año con PayPal","Cancelar suscripción","No se pudo completar la operación de PayPal.","La suscripción se ha cancelado.","PayPal está confirmando tu suscripción. Actualiza el estado en unos instantes.","Has vuelto de PayPal sin completar el pago.","Consultando Premium…","Próxima renovación / vencimiento:","Conectando con PayPal…","Los pagos de PayPal todavía no están configurados."],
+    en:["FREE plan","Free trial active","Monthly Premium active","Yearly Premium active","Permanent Premium","Pay €4.99/month with PayPal","Pay €49.99/year with PayPal","Cancel subscription","The PayPal operation could not be completed.","The subscription has been cancelled.","PayPal is confirming your subscription. Refresh the status in a moment.","You returned from PayPal without completing payment.","Checking Premium…","Next renewal / expiry:","Connecting to PayPal…","PayPal payments are not configured yet."],
+    fr:["Offre FREE","Essai gratuit actif","Premium mensuel actif","Premium annuel actif","Premium permanent","Payer 4,99 €/mois avec PayPal","Payer 49,99 €/an avec PayPal","Annuler l’abonnement","L’opération PayPal n’a pas abouti.","L’abonnement a été annulé.","PayPal confirme votre abonnement. Actualisez le statut dans un instant.","Vous êtes revenu de PayPal sans terminer le paiement.","Vérification de Premium…","Prochaine échéance :","Connexion à PayPal…","Les paiements PayPal ne sont pas encore configurés."],
+    de:["FREE-Tarif","Kostenlose Testphase aktiv","Monatliches Premium aktiv","Jährliches Premium aktiv","Dauerhaftes Premium","4,99 €/Monat mit PayPal zahlen","49,99 €/Jahr mit PayPal zahlen","Abonnement kündigen","Der PayPal-Vorgang konnte nicht abgeschlossen werden.","Das Abonnement wurde gekündigt.","PayPal bestätigt dein Abonnement. Aktualisiere den Status in Kürze.","Du bist von PayPal zurückgekehrt, ohne die Zahlung abzuschließen.","Premium wird geprüft…","Nächste Verlängerung / Ablauf:","Verbindung mit PayPal…","PayPal-Zahlungen sind noch nicht konfiguriert."],
+    it:["Piano FREE","Prova gratuita attiva","Premium mensile attivo","Premium annuale attivo","Premium permanente","Paga 4,99 €/mese con PayPal","Paga 49,99 €/anno con PayPal","Annulla abbonamento","Operazione PayPal non completata.","L’abbonamento è stato annullato.","PayPal sta confermando l’abbonamento. Aggiorna lo stato tra poco.","Sei tornato da PayPal senza completare il pagamento.","Verifica Premium…","Prossimo rinnovo / scadenza:","Connessione a PayPal…","I pagamenti PayPal non sono ancora configurati."],
+    pt:["Plano FREE","Teste gratuito ativo","Premium mensal ativo","Premium anual ativo","Premium permanente","Pagar 4,99 €/mês com PayPal","Pagar 49,99 €/ano com PayPal","Cancelar subscrição","Não foi possível concluir a operação PayPal.","A subscrição foi cancelada.","O PayPal está a confirmar a subscrição. Atualiza o estado dentro de instantes.","Voltaste do PayPal sem concluir o pagamento.","A verificar Premium…","Próxima renovação / validade:","A ligar ao PayPal…","Os pagamentos PayPal ainda não estão configurados."]
+  };
+  const billingLabels = billingCopy[language] ?? billingCopy.es;
+  const locale = ({es:"es-ES",en:"en-GB",fr:"fr-FR",de:"de-DE",it:"it-IT",pt:"pt-PT"} as Record<string,string>)[language] || "es-ES";
+
+  useEffect(() => {
+    setTrialStarted(false);
+    setTrialMessage("");
+    setBillingMessage("");
+    setBillingMessageError(false);
+    let active = true;
+    if (!guildId) {
+      setBillingStatus("free");
+      setBillingExpiresAt("");
+      setTrialUsed(false);
+      setCanCancel(false);
+      setCheckoutAvailable(false);
+      return () => { active = false; };
+    }
+    setBillingStatus("loading");
+    fetch("/api/premium/status?guildId=" + encodeURIComponent(guildId), { credentials:"same-origin" })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || billingLabels[8]);
+        if (active) {
+          setBillingStatus(data.status || "free");
+          setBillingExpiresAt(data.expiresAt || "");
+          setTrialUsed(data.trialUsed === true);
+          setCanCancel(data.cancelable === true);
+          setCheckoutAvailable(data.checkoutAvailable === true);
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setBillingStatus("free");
+          setCheckoutAvailable(false);
+          setBillingMessage(error instanceof Error ? error.message : billingLabels[8]);
+          setBillingMessageError(true);
+        }
+      });
+    return () => { active = false; };
+  }, [guildId]);
+
+  useEffect(() => {
+    const result = new URLSearchParams(window.location.search).get("premium");
+    if (result === "success") {
+      setBillingMessage(billingLabels[10]);
+      setBillingMessageError(false);
+    } else if (result === "cancelled") {
+      setBillingMessage(billingLabels[11]);
+      setBillingMessageError(false);
+    }
+  }, [language]);
+
+  const startTrial = async () => {
+    if (!guildId || trialLoading || trialStarted || trialUsed) {
+      if (!guildId) setTrialMessage(trialLabels[1]);
+      return;
+    }
+    setTrialLoading(true);
+    setTrialMessage("");
+    try {
+      const response = await fetch("/api/premium/trial", {
+        method:"POST",
+        credentials:"same-origin",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({guildId})
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || trialLabels[3]);
+      setTrialStarted(true);
+      setTrialUsed(true);
+      setBillingStatus("trial");
+      setBillingExpiresAt(data.expiresAt || "");
+      setTrialMessage(trialLabels[2]);
+    } catch (error) {
+      setTrialMessage(error instanceof Error ? error.message : trialLabels[3]);
+    } finally {
+      setTrialLoading(false);
+    }
+  };
+
+  const startCheckout = async (plan:"monthly"|"yearly") => {
+    if (!guildId || billingLoading) return;
+    setBillingLoading(plan);
+    setBillingMessage("");
+    setBillingMessageError(false);
+    try {
+      const response = await fetch("/api/premium/checkout", {
+        method:"POST",
+        credentials:"same-origin",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({guildId, plan})
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.approvalUrl) throw new Error(data.error || billingLabels[8]);
+      window.location.assign(data.approvalUrl);
+    } catch (error) {
+      setBillingMessage(error instanceof Error ? error.message : billingLabels[8]);
+      setBillingMessageError(true);
+    } finally {
+      setBillingLoading("");
+    }
+  };
+
+  const cancelSubscription = async () => {
+    if (!guildId || billingLoading) return;
+    setBillingLoading("cancel");
+    setBillingMessage("");
+    setBillingMessageError(false);
+    try {
+      const response = await fetch("/api/premium/cancel", {
+        method:"POST",
+        credentials:"same-origin",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({guildId})
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || billingLabels[8]);
+      setBillingStatus("free");
+      setBillingExpiresAt("");
+      setCanCancel(false);
+      setBillingMessage(billingLabels[9]);
+    } catch (error) {
+      setBillingMessage(error instanceof Error ? error.message : billingLabels[8]);
+      setBillingMessageError(true);
+    } finally {
+      setBillingLoading("");
+    }
+  };
+
+  const statusIndex = billingStatus === "trial" ? 1 :
+    billingStatus === "premium_monthly" ? 2 :
+    billingStatus === "premium_yearly" ? 3 :
+    billingStatus === "premium_permanent" ? 4 : 0;
+
   const copy:Record<string,string[]> = {
-    es:["NEXUS BOT PREMIUM","Planes y ventajas","Descubre las opciones Premium para ampliar las herramientas de tu comunidad.","Empieza gratis","Funciones esenciales para gestionar tu comunidad.","46 módulos con funciones FREE y PREMIUM","Niveles, XP y rachas incluidos","Herramientas esenciales de seguridad","Más control para tu comunidad","También disponible por 49,99 € al año por servidor.","Funciones PREMIUM avanzadas en los 46 módulos","Funciones avanzadas y personalización","Prueba gratuita de 3 días prevista","Los pagos y la activación se conectarán en una fase posterior.","Ahorra un 16 % frente al pago mensual."],
-    en:["NEXUS BOT PREMIUM","Plans and benefits","Discover Premium options to expand your community tools.","Start for free","Essential features to manage your community.","46 modules with FREE and PREMIUM features","Levels, XP and streaks included","Essential security tools","More control for your community","Also available for €49.99 per year per server.","Advanced PREMIUM features across all 46 modules","Advanced features and customization","Planned 3-day free trial","Payments and activation will be connected in a later phase.","Save 16% compared with monthly billing."],
-    fr:["NEXUS BOT PREMIUM","Offres et avantages","Découvrez les options Premium pour enrichir les outils de votre communauté.","Commencez gratuitement","Les fonctions essentielles pour gérer votre communauté.","46 modules avec fonctions FREE et PREMIUM","Niveaux, XP et séries inclus","Outils de sécurité essentiels","Plus de contrôle pour votre communauté","Également disponible à 49,99 € par an et par serveur.","Fonctions PREMIUM avancées dans les 46 modules","Fonctions avancées et personnalisation","Essai gratuit de 3 jours prévu","Les paiements et l'activation seront connectés ultérieurement.","Économisez 16 % par rapport au paiement mensuel."],
-    de:["NEXUS BOT PREMIUM","Tarife und Vorteile","Entdecke Premium-Optionen für zusätzliche Community-Tools.","Kostenlos starten","Wichtige Funktionen zur Verwaltung deiner Community.","46 Module mit FREE- und PREMIUM-Funktionen","Level, XP und Serien inklusive","Wichtige Sicherheitstools","Mehr Kontrolle für deine Community","Auch für 49,99 € pro Jahr und Server erhältlich.","Erweiterte PREMIUM-Funktionen in allen 46 Modulen","Erweiterte Funktionen und Anpassung","Geplante kostenlose Testphase von 3 Tagen","Zahlungen und Aktivierung werden später verbunden.","Spare 16 % im Vergleich zur monatlichen Zahlung."],
-    it:["NEXUS BOT PREMIUM","Piani e vantaggi","Scopri le opzioni Premium per ampliare gli strumenti della tua community.","Inizia gratis","Funzioni essenziali per gestire la tua community.","46 moduli con funzioni FREE e PREMIUM","Livelli, XP e serie inclusi","Strumenti essenziali di sicurezza","Più controllo per la tua community","Disponibile anche a 49,99 € all'anno per server.","Funzioni PREMIUM avanzate in tutti i 46 moduli","Funzioni avanzate e personalizzazione","Prova gratuita di 3 giorni prevista","Pagamenti e attivazione saranno collegati in una fase successiva.","Risparmia il 16% rispetto al pagamento mensile."],
-    pt:["NEXUS BOT PREMIUM","Planos e vantagens","Descobre as opções Premium para expandir as ferramentas da tua comunidade.","Começa grátis","Funcionalidades essenciais para gerir a tua comunidade.","46 módulos com funcionalidades FREE e PREMIUM","Níveis, XP e sequências incluídos","Ferramentas essenciais de segurança","Mais controlo para a tua comunidade","Também disponível por 49,99 € por ano e por servidor.","Funcionalidades PREMIUM avançadas nos 46 módulos","Funcionalidades avançadas e personalização","Teste gratuito de 3 dias previsto","Os pagamentos e a ativação serão ligados numa fase posterior.","Poupa 16% em comparação com o pagamento mensal."]
+    es:["NEXUS BOT PREMIUM","Planes y ventajas","Descubre los 46 módulos, con funciones FREE y PREMIUM.","Empieza gratis","Funciones esenciales para gestionar tu comunidad.","Funciones FREE de los 46 módulos","Niveles, XP y rachas incluidos","Herramientas esenciales de seguridad","Más control para tu comunidad","También disponible por 49,99 € al año por servidor.","Acceso a las funciones PREMIUM de los 46 módulos","Funciones avanzadas y personalización","Prueba gratuita de 3 días","Suscripción recurrente con PayPal; podrás cancelarla desde esta página.","Ahorra un 16 % frente al pago mensual."],
+    en:["NEXUS BOT PREMIUM","Plans and benefits","Explore all 46 modules, with FREE and PREMIUM features.","Start for free","Essential features to manage your community.","FREE features across all 46 modules","Levels, XP and streaks included","Essential security tools","More control for your community","Also available for €49.99 per year per server.","Access to PREMIUM features across all 46 modules","Advanced features and customization","3-day free trial","Recurring PayPal subscription; cancel it from this page.","Save 16% compared with monthly billing."],
+    fr:["NEXUS BOT PREMIUM","Offres et avantages","Découvrez les 46 modules, avec des fonctions FREE et PREMIUM.","Commencez gratuitement","Les fonctions essentielles pour gérer votre communauté.","Fonctions FREE des 46 modules","Niveaux, XP et séries inclus","Outils de sécurité essentiels","Plus de contrôle pour votre communauté","Également disponible à 49,99 € par an et par serveur.","Accès aux fonctions PREMIUM des 46 modules","Fonctions avancées et personnalisation","Essai gratuit de 3 jours","Abonnement PayPal récurrent, annulable depuis cette page.","Économisez 16 % par rapport au paiement mensuel."],
+    de:["NEXUS BOT PREMIUM","Tarife und Vorteile","Entdecke alle 46 Module mit FREE- und PREMIUM-Funktionen.","Kostenlos starten","Wichtige Funktionen zur Verwaltung deiner Community.","FREE-Funktionen in allen 46 Modulen","Level, XP und Serien inklusive","Wichtige Sicherheitstools","Mehr Kontrolle für deine Community","Auch für 49,99 € pro Jahr und Server erhältlich.","Zugriff auf PREMIUM-Funktionen in allen 46 Modulen","Erweiterte Funktionen und Anpassung","3 Tage kostenlos testen","Wiederkehrendes PayPal-Abonnement; auf dieser Seite kündbar.","Spare 16 % im Vergleich zur monatlichen Zahlung."],
+    it:["NEXUS BOT PREMIUM","Piani e vantaggi","Scopri tutti i 46 moduli con funzioni FREE e PREMIUM.","Inizia gratis","Funzioni essenziali per gestire la tua community.","Funzioni FREE di tutti i 46 moduli","Livelli, XP e serie inclusi","Strumenti essenziali di sicurezza","Più controllo per la tua community","Disponibile anche a 49,99 € all'anno per server.","Accesso alle funzioni PREMIUM di tutti i 46 moduli","Funzioni avanzate e personalizzazione","Prova gratuita di 3 giorni","Abbonamento PayPal ricorrente, cancellabile da questa pagina.","Risparmia il 16% rispetto al pagamento mensile."],
+    pt:["NEXUS BOT PREMIUM","Planos e vantagens","Descobre os 46 módulos, com funcionalidades FREE e PREMIUM.","Começa grátis","Funcionalidades essenciais para gerir a tua comunidade.","Funcionalidades FREE dos 46 módulos","Níveis, XP e sequências incluídos","Ferramentas essenciais de segurança","Mais controlo para a tua comunidade","Também disponível por 49,99 € por ano e por servidor.","Acesso às funcionalidades PREMIUM dos 46 módulos","Funcionalidades avançadas e personalização","Teste gratuito de 3 dias","Subscrição PayPal recorrente, cancelável nesta página.","Poupa 16% em comparação com o pagamento mensal."]
   };
   const c=copy[language]??copy.es;
-  return <><PageHeading eyebrow={c[0]} title={c[1]} description={c[2]}/><div className="premium-plans"><section className="content-card plan-card"><span className="plan-kicker">FREE</span><h2>{c[3]}</h2><div className="plan-price">0 €</div><p>{c[4]}</p><ul><li>{c[5]}</li><li>{c[6]}</li><li>{c[7]}</li></ul></section><section className="content-card plan-card featured"><span className="plan-kicker">NEXUS BOT PREMIUM</span><h2>{c[8]}</h2><div className="plan-price">4,99 € <small>/ {language==="en"?"month":language==="fr"?"mois":language==="de"?"Monat":language==="it"?"mese":language==="pt"?"mês":"mes"}</small></div><div className="plan-price plan-price-annual">49,99 € <small>/ {language==="en"?"year":language==="fr"?"an":language==="de"?"Jahr":language==="it"?"anno":language==="pt"?"ano":"año"}</small></div><span className="plan-note">{c[14]}</span><span className="plan-note">{language==="en"?"Each server requires its own subscription.":language==="fr"?"Chaque serveur nécessite son propre abonnement.":language==="de"?"Jeder Server benötigt ein eigenes Abonnement.":language==="it"?"Ogni server richiede un abbonamento separato.":language==="pt"?"Cada servidor precisa da sua própria subscrição.":"Cada servidor necesita su propia suscripción."}</span><p>{c[9]}</p><ul><li>{c[10]}</li><li>{c[11]}</li><li>{c[12]}</li></ul><span className="plan-note">{c[13]}</span></section></div></>;
+  return <><PageHeading eyebrow={c[0]} title={c[1]} description={c[2]}/><div className="premium-plans"><section className="content-card plan-card"><span className="plan-kicker">FREE</span><h2>{c[3]}</h2><div className="plan-price">0 €</div><p>{c[4]}</p><ul><li>{c[5]}</li><li>{c[6]}</li><li>{c[7]}</li></ul></section><section className="content-card plan-card featured"><span className="plan-kicker">NEXUS BOT PREMIUM</span><h2>{c[8]}</h2><div className="plan-price">4,99 € <small>/ {language==="en"?"month":language==="fr"?"mois":language==="de"?"Monat":language==="it"?"mese":language==="pt"?"mês":"mes"}</small></div><div className="plan-price plan-price-annual">49,99 € <small>/ {language==="en"?"year":language==="fr"?"an":language==="de"?"Jahr":language==="it"?"anno":language==="pt"?"ano":"año"}</small></div><span className="plan-note">{c[14]}</span><span className="plan-note">{language==="en"?"Each server requires its own subscription.":language==="fr"?"Chaque serveur nécessite son propre abonnement.":language==="de"?"Jeder Server benötigt ein eigenes Abonnement.":language==="it"?"Ogni server richiede un abbonamento separato.":language==="pt"?"Cada servidor precisa da sua própria subscrição.":"Cada servidor necesita su propia suscripción."}</span><p>{c[9]}</p><ul><li>{c[10]}</li><li>{c[11]}</li><li>{c[12]}</li></ul><span className="plan-note">{c[13]}</span><p className="plan-note">{billingStatus === "loading" ? billingLabels[12] : billingLabels[statusIndex]}</p>{billingExpiresAt && <p className="plan-note">{billingLabels[13]} {new Date(billingExpiresAt).toLocaleString(locale)}</p>}{billingStatus === "free" && !trialUsed && <button className="primary-button" type="button" onClick={startTrial} disabled={trialLoading || !guildId}>{trialLoading ? (language==="en"?"Activating…":"Activando…") : trialLabels[0]}</button>}{(billingStatus === "free" || billingStatus === "trial") && <div className="premium-checkout-actions"><button className="primary-button" type="button" onClick={() => startCheckout("monthly")} disabled={!guildId || !checkoutAvailable || Boolean(billingLoading)}>{billingLoading === "monthly" ? billingLabels[14] : billingLabels[5]}</button><button className="primary-button" type="button" onClick={() => startCheckout("yearly")} disabled={!guildId || !checkoutAvailable || Boolean(billingLoading)}>{billingLoading === "yearly" ? billingLabels[14] : billingLabels[6]}</button></div>}{!checkoutAvailable && (billingStatus === "free" || billingStatus === "trial") && <p className="plan-note">{billingLabels[15]}</p>}{canCancel && <button className="secondary-button" type="button" onClick={cancelSubscription} disabled={Boolean(billingLoading)}>{billingLoading === "cancel" ? billingLabels[14] : billingLabels[7]}</button>}{!guildId && <p className="plan-note">{trialLabels[1]}</p>}{trialMessage && <p className={trialStarted ? "form-success" : "form-error"} role="status">{trialMessage}</p>}{billingMessage && <p className={billingMessageError ? "form-error" : "form-success"} role="status">{billingMessage}</p>}</section></div></>;
 }
 
 

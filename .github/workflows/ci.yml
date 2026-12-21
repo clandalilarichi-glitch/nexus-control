@@ -22,3 +22,5 @@ jobs:
         run: npm run typecheck
       - name: Build
         run: npm run build
+      - name: Check migration script syntax
+        run: bash -n scripts/migrate-control-storage.sh

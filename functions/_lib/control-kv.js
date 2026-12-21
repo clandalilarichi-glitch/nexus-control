@@ -1,6 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 
 const PAGE_SIZE = 1000;
+const neonOnly = (env) => String(env.NEXUS_STORAGE_MODE || "").toLowerCase() === "neon";
 const decodeCursor = (cursor) => {
   if (!cursor) return null;
   try { return atob(cursor.replace(/-/g, "+").replace(/_/g, "/")); } catch { return null; }
@@ -12,29 +13,38 @@ const parseMetadata = (value) => {
   try { return JSON.parse(value); } catch { return null; }
 };
 
-/** KV-compatible Neon storage with legacy fallback and transitional dual writes. */
+/**
+ * KV-compatible Neon storage.
+ * Transitional mode (default): legacy KV is authoritative; writes are mirrored to Neon.
+ * Neon-only mode: no KV reads, writes, deletes, or fallback at all.
+ * Enable with NEXUS_STORAGE_MODE=neon only after the one-time import is verified.
+ */
 export function controlKv(env, bindingName) {
-  const legacy = env[bindingName];
-  if (!env.NEON_DATABASE_URL) return legacy || null;
+  const legacy = neonOnly(env) ? null : env[bindingName];
+  if (!env.NEON_DATABASE_URL) {
+    if (neonOnly(env)) throw new Error("NEXUS_STORAGE_MODE=neon requiere NEON_DATABASE_URL.");
+    return legacy || null;
+  }
   const sql = neon(env.NEON_DATABASE_URL);
   const namespace = bindingName;
 
   return {
     async get(key, options = {}) {
-      const rows = await sql`SELECT value, deleted_at, expires_at FROM control_kv
-        WHERE namespace = ${namespace} AND key = ${String(key)}
-        LIMIT 1`;
+      let rows = [];
+      try {
+        rows = await sql`SELECT value, deleted_at, expires_at FROM control_kv
+          WHERE namespace = ${namespace} AND key = ${String(key)}
+          LIMIT 1`;
+      } catch (error) {
+        if (!legacy) throw error;
+        console.warn("[CONTROL_KV] Neon no está disponible; se consulta KV:", error?.message || error);
+      }
       if (rows[0]?.deleted_at) return null;
-      let value = rows[0]?.value;
       if (rows[0] && rows[0].expires_at && new Date(rows[0].expires_at).getTime() <= Date.now()) {
         return null;
       }
-      // During migration, fall back to the legacy namespace without copying a key
-      // whose original expiration cannot be recovered safely. The batch migration
-      // copies expiration and metadata from KV list entries.
-      if ((value === undefined || value === null) && legacy) {
-        value = await legacy.get(key);
-      }
+      let value = legacy ? await legacy.get(key, options) : null;
+      if (value === undefined || value === null) value = rows[0]?.value;
       if (value === undefined || value === null) return null;
       if (options?.type === "json") {
         try { return JSON.parse(value); } catch { return null; }
@@ -48,29 +58,45 @@ export function controlKv(env, bindingName) {
         ? new Date(Date.now() + ttl * 1000)
         : options.expiration ? new Date(Number(options.expiration) * 1000) : null;
       const metadata = options.metadata === undefined ? null : JSON.stringify(options.metadata);
-      await sql`INSERT INTO control_kv (namespace, key, value, metadata, expires_at)
-        VALUES (${namespace}, ${String(key)}, ${String(value)}, ${metadata}::jsonb, ${expiresAt})
-        ON CONFLICT (namespace, key) DO UPDATE SET value = EXCLUDED.value,
-          metadata = EXCLUDED.metadata, expires_at = EXCLUDED.expires_at,
-          deleted_at = NULL, updated_at = NOW()`;
-      if (legacy) {
-        try { await legacy.put(key, value, options); }
-        catch (error) { console.warn("[CONTROL_KV] Neon guardó el dato, pero falló la escritura secundaria en KV:", error?.message || error); }
+      if (legacy) await legacy.put(key, value, options);
+      try {
+        await sql`INSERT INTO control_kv (namespace, key, value, metadata, expires_at)
+          VALUES (${namespace}, ${String(key)}, ${String(value)}, ${metadata}::jsonb, ${expiresAt})
+          ON CONFLICT (namespace, key) DO UPDATE SET value = EXCLUDED.value,
+            metadata = EXCLUDED.metadata, expires_at = EXCLUDED.expires_at,
+            deleted_at = NULL, updated_at = NOW()`;
+      } catch (error) {
+        if (!legacy) throw error;
+        console.warn("[CONTROL_KV] KV guardó el dato, pero falló la escritura secundaria en Neon:", error?.message || error);
       }
     },
 
     async delete(key) {
-      await sql`INSERT INTO control_kv (namespace, key, value, deleted_at)
-        VALUES (${namespace}, ${String(key)}, '', NOW())
-        ON CONFLICT (namespace, key) DO UPDATE SET value = '',
-          metadata = NULL, expires_at = NULL, deleted_at = NOW(), updated_at = NOW()`;
+      let neonDeleted = false;
+      try {
+        await sql`INSERT INTO control_kv (namespace, key, value, deleted_at)
+          VALUES (${namespace}, ${String(key)}, '', NOW())
+          ON CONFLICT (namespace, key) DO UPDATE SET value = '',
+            metadata = NULL, expires_at = NULL, deleted_at = NOW(), updated_at = NOW()`;
+        neonDeleted = true;
+      } catch (error) {
+        if (!legacy) throw error;
+        console.warn("[CONTROL_KV] Falló el borrado secundario en Neon:", error?.message || error);
+      }
       if (legacy) {
         try { await legacy.delete(key); }
-        catch (error) { console.warn("[CONTROL_KV] La clave quedó borrada en Neon, pero falló el borrado secundario en KV:", error?.message || error); }
+        catch (error) {
+          if (!neonDeleted) throw error;
+          console.warn("[CONTROL_KV] La clave quedó marcada como borrada en Neon, pero falló el borrado en KV:", error?.message || error);
+        }
       }
     },
 
     async list(options = {}) {
+      // During the reversible migration, KV remains the source of truth for
+      // enumeration. Every new write is mirrored to Neon; Neon-only mode lists
+      // directly from PostgreSQL after the import has been verified.
+      if (legacy) return legacy.list(options);
       const prefix = String(options.prefix || "");
       const cursor = decodeCursor(options.cursor);
       const limit = Math.max(1, Math.min(PAGE_SIZE, Number(options.limit) || PAGE_SIZE));
