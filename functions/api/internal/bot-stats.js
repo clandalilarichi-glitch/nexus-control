@@ -1,4 +1,5 @@
 import { json } from "../../_lib/auth.js";
+import { controlKv } from "../../_lib/control-kv.js";
 
 const STATS_KEY = "bot:global-stats";
 const GUILD_IDS_KEY = "bot:installed-guild-ids";
@@ -26,7 +27,8 @@ export async function onRequestPost({ request, env }) {
     return json({ error: "No autorizado." }, 401);
   }
 
-  if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
+  const storage = controlKv(env, "AUTH_SESSIONS");
+  if (!storage) return json({ error: "Almacenamiento no disponible." }, 503);
 
   let body;
   try {
@@ -51,7 +53,7 @@ export async function onRequestPost({ request, env }) {
 
   const updatedAt = new Date().toISOString();
   const stats = { guildCount, estimatedUserCount, updatedAt };
-  await env.AUTH_SESSIONS.put(STATS_KEY, JSON.stringify(stats));
+  await storage.put(STATS_KEY, JSON.stringify(stats));
   if (Array.isArray(guildIds)) {
     await env.AUTH_SESSIONS.put(GUILD_IDS_KEY, JSON.stringify({ guildIds: [...new Set(guildIds)], updatedAt }));
   }
