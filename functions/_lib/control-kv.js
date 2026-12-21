@@ -65,11 +65,11 @@ export function controlKv(env, bindingName) {
       const rows = options.reverse
         ? await sql`SELECT key, expires_at, metadata FROM control_kv
             WHERE namespace = ${namespace} AND (expires_at IS NULL OR expires_at > NOW())
-              AND key LIKE ${prefix + "%"} AND (${cursor}::text IS NULL OR key < ${cursor})
+              AND LEFT(key, LENGTH(${prefix})) = ${prefix} AND (${cursor}::text IS NULL OR key < ${cursor})
             ORDER BY key DESC LIMIT ${limit + 1}`
         : await sql`SELECT key, expires_at, metadata FROM control_kv
             WHERE namespace = ${namespace} AND (expires_at IS NULL OR expires_at > NOW())
-              AND key LIKE ${prefix + "%"} AND (${cursor}::text IS NULL OR key > ${cursor})
+              AND LEFT(key, LENGTH(${prefix})) = ${prefix} AND (${cursor}::text IS NULL OR key > ${cursor})
             ORDER BY key ASC LIMIT ${limit + 1}`;
       const keys = rows.slice(0, limit).map(row => ({
         name: row.key,
