@@ -1,3 +1,4 @@
+import { controlKv } from "../../_lib/control-kv.js";
 import { discordFetch, getSession, json } from "../../_lib/auth.js";
 
 const PREFIX = "premium:override:";
@@ -40,7 +41,7 @@ export async function onRequestGet({ request, env }) {
   if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
   try {
     if (!(await manageableGuild(auth.session, guildId))) return json({ error: "No puedes administrar este servidor." }, 403);
-    const raw = await env.AUTH_SESSIONS.get(PREFIX + guildId);
+    const raw = await controlKv(env, "AUTH_SESSIONS").get(PREFIX + guildId);
     const record = raw ? JSON.parse(raw) : null;
     return json({ guildId, premiumPermanent: record?.status === "premium_permanent", updatedAt: record?.updatedAt || null });
   } catch {
@@ -65,10 +66,10 @@ export async function onRequestPost({ request, env }) {
     const key = PREFIX + guildId;
     if (enabled) {
       const record = { guildId, status: "premium_permanent", updatedAt: new Date().toISOString(), updatedBy: auth.session.user.id };
-      await env.AUTH_SESSIONS.put(key, JSON.stringify(record));
+      await controlKv(env, "AUTH_SESSIONS").put(key, JSON.stringify(record));
       return json({ success: true, ...record });
     }
-    await env.AUTH_SESSIONS.delete(key);
+    await controlKv(env, "AUTH_SESSIONS").delete(key);
     return json({ success: true, guildId, status: "free", premiumPermanent: false });
   } catch {
     return json({ error: "No se pudo actualizar el estado Premium." }, 502);
