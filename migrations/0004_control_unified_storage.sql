@@ -34,3 +34,9 @@ CREATE INDEX IF NOT EXISTS idx_control_web_analytics_country
   ON control_web_analytics_events (country_code);
 CREATE INDEX IF NOT EXISTS idx_control_web_analytics_visitor
   ON control_web_analytics_events (visitor_hash);
+
+-- Tombstones: impiden que el fallback al KV antiguo resucite claves borradas.
+ALTER TABLE control_kv
+  ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS idx_control_kv_deleted
+  ON control_kv (namespace, deleted_at) WHERE deleted_at IS NOT NULL;
