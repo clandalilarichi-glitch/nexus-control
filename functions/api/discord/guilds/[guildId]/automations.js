@@ -73,7 +73,10 @@ function validateConfig(config, premium) {
         if (!SNOWFLAKE.test(action.channel_id || "") || !validText(action.title, 1, 200) || !validText(action.description, 1, 4000)) return "El embed necesita canal, título y descripción válidos.";
       } else if (action.type === "send_dm") {
         if (!validText(action.message, 1, 1500)) return "El mensaje privado debe tener entre 1 y 1500 caracteres.";
-      } else if (!SNOWFLAKE.test(action.role_id || "")) return "La acción de rol necesita un ID de rol válido.";
+      } else {
+        if (!SNOWFLAKE.test(action.role_id || "")) return "La acción de rol necesita un ID de rol válido.";
+        if (rule.trigger === "member.leave") return "No se pueden asignar ni retirar roles después de que un miembro abandone el servidor.";
+      }
     }
   }
   return null;
