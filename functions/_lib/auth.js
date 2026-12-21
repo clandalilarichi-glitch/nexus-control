@@ -140,7 +140,9 @@ export async function getSession(request, env) {
 
   if (env.NEON_DATABASE_URL) {
     try {
-      return await readNeonSession(env, sessionId);
+      const session = await readNeonSession(env, sessionId);
+      if (session) return session;
+      if (String(env.NEXUS_STORAGE_MODE || "").toLowerCase() === "neon") return null;
     } catch (error) {
       console.error("[AUTH] No se pudo leer la sesión en Neon:", error instanceof Error ? error.message : "error");
       if (String(env.NEXUS_STORAGE_MODE || "").toLowerCase() === "neon") throw error;
