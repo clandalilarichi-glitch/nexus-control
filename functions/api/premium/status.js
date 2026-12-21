@@ -41,6 +41,7 @@ export async function onRequestGet({ request, env }) {
       expiresAt: active ? record.expiresAt || null : null,
       trialUsed: record?.trialUsed === true,
       cancelable: Boolean(active && ["premium_monthly", "premium_yearly"].includes(record.status) && record.provider === "paypal"),
+      checkoutAvailable: Boolean(env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET && env.PAYPAL_PLAN_MONTHLY_ID && env.PAYPAL_PLAN_YEARLY_ID && env.PAYPAL_WEBHOOK_ID),
       provider: active ? record.provider || null : null
     });
   } catch (error) {
