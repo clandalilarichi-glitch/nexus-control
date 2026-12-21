@@ -45,7 +45,7 @@ async function migrateKvPage(env, body) {
         : { value: await binding.get(entry.name), metadata: entry.metadata };
       if (item.value === null || item.value === undefined) return "missing";
       const expiresAt = entry.expiration ? new Date(entry.expiration * 1000) : null;
-      await sql`INSERT INTO control_kv (namespace, key, value, metadata, expires_at)
+      const inserted = await sql`INSERT INTO control_kv (namespace, key, value, metadata, expires_at)
         VALUES (${namespace}, ${entry.name}, ${String(item.value)},
           ${item.metadata == null ? null : JSON.stringify(item.metadata)}::jsonb, ${expiresAt})
         ON CONFLICT (namespace, key) DO NOTHING
