@@ -1,3 +1,4 @@
+import { controlKv } from "../../_lib/control-kv.js";
 import { json } from "../../_lib/auth.js";
 
 function toHex(bytes) {
@@ -75,7 +76,7 @@ export async function onRequestPost({ request, env }) {
         ? trace
         : toHex(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(signature+"."+rawBody))));
     const key = "votes:event:"+eventId;
-    const existing = await env.TOPGG_VOTES.get(key);
+    const existing = await controlKv(env, "TOPGG_VOTES").get(key);
     if (!existing) {
       const weight = Number(payload?.data?.weight);
       const event = {
@@ -89,7 +90,7 @@ export async function onRequestPost({ request, env }) {
         receivedAt: new Date().toISOString(),
         traceId: trace || null
       };
-      await env.TOPGG_VOTES.put(key,JSON.stringify(event),{expirationTtl:60*60*24*30});
+      await controlKv(env, "TOPGG_VOTES").put(key,JSON.stringify(event),{expirationTtl:60*60*24*30});
     }
     const storedEvent = existing ? JSON.parse(existing) : null;
     if (!existing || storedEvent?.status === "pending") {
