@@ -4,7 +4,6 @@ import { Terminal, Plus, Trash2, ShieldCheck, RefreshCw, Save } from "lucide-rea
 type CustomCommand={key:string;name:string;description:string;enabled:boolean;embed_title:string;embed_description:string;allowed_role_ids:string[];cooldown_seconds:number};
 type RoleChoice={id:string;name:string;position?:number};
 const makeCommand=():CustomCommand=>({key:crypto.randomUUID().replace(/-/g,"").slice(0,24),name:"nuevo_comando",description:"Descripción del comando",enabled:true,embed_title:"Respuesta personalizada",embed_description:"Hola {user}, bienvenido/a a {server}.",allowed_role_ids:[],cooldown_seconds:30});
-const DEFAULT={enabled:false,commands:[] as CustomCommand[]};
 
 export default function CustomCommandsPage({guildId,language}:{guildId:string;language:string}){
   const [enabled,setEnabled]=useState(false);
