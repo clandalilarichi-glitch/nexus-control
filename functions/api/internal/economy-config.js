@@ -1,3 +1,4 @@
+import { controlKv } from "../../_lib/control-kv.js";
 import { json } from "../../_lib/auth.js";
 import { readBotGuildRecords } from "../../_lib/bot-guild-records.js";
 
@@ -35,7 +36,7 @@ export async function onRequestGet({ request, env }) {
   const records = await readBotGuildRecords(env, PREFIX);
 
   const readJson = async (key, fallback) => {
-    const raw = await env.AUTH_SESSIONS.get(key);
+    const raw = await controlKv(env, "AUTH_SESSIONS").get(key);
     if (!raw) return fallback;
     try {
       return JSON.parse(raw);
