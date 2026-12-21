@@ -1,4 +1,4 @@
-import { controlKv } from "../../../_lib/control-kv.js";
+import { controlKv } from "../../../../_lib/control-kv.js";
 import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
 
 const PREFIX = "economy:config:";
