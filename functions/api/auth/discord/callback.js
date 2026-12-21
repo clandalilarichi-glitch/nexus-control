@@ -1,4 +1,4 @@
-import { clearCookie, json, randomToken, setCookie, signedValue, verifySignedValue, saveSession, SESSION_COOKIE, STATE_COOKIE, SESSION_TTL } from "../../../_lib/auth.js";
+import { clearCookie, json, randomToken, setCookie, signedValue, verifySignedValue, saveSession, neonStorageOnly, SESSION_COOKIE, STATE_COOKIE, SESSION_TTL } from "../../../_lib/auth.js";
 
 function readCookieValues(request, name) {
   const header = request.headers.get("Cookie") || "";
@@ -57,7 +57,7 @@ export async function onRequestGet({ request, env }) {
     try {
       storage = await saveSession(env, sessionId, session);
     } catch (error) {
-      if (String(env.NEXUS_STORAGE_MODE || "").toLowerCase() === "neon" || !env.AUTH_SESSIONS) throw error;
+      if (neonStorageOnly(env) || !env.AUTH_SESSIONS) throw error;
       console.error("[OAUTH_CALLBACK] Neon no disponible; sesión guardada en KV de respaldo:", error instanceof Error ? error.message : "error");
       await env.AUTH_SESSIONS.put(`session:${sessionId}`, JSON.stringify(session), { expirationTtl: SESSION_TTL });
       storage = "kv-fallback";
