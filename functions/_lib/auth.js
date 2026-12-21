@@ -4,6 +4,10 @@ const SESSION_COOKIE = "nexus_session";
 const STATE_COOKIE = "nexus_oauth_state";
 const SESSION_TTL = 60 * 60 * 24 * 7;
 
+export function neonStorageOnly(env) {
+  return String(env.NEXUS_STORAGE_MODE || (env.NEON_DATABASE_URL ? "neon" : "")).toLowerCase() === "neon";
+}
+
 function base64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -56,7 +60,7 @@ export function randomToken(bytes = 32) {
 }
 export function validateEnvironment(env) {
   const missing = ["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "SESSION_SECRET"].filter((key) => !env[key]);
-  if (!env.NEON_DATABASE_URL && (String(env.NEXUS_STORAGE_MODE || "").toLowerCase() === "neon" || !env.AUTH_SESSIONS)) missing.push("NEON_DATABASE_URL");
+  if (!env.NEON_DATABASE_URL && (neonStorageOnly(env) || !env.AUTH_SESSIONS)) missing.push("NEON_DATABASE_URL");
   if (env.NEON_DATABASE_URL && !env.SESSION_ENCRYPTION_KEY) missing.push("SESSION_ENCRYPTION_KEY");
   return missing;
 }
@@ -127,7 +131,7 @@ export async function deleteSession(env, sessionId) {
     const sql = neonSql(env);
     await sql`DELETE FROM control_oauth_sessions WHERE session_id = ${sessionId}`;
   }
-  if (String(env.NEXUS_STORAGE_MODE || "").toLowerCase() !== "neon" && env.AUTH_SESSIONS) {
+  if (!neonStorageOnly(env) && env.AUTH_SESSIONS) {
     try { await env.AUTH_SESSIONS.delete(`session:${sessionId}`); } catch (error) {
       console.warn("[AUTH] No se pudo limpiar la sesión heredada de KV:", error instanceof Error ? error.message : "error");
     }
