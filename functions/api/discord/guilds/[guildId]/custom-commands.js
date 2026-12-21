@@ -81,7 +81,10 @@ export async function onRequestGet({request,env,params}){
   if(!raw)return json({guildId,config:DEFAULT_CONFIG,updatedAt:null,isPremium:premium,limits:{commands:premium?25:5,cooldownSeconds:premium?"0–86400":"30"}});
   try{
     const saved=JSON.parse(raw);
-    return json({guildId,config:saved.config||DEFAULT_CONFIG,updatedAt:saved.updatedAt||null,isPremium:premium,limits:{commands:premium?25:5,cooldownSeconds:premium?"0–86400":"30"}});
+    const stored=saved.config||DEFAULT_CONFIG;
+    const commands=(Array.isArray(stored.commands)?stored.commands:[]).slice(0,premium?25:5).map(item=>({...item,cooldown_seconds:premium?item.cooldown_seconds:30}));
+    const config={enabled:stored.enabled===true,commands};
+    return json({guildId,config,updatedAt:saved.updatedAt||null,isPremium:premium,limits:{commands:premium?25:5,cooldownSeconds:premium?"0–86400":"30"}});
   }catch{return json({error:"La configuración guardada no es válida."},500);}
 }
 
