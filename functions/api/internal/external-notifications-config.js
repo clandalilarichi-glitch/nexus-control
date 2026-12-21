@@ -5,7 +5,7 @@ import { readBotGuildRecords } from "../../_lib/bot-guild-records.js";
 const PREFIX="external-notifications:config:";
 const PERMANENT_PREMIUM_GUILD_IDS=new Set(["1557156491130175500","1580645905869054167","1575161563474694184"]);
 const DEFAULT_TITLE="Nuevo contenido de {creator}";
-const DEFAULT_DESCRIPTION="**{creator}** ha publicado contenido nuevo: {title}\\n{url}";
+const DEFAULT_DESCRIPTION="**{creator}** ha publicado contenido nuevo: {title}\n{url}";
 
 async function hasPremium(env,guildId){
   if(PERMANENT_PREMIUM_GUILD_IDS.has(guildId))return true;
