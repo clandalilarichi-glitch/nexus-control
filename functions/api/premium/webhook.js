@@ -36,7 +36,12 @@ export async function onRequestPost({ request, env }) {
 
     const type = event.event_type;
     const resource = event.resource || {};
-    const subscriptionId = resource.id || resource.billing_agreement_id || resource.subscription_id;
+    // PAYMENT.SALE events use resource.id for the sale itself; the linked
+    // subscription ID is billing_agreement_id. Subscription lifecycle events
+    // use resource.id as the subscription ID.
+    const subscriptionId = resource.billing_agreement_id ||
+      resource.subscription_id ||
+      (type.startsWith("BILLING.SUBSCRIPTION.") ? resource.id : null);
     if (!subscriptionId) {
       await storage.put(eventKey, "processed", { expirationTtl: 90 * 24 * 60 * 60 });
       return json({ received: true, ignored: true });
