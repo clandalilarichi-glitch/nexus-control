@@ -25,7 +25,7 @@ export async function onRequestPost({ request, env }) {
   if (!supplied || !(await safeEqual(supplied, secret))) {
     return json({ error: "No autorizado." }, 401);
   }
-  if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
+  if (!env.NEON_DATABASE_URL && !env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
 
   let body;
   try {
