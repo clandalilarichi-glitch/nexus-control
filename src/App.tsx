@@ -33,6 +33,7 @@ import InvitesPage from "./InvitesPage";
 import VerificationPage from "./VerificationPage";
 import BumpPage from "./BumpPage";
 import ApiPage from "./ApiPage";
+import DiagnosticsPage from "./DiagnosticsPage";
 import BoostersPage from "./BoostersPage";
 import VotesPage from "./VotesPage";
 import MusicPage from "./MusicPage";
@@ -312,7 +313,9 @@ function App() {
         </header>
 
         <div className="page-content">
-          {selected ? selected.id === "moderacion" ? (
+          {selected ? selected.id === "diagnostico" ? (
+            <DiagnosticsPage guildId={selectedGuildId} language={language}/>
+          ) : selected.id === "moderacion" ? (
             <ModerationPage guildId={selectedGuildId} language={language}/>
           ) : (
             <ModuleDetail module={selected} onBack={openModules} language={language} guildId={selectedGuildId}/>
