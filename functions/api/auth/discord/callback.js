@@ -57,7 +57,7 @@ export async function onRequestGet({ request, env }) {
     try {
       storage = await saveSession(env, sessionId, session);
     } catch (error) {
-      if (!env.AUTH_SESSIONS) throw error;
+      if (String(env.NEXUS_STORAGE_MODE || "").toLowerCase() === "neon" || !env.AUTH_SESSIONS) throw error;
       console.error("[OAUTH_CALLBACK] Neon no disponible; sesión guardada en KV de respaldo:", error instanceof Error ? error.message : "error");
       await env.AUTH_SESSIONS.put(`session:${sessionId}`, JSON.stringify(session), { expirationTtl: SESSION_TTL });
       storage = "kv-fallback";
