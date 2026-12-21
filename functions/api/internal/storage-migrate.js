@@ -35,6 +35,7 @@ async function migrateKvPage(env, body) {
   });
 
   let migrated = 0;
+  let alreadyPresent = 0;
   let skipped = 0;
   for (let i = 0; i < page.keys.length; i += 20) {
     const batch = page.keys.slice(i, i + 20);
@@ -42,21 +43,24 @@ async function migrateKvPage(env, body) {
       const item = typeof binding.getWithMetadata === "function"
         ? await binding.getWithMetadata(entry.name)
         : { value: await binding.get(entry.name), metadata: entry.metadata };
-      if (item.value === null || item.value === undefined) return false;
+      if (item.value === null || item.value === undefined) return "missing";
       const expiresAt = entry.expiration ? new Date(entry.expiration * 1000) : null;
       await sql`INSERT INTO control_kv (namespace, key, value, metadata, expires_at)
         VALUES (${namespace}, ${entry.name}, ${String(item.value)},
           ${item.metadata == null ? null : JSON.stringify(item.metadata)}::jsonb, ${expiresAt})
-        ON CONFLICT (namespace, key) DO NOTHING`;
-      return true;
+        ON CONFLICT (namespace, key) DO NOTHING
+        RETURNING key`;
+      return inserted.length ? "migrated" : "alreadyPresent";
     }));
-    migrated += results.filter(Boolean).length;
-    skipped += results.filter(value => !value).length;
+    migrated += results.filter(value => value === "migrated").length;
+    alreadyPresent += results.filter(value => value === "alreadyPresent").length;
+    skipped += results.filter(value => value === "missing").length;
   }
 
   return json({
     namespace,
     migrated,
+    alreadyPresent,
     skipped,
     complete: Boolean(page.list_complete),
     nextCursor: page.list_complete ? null : page.cursor || null
