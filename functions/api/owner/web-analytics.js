@@ -32,7 +32,7 @@ export async function onRequestGet({ request, env }) {
         FROM control_web_analytics_events WHERE event_date >= ${start}
         ORDER BY occurred_at DESC`;
       const lines = [["date", "page", "source", "device", "country"], ...rows.map(row => [row.date, row.page, row.source, row.device, row.country])];
-      const csv = "\\uFEFF" + lines.map(line => line.map(csvEscape).join(",")).join("\\r\\n");
+      const csv = "\uFEFF" + lines.map(line => line.map(csvEscape).join(",")).join("\r\n");
       return new Response(csv, { status: 200, headers: {
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="nexus-web-analytics-${days}-days.csv"`,
