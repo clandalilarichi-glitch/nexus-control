@@ -1,4 +1,5 @@
 import { discordFetch, getSession, json } from "../../_lib/auth.js";
+import { controlKv } from "../../_lib/control-kv.js";
 
 const OVERRIDE_PREFIX = "premium:override:";
 const SUBSCRIPTION_PREFIX = "premium:subscription:";
@@ -31,7 +32,8 @@ export async function onRequestPost({ request, env }) {
   if (!isSameOrigin(request)) return json({ error: "Solicitud no válida." }, 403);
   const session = await getSession(request, env);
   if (!session) return json({ error: "Inicia sesión con Discord." }, 401);
-  if (!env.AUTH_SESSIONS) return json({ error: "Almacenamiento no disponible." }, 503);
+  const storage = controlKv(env, "AUTH_SESSIONS");
+  if (!storage) return json({ error: "Almacenamiento no disponible." }, 503);
 
   let body;
   try {
@@ -51,7 +53,7 @@ export async function onRequestPost({ request, env }) {
     }
 
     const subscriptionKey = SUBSCRIPTION_PREFIX + guildId;
-    const permanentRaw = await env.AUTH_SESSIONS.get(OVERRIDE_PREFIX + guildId);
+    const permanentRaw = await storage.get(OVERRIDE_PREFIX + guildId);
     if (permanentRaw) {
       try {
         if (JSON.parse(permanentRaw)?.status === "premium_permanent") {
@@ -95,7 +97,7 @@ export async function onRequestPost({ request, env }) {
       updatedBy: session.user.id
     };
 
-    await env.AUTH_SESSIONS.put(subscriptionKey, JSON.stringify(record));
+    await storage.put(subscriptionKey, JSON.stringify(record));
     return json({ success: true, ...record });
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("Discord API respondió")) {
