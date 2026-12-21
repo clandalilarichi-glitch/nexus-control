@@ -105,8 +105,8 @@ export async function onRequestPost({ request,env }) {
       event.updatedAt = new Date().toISOString();
     }
     await controlKv(env, "TOPGG_VOTES").put(key,JSON.stringify(event),{expirationTtl:INDEX_TTL_SECONDS});
-    if (event.status === "pending") await addToIndex(env.TOPGG_VOTES,eventId);
-    else await removeFromIndex(env.TOPGG_VOTES,eventId);
+    if (event.status === "pending") await addToIndex(controlKv(env, "TOPGG_VOTES"),eventId);
+    else await removeFromIndex(controlKv(env, "TOPGG_VOTES"),eventId);
     return json({success:true,status:event.status,attempts:event.attempts});
   } catch(error) {
     console.error("[NEXUS CONTROL] Error confirmando voto:",error?.stack || error?.message || error);
