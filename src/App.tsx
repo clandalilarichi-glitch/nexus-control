@@ -10,6 +10,8 @@ import nexusControlLogo from "../file_0000000086988210a49af685cbc38cb1.webp";
 import nexusControlBanner from "../file_00000000332081f482562e400f38d6e9.webp";
 import { localizeCategory, localizeModules, type NexusLanguage } from "./data/moduleTranslations";
 import CommunityPage from "./CommunityPage";
+import OnboardingPage from "./OnboardingPage";
+import ProfilesPage from "./ProfilesPage";
 import ModerationPage from "./ModerationPage";
 import LevelsPage from "./LevelsPage";
 import EconomyPage from "./EconomyPage";
@@ -21,6 +23,8 @@ import AffiliationsPage from "./AffiliationsPage";
 import TournamentsPage from "./TournamentsPage";
 import GiveawaysPage from "./GiveawaysPage";
 import CalendarPage from "./CalendarPage";
+import RemindersPage from "./RemindersPage";
+import ScheduledPostsPage from "./ScheduledPostsPage";
 import TemporaryRolesPage from "./TemporaryRolesPage";
 import AntiScamPage from "./AntiScamPage";
 import ReportsPage from "./ReportsPage";
@@ -33,6 +37,12 @@ import InvitesPage from "./InvitesPage";
 import VerificationPage from "./VerificationPage";
 import BumpPage from "./BumpPage";
 import ApiPage from "./ApiPage";
+import AutomationsPage from "./AutomationsPage";
+import BackupsPage from "./BackupsPage";
+import BirthdaysPage from "./BirthdaysPage";
+import CustomCommandsPage from "./CustomCommandsPage";
+import DiagnosticsPage from "./DiagnosticsPage";
+import ExternalNotificationsPage from "./ExternalNotificationsPage";
 import BoostersPage from "./BoostersPage";
 import VotesPage from "./VotesPage";
 import MusicPage from "./MusicPage";
@@ -40,6 +50,10 @@ import RadioFmPage from "./RadioFmPage";
 import AFKPage from "./AFKPage";
 import AIPage from "./AIPage";
 import NewsPage from "./NewsPage";
+import StaffStatisticsPage from "./StaffStatisticsPage";
+import StarboardPage from "./StarboardPage";
+import TemporaryVoicePage from "./TemporaryVoicePage";
+import TranslationPage from "./TranslationPage";
 
 type View = "overview" | "servers" | "modules" | "premium" | "rewards" | "rewards-admin" | "web-analytics" | "moderation" | "users" | "settings" | "faq" | "support" | "news";
 
@@ -312,7 +326,17 @@ function App() {
         </header>
 
         <div className="page-content">
-          {selected ? selected.id === "moderacion" ? (
+          {selected ? selected.id === "notificaciones-externas" ? (
+            <ExternalNotificationsPage guildId={selectedGuildId} language={language}/>
+          ) : selected.id === "diagnostico" ? (
+            <DiagnosticsPage guildId={selectedGuildId} language={language}/>
+          ) : selected.id === "comandos-personalizados" ? (
+            <CustomCommandsPage guildId={selectedGuildId} language={language}/>
+          ) : selected.id === "cumpleanos" ? (
+            <BirthdaysPage guildId={selectedGuildId} language={language}/>
+          ) : selected.id === "backups" ? (
+            <BackupsPage guildId={selectedGuildId} language={language}/>
+          ) : selected.id === "moderacion" ? (
             <ModerationPage guildId={selectedGuildId} language={language}/>
           ) : (
             <ModuleDetail module={selected} onBack={openModules} language={language} guildId={selectedGuildId}/>
@@ -647,9 +671,15 @@ function ModuleGlyph({ id }: { id: string }) {
 
 function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModule; onBack: () => void; language: NexusLanguage; guildId: string }) {
   const [enabled, setEnabled] = useState(false);
+  if (module.id === "estadisticas-staff") return <StaffStatisticsPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "starboard") return <StarboardPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "salas-temporales") return <TemporaryVoicePage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "traduccion") return <TranslationPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "afk") return <AFKPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "ia") return <AIPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "comunidad") return <CommunityPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "onboarding") return <OnboardingPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "perfiles-reputacion") return <ProfilesPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "niveles") return <LevelsPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "economia") return <EconomyPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "logros") return <AchievementsPage onBack={onBack} language={language} guildId={guildId}/>;
@@ -668,6 +698,8 @@ function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModu
   if (module.id === "confesiones") return <ConfessionsPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "minijuegos") return <MinigamesPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "calendario") return <CalendarPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "recordatorios") return <RemindersPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "publicaciones-programadas") return <ScheduledPostsPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "invitaciones-vanity") return <InvitesPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "verificacion") return <VerificationPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "bump") return <BumpPage onBack={onBack} language={language} guildId={guildId}/>;
@@ -676,6 +708,7 @@ function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModu
   if (module.id === "radio-fm") return <RadioFmPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "votos") return <VotesPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "api") return <ApiPage onBack={onBack} language={language} guildId={guildId}/>;
+  if (module.id === "automatizaciones") return <AutomationsPage onBack={onBack} language={language} guildId={guildId}/>;
   const copy:Record<string,string[]> = {
     es:["Volver a módulos","CONFIGURACIÓN","Estado del módulo","Activa o desactiva esta herramienta en el servidor seleccionado.","Activar módulo","Vista previa de configuración","Los cambios todavía no se guardan ni se envían a NEXUS BOT. Primero conectaremos Discord y la API segura.","Opciones específicas","Este módulo tendrá sus propios ajustes, permisos, canales y automatizaciones. Los campos se implementarán según las funciones reales del módulo.","Configuración avanzada","Próximamente","Categoría","Plan","Premium previsto","Por definir","Guardado","No conectado"],
     en:["Back to modules","SETTINGS","Module status","Enable or disable this tool on the selected server.","Enable module","Configuration preview","Changes are not saved or sent to NEXUS BOT yet. First, we'll connect Discord and the secure API.","Specific options","This module will have its own settings, permissions, channels and automations. Fields will be implemented according to the module's actual features.","Advanced settings","Coming soon","Category","Plan","Premium planned","To be defined","Saved","Not connected"],
