@@ -1,10 +1,12 @@
+import { controlKv } from "./control-kv.js";
+
 /**
  * Reads records for the guilds currently connected to NEXUS BOT.
  * This avoids KV list() calls, which have a daily operation quota.
  * The bot publishes its current guild IDs in bot:global-stats.
  */
 export async function readBotGuildRecords(env, prefix) {
-  const statsRaw = await env.AUTH_SESSIONS.get("bot:global-stats");
+  const statsRaw = await controlKv(env, "AUTH_SESSIONS").get("bot:global-stats");
   if (!statsRaw) return [];
 
   let stats;
@@ -21,7 +23,7 @@ export async function readBotGuildRecords(env, prefix) {
   if (guildIds.length === 0) return [];
 
   const rawRecords = await Promise.all(
-    guildIds.map((guildId) => env.AUTH_SESSIONS.get(prefix + guildId))
+    guildIds.map((guildId) => controlKv(env, "AUTH_SESSIONS").get(prefix + guildId))
   );
 
   return rawRecords.flatMap((raw) => {
