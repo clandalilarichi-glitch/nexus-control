@@ -64,7 +64,7 @@ export async function onRequestPost({ request, env }) {
       }
     }
 
-    const existingRaw = await env.AUTH_SESSIONS.get(subscriptionKey);
+    const existingRaw = await storage.get(subscriptionKey);
     let existing = null;
     if (existingRaw) {
       try {
