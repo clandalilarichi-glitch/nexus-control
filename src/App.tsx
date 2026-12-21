@@ -40,6 +40,7 @@ import RadioFmPage from "./RadioFmPage";
 import AFKPage from "./AFKPage";
 import AIPage from "./AIPage";
 import NewsPage from "./NewsPage";
+import TranslationPage from "./TranslationPage";
 
 type View = "overview" | "servers" | "modules" | "premium" | "rewards" | "rewards-admin" | "web-analytics" | "moderation" | "users" | "settings" | "faq" | "support" | "news";
 
@@ -647,6 +648,7 @@ function ModuleGlyph({ id }: { id: string }) {
 
 function ModuleDetail({ module, onBack, language, guildId }: { module: NexusModule; onBack: () => void; language: NexusLanguage; guildId: string }) {
   const [enabled, setEnabled] = useState(false);
+  if (module.id === "traduccion") return <TranslationPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "afk") return <AFKPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "ia") return <AIPage onBack={onBack} language={language} guildId={guildId}/>;
   if (module.id === "comunidad") return <CommunityPage onBack={onBack} language={language} guildId={guildId}/>;
