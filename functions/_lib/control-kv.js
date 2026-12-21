@@ -34,13 +34,11 @@ export function controlKv(env, bindingName) {
         WHERE namespace = ${namespace} AND key = ${String(key)}
         LIMIT 1`;
       if (rows[0]?.deleted_at) return null;
-      let value = rows[0]?.value;
       if (rows[0] && rows[0].expires_at && new Date(rows[0].expires_at).getTime() <= Date.now()) {
         return null;
       }
-      if ((value === undefined || value === null) && legacy) {
-        value = await legacy.get(key);
-      }
+      let value = legacy ? await legacy.get(key, options) : null;
+      if (value === undefined || value === null) value = rows[0]?.value;
       if (value === undefined || value === null) return null;
       if (options?.type === "json") {
         try { return JSON.parse(value); } catch { return null; }
@@ -54,14 +52,16 @@ export function controlKv(env, bindingName) {
         ? new Date(Date.now() + ttl * 1000)
         : options.expiration ? new Date(Number(options.expiration) * 1000) : null;
       const metadata = options.metadata === undefined ? null : JSON.stringify(options.metadata);
-      await sql`INSERT INTO control_kv (namespace, key, value, metadata, expires_at)
-        VALUES (${namespace}, ${String(key)}, ${String(value)}, ${metadata}::jsonb, ${expiresAt})
-        ON CONFLICT (namespace, key) DO UPDATE SET value = EXCLUDED.value,
-          metadata = EXCLUDED.metadata, expires_at = EXCLUDED.expires_at,
-          deleted_at = NULL, updated_at = NOW()`;
-      if (legacy) {
-        try { await legacy.put(key, value, options); }
-        catch (error) { console.warn("[CONTROL_KV] Neon guardó el dato, pero falló la escritura secundaria en KV:", error?.message || error); }
+      if (legacy) await legacy.put(key, value, options);
+      try {
+        await sql`INSERT INTO control_kv (namespace, key, value, metadata, expires_at)
+          VALUES (${namespace}, ${String(key)}, ${String(value)}, ${metadata}::jsonb, ${expiresAt})
+          ON CONFLICT (namespace, key) DO UPDATE SET value = EXCLUDED.value,
+            metadata = EXCLUDED.metadata, expires_at = EXCLUDED.expires_at,
+            deleted_at = NULL, updated_at = NOW()`;
+      } catch (error) {
+        if (!legacy) throw error;
+        console.warn("[CONTROL_KV] KV guardó el dato, pero falló la escritura secundaria en Neon:", error?.message || error);
       }
     },
 
@@ -77,6 +77,10 @@ export function controlKv(env, bindingName) {
     },
 
     async list(options = {}) {
+      // During the reversible migration, KV remains the source of truth for
+      // enumeration. Every new write is mirrored to Neon; Neon-only mode lists
+      // directly from PostgreSQL after the import has been verified.
+      if (legacy) return legacy.list(options);
       const prefix = String(options.prefix || "");
       const cursor = decodeCursor(options.cursor);
       const limit = Math.max(1, Math.min(PAGE_SIZE, Number(options.limit) || PAGE_SIZE));
