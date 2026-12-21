@@ -2,7 +2,7 @@ import { neon } from "@neondatabase/serverless";
 import { json } from "../../_lib/auth.js";
 
 const NAMESPACES = new Set(["AUTH_SESSIONS", "TOPGG_VOTES"]);
-const PAGE_LIMIT = 500;
+const PAGE_LIMIT = 100;
 
 async function safeEqual(left, right) {
   const encoder = new TextEncoder();
@@ -37,24 +37,27 @@ async function migrateKvPage(env, body) {
   let migrated = 0;
   let alreadyPresent = 0;
   let skipped = 0;
-  for (let i = 0; i < page.keys.length; i += 20) {
-    const batch = page.keys.slice(i, i + 20);
-    const results = await Promise.all(batch.map(async (entry) => {
-      const item = typeof binding.getWithMetadata === "function"
-        ? await binding.getWithMetadata(entry.name)
-        : { value: await binding.get(entry.name), metadata: entry.metadata };
-      if (item.value === null || item.value === undefined) return "missing";
-      const expiresAt = entry.expiration ? new Date(entry.expiration * 1000) : null;
-      const inserted = await sql`INSERT INTO control_kv (namespace, key, value, metadata, expires_at)
-        VALUES (${namespace}, ${entry.name}, ${String(item.value)},
-          ${item.metadata == null ? null : JSON.stringify(item.metadata)}::jsonb, ${expiresAt})
-        ON CONFLICT (namespace, key) DO NOTHING
-        RETURNING key`;
-      return inserted.length ? "migrated" : "alreadyPresent";
-    }));
-    migrated += results.filter(value => value === "migrated").length;
-    alreadyPresent += results.filter(value => value === "alreadyPresent").length;
-    skipped += results.filter(value => value === "missing").length;
+
+  // Multi-key get: up to 100 values per binding call. KV still bills reads per key,
+  // but this avoids hundreds of concurrent single-key operations in one request.
+  const values = page.keys.length
+    ? await binding.get(page.keys.map((entry) => entry.name))
+    : new Map();
+
+  for (const entry of page.keys) {
+    const value = values instanceof Map ? values.get(entry.name) : values?.[entry.name];
+    if (value === null || value === undefined) {
+      skipped += 1;
+      continue;
+    }
+    const expiresAt = entry.expiration ? new Date(entry.expiration * 1000) : null;
+    const inserted = await sql`INSERT INTO control_kv (namespace, key, value, metadata, expires_at)
+      VALUES (${namespace}, ${entry.name}, ${String(value)},
+        ${entry.metadata == null ? null : JSON.stringify(entry.metadata)}::jsonb, ${expiresAt})
+      ON CONFLICT (namespace, key) DO NOTHING
+      RETURNING key`;
+    if (inserted.length) migrated += 1;
+    else alreadyPresent += 1;
   }
 
   return json({
@@ -103,7 +106,15 @@ export async function onRequestPost({ request, env }) {
     if (body.source === "analytics") return await migrateAnalyticsPage(env, body);
     return await migrateKvPage(env, body);
   } catch (error) {
-    console.error("[CONTROL_STORAGE_MIGRATION] Error:", error?.stack || error?.message || error);
-    return json({ error: "No se pudo completar este lote de migración." }, 500);
+    const message = String(error?.message || error || "");
+    console.error("[CONTROL_STORAGE_MIGRATION] Error:", error?.stack || message);
+    if (/KV get\(\) limit exceeded/i.test(message)) {
+      return json({
+        error: "Se alcanzó el límite diario de lecturas de Cloudflare KV.",
+        code: "KV_DAILY_READ_LIMIT",
+        detail: "No se ha completado este lote. Reintenta cuando Cloudflare restablezca la cuota; los lotes anteriores permanecen guardados en Neon."
+      }, 429);
+    }
+    return json({ error: "No se pudo completar este lote de migración.", detail: message.slice(0, 240) }, 500);
   }
 }
