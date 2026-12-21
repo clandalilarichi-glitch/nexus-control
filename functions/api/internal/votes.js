@@ -54,7 +54,7 @@ async function authorize(request,env) {
 export async function onRequestGet({ request,env }) {
   try {
     if (!(await authorize(request,env))) return json({error:"No autorizado."},401);
-    if (!env.TOPGG_VOTES) return json({error:"El almacenamiento de votos no está configurado."},503);
+    if (!env.NEON_DATABASE_URL && !env.TOPGG_VOTES) return json({error:"El almacenamiento de votos no está configurado."},503);
     const rawIndex = await controlKv(env, "TOPGG_VOTES").get(INDEX_KEY);
     let ids = [];
     if (rawIndex) {
@@ -83,7 +83,7 @@ export async function onRequestGet({ request,env }) {
 export async function onRequestPost({ request,env }) {
   try {
     if (!(await authorize(request,env))) return json({error:"No autorizado."},401);
-    if (!env.TOPGG_VOTES) return json({error:"El almacenamiento de votos no está configurado."},503);
+    if (!env.NEON_DATABASE_URL && !env.TOPGG_VOTES) return json({error:"El almacenamiento de votos no está configurado."},503);
     let body;
     try { body = await request.json(); } catch { return json({error:"JSON no válido."},400); }
     const eventId = String(body?.eventId || "");
