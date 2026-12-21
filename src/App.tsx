@@ -68,7 +68,7 @@ const interfaceText: Record<string, Record<string, string>> = {
 };
 
 function App() {
-  const [view, setView] = useState<View>("overview");
+  const [view, setView] = useState<View>(() => new URLSearchParams(window.location.search).has("premium") ? "premium" : "overview");
   const [selected, setSelected] = useState<NexusModule | null>(null);
   const [rewardsAdminAccess, setRewardsAdminAccess] = useState(false);
   const [query, setQuery] = useState("");
