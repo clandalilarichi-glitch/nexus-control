@@ -40,7 +40,8 @@ function validFeedUrl(value){
   if(typeof value!=="string"||value.length>1000)return false;
   try{
     const url=new URL(value);
-    return url.protocol==="https:"&&!url.username&&!url.password&&(!url.port||url.port==="443")&&!/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/i.test(url.hostname);
+    const sensitiveParameter=[...url.searchParams.keys()].some(key=>/(?:token|api[_-]?key|secret|auth|signature|access[_-]?token)/i.test(key));
+    return url.protocol==="https:"&&!url.username&&!url.password&&(!url.port||url.port==="443")&&!sensitiveParameter&&!/^(localhost|127\\.|10\\.|192\\.168\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.)/i.test(url.hostname);
   }catch{return false;}
 }
 
