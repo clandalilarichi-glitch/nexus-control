@@ -889,3 +889,34 @@ label{line-height:1.45}
 .premium-checkout-actions .primary-button{flex:1;min-width:190px;justify-content:center}
 .secondary-button{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #415878;border-radius:8px;background:#17243a;color:#c7d7ef;padding:10px 14px;font-size:11px;font-weight:700}
 .secondary-button:hover{background:#203553;border-color:#5a7eae}
+
+
+/* Desktop sidebar: keep all navigation groups reachable on short screens */
+@media (min-width: 761px) {
+  .sidebar {
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #344967 transparent;
+  }
+
+  .brand,
+  .workspace-label,
+  .server-switch,
+  .main-nav,
+  .sidebar-bottom {
+    flex-shrink: 0;
+  }
+
+  .main-nav {
+    flex: 0 0 auto;
+  }
+
+  .sidebar-bottom {
+    margin-top: 22px;
+  }
+}
