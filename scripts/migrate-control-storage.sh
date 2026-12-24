@@ -80,6 +80,10 @@ migrate_kv() {
       jq -r '.mismatchedKeys[]? | "  - " + .' <<<"$result" >&2
       return 1
     fi
+    if (( $(jq -r '.skipped // 0' <<<"$result") > 0 )); then
+      echo "$namespace: algunas claves listadas en KV ya no devolvieron valor. No se avanza el cursor para evitar omitir datos sin verificar." >&2
+      return 1
+    fi
     complete=$(jq -r '.complete // false' <<<"$result")
     next=$(jq -r '.nextCursor // empty' <<<"$result")
     if [[ "$complete" == "true" ]]; then
