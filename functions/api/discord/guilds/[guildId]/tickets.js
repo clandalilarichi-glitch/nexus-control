@@ -91,7 +91,7 @@ export async function onRequestPut({ request, env, params }) {
   const raw = await controlKv(env, "AUTH_SESSIONS").get(key);
   if (raw) { try { current = JSON.parse(raw); } catch { current = { config: DEFAULT_CONFIG }; } }
   const config = { ...DEFAULT_CONFIG, ...(current.config || {}), ...body };
-  config.staff_role_ids = [...new Set([...(config.management_role_ids || []), ...(config.support_role_ids || []), ...(config.reports_role_ids || []), ...(config.questions_role_ids || [])])];
+  config.staff_role_ids = [...new Set([...(config.management_role_ids || []), ...(config.support_role_ids || []), ...(config.reports_role_ids || []), ...(config.questions_role_ids || []), ...(config.partners_role_ids || [])])];
   config.category_roles_configured = true;
   const saved = { guildId, config, updatedAt: new Date().toISOString() };
   await controlKv(env, "AUTH_SESSIONS").put(key, JSON.stringify(saved));
