@@ -143,12 +143,32 @@ async function migrateAnalyticsPage(env, body) {
   ).bind(afterId, PAGE_LIMIT).all();
   const rows = source.results || [];
 
-  for (let i = 0; i < rows.length; i += 20) {
-    await Promise.all(rows.slice(i, i + 20).map(row => sql`INSERT INTO control_web_analytics_events
+  let mismatchedIds = [];
+  if (rows.length) {
+    const payload = JSON.stringify(rows);
+    await sql`INSERT INTO control_web_analytics_events
       (id, occurred_at, event_date, page_path, referrer_host, device_type, country_code, visitor_hash)
-      VALUES (${row.id}, ${row.occurred_at}, ${row.event_date}, ${row.page_path},
-        ${row.referrer_host}, ${row.device_type}, ${row.country_code}, ${row.visitor_hash})
-      ON CONFLICT (id) DO NOTHING`));
+      SELECT item.id, item.occurred_at, item.event_date, item.page_path,
+        item.referrer_host, item.device_type, item.country_code, item.visitor_hash
+      FROM jsonb_to_recordset(${payload}::jsonb) AS item(
+        id bigint, occurred_at timestamptz, event_date date, page_path text,
+        referrer_host varchar, device_type varchar, country_code char(2), visitor_hash char(64)
+      )
+      ON CONFLICT (id) DO NOTHING`;
+    const conflicts = await sql`SELECT source.id
+      FROM jsonb_to_recordset(${payload}::jsonb) AS source(
+        id bigint, occurred_at timestamptz, event_date date, page_path text,
+        referrer_host varchar, device_type varchar, country_code char(2), visitor_hash char(64)
+      )
+      INNER JOIN control_web_analytics_events AS target ON target.id = source.id
+      WHERE target.occurred_at IS DISTINCT FROM source.occurred_at
+        OR target.event_date IS DISTINCT FROM source.event_date
+        OR target.page_path IS DISTINCT FROM source.page_path
+        OR target.referrer_host IS DISTINCT FROM source.referrer_host
+        OR target.device_type IS DISTINCT FROM source.device_type
+        OR target.country_code IS DISTINCT FROM source.country_code
+        OR target.visitor_hash IS DISTINCT FROM source.visitor_hash`;
+    mismatchedIds = conflicts.map((row) => Number(row.id));
   }
   const lastId = rows.length ? Number(rows[rows.length - 1].id) : afterId;
   const complete = rows.length < PAGE_LIMIT;
@@ -158,7 +178,7 @@ async function migrateAnalyticsPage(env, body) {
       COALESCE(MAX(id), 1), MAX(id) IS NOT NULL
     ) FROM control_web_analytics_events`;
   }
-  return json({ namespace: "NEXUS_ANALYTICS", migrated: rows.length, complete, nextAfterId: lastId });
+  return json({ namespace: "NEXUS_ANALYTICS", migrated: rows.length, mismatched: mismatchedIds.length, mismatchedIds, complete, nextAfterId: lastId });
 }
 
 export async function onRequestPost({ request, env }) {
