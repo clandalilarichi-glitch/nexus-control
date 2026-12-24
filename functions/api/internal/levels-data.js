@@ -11,9 +11,24 @@ async function index(env){try{const v=JSON.parse(await controlKv(env, "AUTH_SESS
 async function save(env,keys){const v=[...new Set(keys)].slice(-500);if(v.length)await controlKv(env, "AUTH_SESSIONS").put(INDEX,JSON.stringify(v),{expirationTtl:600});else await controlKv(env, "AUTH_SESSIONS").put(INDEX,"[]",{expirationTtl:600})}
 export async function onRequestGet({request,env}){
  if(!(await authorized(request,env)))return json({error:"No autorizado."},401);
- const keys=await index(env),requests=[];
- for(const key of keys){const raw=await controlKv(env, "AUTH_SESSIONS").get(key);if(!raw)continue;try{const item=JSON.parse(raw);if(item.status==="pending")requests.push(item)}catch{}}
- requests.sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));return json({requests:requests.slice(0,50)});
+ const keys=await index(env),requests=[],kv=controlKv(env, "AUTH_SESSIONS");
+ const stale=[];
+ // Read a bounded batch concurrently instead of awaiting up to 500 Neon/KV
+ // round trips sequentially. The bot polls this endpoint every five seconds.
+ for(let offset=0;offset<keys.length&&requests.length<50;offset+=25){
+   const batch=keys.slice(offset,offset+25);
+   const values=await Promise.all(batch.map(async key=>({key,raw:await kv.get(key).catch(()=>null)})));
+   for(const {key,raw} of values){
+     if(!raw){stale.push(key);continue;}
+     try{const item=JSON.parse(raw);if(item.status==="pending")requests.push(item);else stale.push(key)}catch{stale.push(key)}
+   }
+ }
+ if(stale.length){
+   const staleSet=new Set(stale);
+   await save(env,keys.filter(key=>!staleSet.has(key))).catch(()=>{});
+ }
+ requests.sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt)));
+ return json({requests:requests.slice(0,50)});
 }
 export async function onRequestPost({request,env}){
  if(!(await authorized(request,env)))return json({error:"No autorizado."},401);
