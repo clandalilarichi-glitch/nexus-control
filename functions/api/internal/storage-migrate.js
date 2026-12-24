@@ -104,8 +104,10 @@ async function migrateKvPage(env, body) {
         mismatchedKeys.push(source.key);
         continue;
       }
-      const sourceExpiry = source.expires_at ? Date.parse(source.expires_at) : null;
-      const targetExpiry = target.expires_at ? new Date(target.expires_at).getTime() : null;
+      // KV exposes expiration in whole epoch seconds; normalize Neon timestamps
+      // to the same precision to avoid false mismatches from millisecond values.
+      const sourceExpiry = source.expires_at ? Math.floor(Date.parse(source.expires_at) / 1000) : null;
+      const targetExpiry = target.expires_at ? Math.floor(new Date(target.expires_at).getTime() / 1000) : null;
       const targetMetadata = typeof target.metadata === "string" ? JSON.parse(target.metadata) : target.metadata;
       const same = target.deleted_at == null
         && target.value === source.value
