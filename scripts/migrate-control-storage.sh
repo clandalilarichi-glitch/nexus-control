@@ -54,7 +54,7 @@ save_kv_state() {
 
 migrate_kv() {
   local namespace="$1" cursor payload result complete next done
-  local total_migrated=0 total_existing=0 total_skipped=0 total_sessions=0 pages=0
+  local total_migrated=0 total_existing=0 total_skipped=0 total_sessions=0 total_mismatched=0 pages=0
   done=$(jq -r --arg ns "$namespace" '.[$ns].done // false' "$STATE_FILE")
   if [[ "$done" == "true" ]]; then
     echo "$namespace: ya figura como completado en $STATE_FILE."
@@ -73,7 +73,13 @@ migrate_kv() {
     total_existing=$((total_existing + $(jq -r '.alreadyPresent // 0' <<<"$result")))
     total_skipped=$((total_skipped + $(jq -r '.skipped // 0' <<<"$result")))
     total_sessions=$((total_sessions + $(jq -r '.skippedEphemeralSessions // 0' <<<"$result")))
+    total_mismatched=$((total_mismatched + $(jq -r '.mismatched // 0' <<<"$result")))
     pages=$((pages + 1))
+    if (( $(jq -r '.mismatched // 0' <<<"$result") > 0 )); then
+      echo "$namespace: se detectaron diferencias entre KV y Neon. No se avanza el cursor." >&2
+      jq -r '.mismatchedKeys[]? | "  - " + .' <<<"$result" >&2
+      return 1
+    fi
     complete=$(jq -r '.complete // false' <<<"$result")
     next=$(jq -r '.nextCursor // empty' <<<"$result")
     if [[ "$complete" == "true" ]]; then
@@ -87,7 +93,7 @@ migrate_kv() {
     cursor="$next"
     save_kv_state "$namespace" "$cursor" false
   done
-  echo "$namespace: páginas=$pages, nuevos=$total_migrated, ya existentes=$total_existing, no encontrados=$total_skipped, sesiones temporales omitidas=$total_sessions"
+  echo "$namespace: páginas=$pages, nuevos=$total_migrated, ya existentes=$total_existing, no encontrados=$total_skipped, sesiones temporales omitidas=$total_sessions, diferencias=$total_mismatched"
 }
 
 save_analytics_state() {
@@ -111,6 +117,11 @@ migrate_analytics() {
     result=$(post_migration "$payload")
     migrated=$((migrated + $(jq -r '.migrated // 0' <<<"$result")))
     pages=$((pages + 1))
+    if (( $(jq -r '.mismatched // 0' <<<"$result") > 0 )); then
+      echo "NEXUS_ANALYTICS: se detectaron diferencias entre D1 y Neon. No se avanza afterId." >&2
+      jq -r '.mismatchedIds[]? | "  - ID " + tostring' <<<"$result" >&2
+      return 1
+    fi
     complete=$(jq -r '.complete // false' <<<"$result")
     next=$(jq -r '.nextAfterId // empty' <<<"$result")
     if [[ "$complete" == "true" ]]; then
@@ -132,4 +143,4 @@ migrate_kv "TOPGG_VOTES"
 migrate_analytics
 
 echo "Migración por lotes finalizada. El progreso está guardado en $STATE_FILE."
-echo "Verifica los recuentos en Neon antes de activar NEXUS_STORAGE_MODE=neon."
+echo "Verifica los recuentos y las diferencias en Neon. Con NEON_DATABASE_URL configurada, NEXUS CONTROL ya usa Neon como almacenamiento autoritativo."

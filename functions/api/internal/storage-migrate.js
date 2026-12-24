@@ -4,6 +4,12 @@ import { json } from "../../_lib/auth.js";
 const NAMESPACES = new Set(["AUTH_SESSIONS", "TOPGG_VOTES"]);
 const PAGE_LIMIT = 500;
 
+function stableJson(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(",")}}`;
+}
+
 async function safeEqual(left, right) {
   const encoder = new TextEncoder();
   const [a, b] = await Promise.all([
@@ -38,6 +44,8 @@ async function migrateKvPage(env, body) {
   let alreadyPresent = 0;
   let skipped = 0;
   let skippedEphemeralSessions = 0;
+  let mismatched = 0;
+  const mismatchedKeys = [];
 
   // OAuth sessions expire after seven days. They are intentionally not migrated:
   // users with an old session simply sign in again. This avoids spending the KV
@@ -78,6 +86,38 @@ async function migrateKvPage(env, body) {
       RETURNING key`;
     migrated = inserted.length;
     alreadyPresent = records.length - migrated;
+
+    // Reconcile every source record against the destination, including rows
+    // that already existed. Never treat ON CONFLICT DO NOTHING as proof that
+    // the source and destination contain the same data.
+    const destination = await sql`SELECT target.key, target.value, target.metadata,
+        target.expires_at, target.deleted_at
+      FROM control_kv AS target
+      INNER JOIN jsonb_to_recordset(${payload}::jsonb)
+        AS item(key text) ON item.key = target.key
+      WHERE target.namespace = ${namespace}`;
+    const byKey = new Map(destination.map((row) => [row.key, row]));
+    for (const source of records) {
+      const target = byKey.get(source.key);
+      if (!target) {
+        mismatched += 1;
+        mismatchedKeys.push(source.key);
+        continue;
+      }
+      // KV exposes expiration in whole epoch seconds; normalize Neon timestamps
+      // to the same precision to avoid false mismatches from millisecond values.
+      const sourceExpiry = source.expires_at ? Math.floor(Date.parse(source.expires_at) / 1000) : null;
+      const targetExpiry = target.expires_at ? Math.floor(new Date(target.expires_at).getTime() / 1000) : null;
+      const targetMetadata = typeof target.metadata === "string" ? JSON.parse(target.metadata) : target.metadata;
+      const same = target.deleted_at == null
+        && target.value === source.value
+        && stableJson(targetMetadata ?? null) === stableJson(source.metadata ?? null)
+        && sourceExpiry === targetExpiry;
+      if (!same) {
+        mismatched += 1;
+        mismatchedKeys.push(source.key);
+      }
+    }
   }
   skippedEphemeralSessions = page.keys.length - keysToMigrate.length;
 
@@ -87,6 +127,8 @@ async function migrateKvPage(env, body) {
     alreadyPresent,
     skipped,
     skippedEphemeralSessions,
+    mismatched,
+    mismatchedKeys,
     complete: Boolean(page.list_complete),
     nextCursor: page.list_complete ? null : page.cursor || null
   });
@@ -101,12 +143,32 @@ async function migrateAnalyticsPage(env, body) {
   ).bind(afterId, PAGE_LIMIT).all();
   const rows = source.results || [];
 
-  for (let i = 0; i < rows.length; i += 20) {
-    await Promise.all(rows.slice(i, i + 20).map(row => sql`INSERT INTO control_web_analytics_events
+  let mismatchedIds = [];
+  if (rows.length) {
+    const payload = JSON.stringify(rows);
+    await sql`INSERT INTO control_web_analytics_events
       (id, occurred_at, event_date, page_path, referrer_host, device_type, country_code, visitor_hash)
-      VALUES (${row.id}, ${row.occurred_at}, ${row.event_date}, ${row.page_path},
-        ${row.referrer_host}, ${row.device_type}, ${row.country_code}, ${row.visitor_hash})
-      ON CONFLICT (id) DO NOTHING`));
+      SELECT item.id, item.occurred_at, item.event_date, item.page_path,
+        item.referrer_host, item.device_type, item.country_code, item.visitor_hash
+      FROM jsonb_to_recordset(${payload}::jsonb) AS item(
+        id bigint, occurred_at timestamptz, event_date date, page_path text,
+        referrer_host varchar, device_type varchar, country_code char(2), visitor_hash char(64)
+      )
+      ON CONFLICT (id) DO NOTHING`;
+    const conflicts = await sql`SELECT source.id
+      FROM jsonb_to_recordset(${payload}::jsonb) AS source(
+        id bigint, occurred_at timestamptz, event_date date, page_path text,
+        referrer_host varchar, device_type varchar, country_code char(2), visitor_hash char(64)
+      )
+      INNER JOIN control_web_analytics_events AS target ON target.id = source.id
+      WHERE target.occurred_at IS DISTINCT FROM source.occurred_at
+        OR target.event_date IS DISTINCT FROM source.event_date
+        OR target.page_path IS DISTINCT FROM source.page_path
+        OR target.referrer_host IS DISTINCT FROM source.referrer_host
+        OR target.device_type IS DISTINCT FROM source.device_type
+        OR target.country_code IS DISTINCT FROM source.country_code
+        OR target.visitor_hash IS DISTINCT FROM source.visitor_hash`;
+    mismatchedIds = conflicts.map((row) => Number(row.id));
   }
   const lastId = rows.length ? Number(rows[rows.length - 1].id) : afterId;
   const complete = rows.length < PAGE_LIMIT;
@@ -116,7 +178,7 @@ async function migrateAnalyticsPage(env, body) {
       COALESCE(MAX(id), 1), MAX(id) IS NOT NULL
     ) FROM control_web_analytics_events`;
   }
-  return json({ namespace: "NEXUS_ANALYTICS", migrated: rows.length, complete, nextAfterId: lastId });
+  return json({ namespace: "NEXUS_ANALYTICS", migrated: rows.length, mismatched: mismatchedIds.length, mismatchedIds, complete, nextAfterId: lastId });
 }
 
 export async function onRequestPost({ request, env }) {
