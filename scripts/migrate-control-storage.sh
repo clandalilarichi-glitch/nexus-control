@@ -138,4 +138,4 @@ migrate_kv "TOPGG_VOTES"
 migrate_analytics
 
 echo "Migración por lotes finalizada. El progreso está guardado en $STATE_FILE."
-echo "Verifica los recuentos en Neon antes de activar NEXUS_STORAGE_MODE=neon."
+echo "Verifica los recuentos y las diferencias en Neon. Con NEON_DATABASE_URL configurada, NEXUS CONTROL ya usa Neon como almacenamiento autoritativo."
