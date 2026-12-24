@@ -49,13 +49,13 @@ async function authorizeGuild(request, env, guildId) {
 function validate(config) {
   if (!config || typeof config !== "object" || Array.isArray(config)) return "La configuración debe ser un objeto JSON.";
   for (const key of Object.keys(config)) if (!Object.hasOwn(DEFAULT_CONFIG, key)) return "Campo no permitido: " + key;
-  for (const key of ["enabled", "support_enabled", "reports_enabled", "questions_enabled"]) {
+  for (const key of ["enabled", "support_enabled", "reports_enabled", "questions_enabled", "partners_enabled"]) {
     if (key in config && typeof config[key] !== "boolean") return key + " debe ser booleano.";
   }
   for (const key of ["panel_channel_id", "category_id", "open_channel_id", "closed_channel_id", "log_channel_id"]) {
     if (key in config && config[key] !== null && (typeof config[key] !== "string" || !/^\d{17,20}$/.test(config[key]))) return key + " no es un ID de Discord válido.";
   }
-  for (const key of ["staff_role_ids", "management_role_ids", "support_role_ids", "reports_role_ids", "questions_role_ids"]) {
+  for (const key of ["staff_role_ids", "management_role_ids", "support_role_ids", "reports_role_ids", "questions_role_ids", "partners_role_ids"]) {
     if (key in config && (!Array.isArray(config[key]) || config[key].length > 20 || config[key].some(id => typeof id !== "string" || !/^\d{17,20}$/.test(id)) || new Set(config[key]).size !== config[key].length)) return "Selecciona hasta 20 roles válidos por categoría, sin duplicados.";
   }
   for (const key of ["panel_title", "panel_description"]) {
@@ -63,7 +63,7 @@ function validate(config) {
   }
   if ("image_url" in config && (typeof config.image_url !== "string" || config.image_url.length > 2048 || (config.image_url && !/^https:\/\//i.test(config.image_url)))) return "La imagen debe utilizar una URL HTTPS válida de hasta 2048 caracteres.";
   if (config.enabled === true && (!/^\d{17,20}$/.test(config.panel_channel_id || "") || !/^\d{17,20}$/.test(config.category_id || ""))) return "Selecciona el canal del panel y la categoría donde se crearán los tickets.";
-  if (config.enabled === true && !["support_enabled", "reports_enabled", "questions_enabled"].some(key => config[key] === true)) return "Activa al menos un tipo de ticket.";
+  if (config.enabled === true && !["support_enabled", "reports_enabled", "questions_enabled", "partners_enabled"].some(key => config[key] === true)) return "Activa al menos un tipo de ticket.";
   return null;
 }
 
