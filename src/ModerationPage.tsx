@@ -139,7 +139,24 @@ export default function ModerationPage({ guildId, language }: Props) {
   const textField = (label:string, value:string, onChange:(value:string)=>void) => <label className="moderation-setting-field"><span>{label}</span><input type="text" value={value} onChange={(event)=>onChange(event.target.value)}/></label>;
   const areaField = (label:string, value:string, onChange:(value:string)=>void) => <label className="moderation-setting-field"><span>{label}</span><textarea rows={4} value={value} onChange={(event)=>onChange(event.target.value)} /></label>;
   const updateEmbed = (key:"sanction_rules_embed"|"appeal_embed", field:string, value:string) => setConfig(current=>({...current,[key]:{...current[key],[field]:value}}));
-  const saveAndPublish = async (key:"sanction_rules_embed"|"appeal_embed") => { const current=config[key]; if (!(await save())) return; setConfig(value=>({...value,[key]:{...value[key],publish_requested_at:new Date().toISOString()}})); setMessage("Guardando y solicitando publicación…"); setSaving(true); try { const response=await fetch("/api/discord/guilds/"+guildId+"/moderation",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({...config,[key]:{...current,publish_requested_at:new Date().toISOString()}})}); const data=await response.json().catch(()=>({})); if(!response.ok) throw new Error(data.error||w.error); setConfig(value=>({...value,[key]:data.config?.[key]||{...current,publish_requested_at:new Date().toISOString()}})); setMessage("Solicitud de publicación guardada. NEXUS BOT la publicará al sincronizar."); } catch(error) { setMessage(error instanceof Error?error.message:w.error); } finally { setSaving(false); } };
+  const saveAndPublish = async (key:"sanction_rules_embed"|"appeal_embed") => {
+    if (!(await save()) || !guildId) return;
+    const requestAt = new Date().toISOString();
+    const nextConfig = { ...config, moderator_role_ids: roleIdsInput.split(/[,\\n]/).map((id) => id.trim()).filter(Boolean), [key]: { ...config[key], publish_requested_at: requestAt } };
+    setMessage("Guardando y solicitando publicación…");
+    setSaving(true);
+    try {
+      const response = await fetch("/api/discord/guilds/" + guildId + "/moderation", { method:"PUT", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify(nextConfig) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || w.error);
+      setConfig(data.config || nextConfig);
+      setMessage("Solicitud de publicación guardada. NEXUS BOT la publicará al sincronizar.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : w.error);
+    } finally {
+      setSaving(false);
+    }
+  };
   return <div className="moderation-page">
     <header className="page-heading"><div className="eyebrow">{t.eyebrow}</div><h1>{t.title}</h1><p>{t.description}</p></header>
     {!guildId ? <section className="content-card moderation-select-prompt"><ShieldCheck size={24}/><b>{t.select}</b><span>{t.noServer}</span></section> : <>
