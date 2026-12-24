@@ -544,8 +544,9 @@
 .moderation-setting-toggle{display:flex;align-items:center;gap:10px;min-height:40px;padding:9px 11px;border:1px solid #24354d;border-radius:8px;background:#101b2b;color:#c5d2e4;font-size:12px}
 .moderation-setting-toggle input{accent-color:#579bff;width:16px;height:16px;flex-shrink:0}
 .moderation-setting-field{display:grid;gap:7px;min-width:0;color:#aebed3;font-size:11px}
-.moderation-setting-field input,.moderation-setting-field select{width:100%;min-height:39px;padding:9px 11px;border:1px solid #2a3c55;border-radius:8px;background:#0e1929;color:#e5edf7;font:inherit;outline:none}
-.moderation-setting-field input:focus,.moderation-setting-field select:focus{border-color:#579bff;box-shadow:0 0 0 2px #579bff22}
+.moderation-setting-field input,.moderation-setting-field select,.moderation-setting-field textarea{width:100%;min-height:39px;padding:9px 11px;border:1px solid #2a3c55;border-radius:8px;background:#0e1929;color:#e5edf7;font:inherit;outline:none}
+.moderation-setting-field textarea{min-height:100px;resize:vertical;line-height:1.5}
+.moderation-setting-field input:focus,.moderation-setting-field select:focus,.moderation-setting-field textarea:focus{border-color:#579bff;box-shadow:0 0 0 2px #579bff22}
 .moderation-rule-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:12px;border:1px solid #26364d;border-radius:9px;background:#101b2b}
 .moderation-save-message{margin:0;color:#8fc5ff;font-size:12px}
 .moderation-settings-panel h4{margin:8px 0 0;color:#dce7f7;font-size:13px}
