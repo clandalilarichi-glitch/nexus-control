@@ -15,6 +15,7 @@ const DEFAULT_CONFIG = {
   support_role_ids: [],
   reports_role_ids: [],
   questions_role_ids: [],
+  partners_role_ids: [],
   category_roles_configured: false,
   log_channel_id: null,
   image_url: "",
@@ -22,7 +23,8 @@ const DEFAULT_CONFIG = {
   panel_description: "Selecciona el tipo de solicitud que necesitas abrir.",
   support_enabled: true,
   reports_enabled: true,
-  questions_enabled: true
+  questions_enabled: true,
+  partners_enabled: false
 };
 
 async function authorizeGuild(request, env, guildId) {
