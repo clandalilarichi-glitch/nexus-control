@@ -119,15 +119,15 @@ function validateConfig(config) {
       for (const field of ["title", "description", "color", "image_url", "footer", "publish_requested_at"]) {
         if (field in value && (typeof value[field] !== "string" || value[field].length > (field === "description" ? 4000 : 1000))) return "Campo no válido en el embed: " + field;
       }
-      if ("channel_id" in value && typeof value.channel_id !== "string" || value.channel_id && !/^\\d{17,20}$/.test(value.channel_id)) return "El canal de publicación del embed no es válido.";
+      if ("channel_id" in value && typeof value.channel_id !== "string" || value.channel_id && !/^\d{17,20}$/.test(value.channel_id)) return "El canal de publicación del embed no es válido.";
       if (value.color && !/^#[0-9a-fA-F]{6}$/.test(value.color)) return "El color del embed debe usar formato HEX #RRGGBB.";
-      if (value.image_url && !/^https:\\/\\//i.test(value.image_url)) return "La imagen debe ser una URL HTTPS.";
+      if (value.image_url && !/^https:\/\//i.test(value.image_url)) return "La imagen debe ser una URL HTTPS.";
     }
   }
   if ("appeals" in config) {
     const value = config.appeals;
     if (!value || typeof value !== "object" || Array.isArray(value) || ("enabled" in value && typeof value.enabled !== "boolean") || ("prevent_duplicate" in value && typeof value.prevent_duplicate !== "boolean")) return "La configuración de apelaciones no es válida.";
-    if ("review_channel_id" in value && typeof value.review_channel_id !== "string" || value.review_channel_id && !/^\\d{17,20}$/.test(value.review_channel_id)) return "El canal privado de apelaciones no es válido.";
+    if ("review_channel_id" in value && typeof value.review_channel_id !== "string" || value.review_channel_id && !/^\d{17,20}$/.test(value.review_channel_id)) return "El canal privado de apelaciones no es válido.";
     if ("appealable" in value && (!value.appealable || typeof value.appealable !== "object" || Array.isArray(value.appealable) || Object.values(value.appealable).some(flag => typeof flag !== "boolean"))) return "Los tipos de sanción apelables no son válidos.";
   }
   if ("warnings_limit" in config && (!Number.isInteger(config.warnings_limit) || config.warnings_limit < 1 || config.warnings_limit > 100)) {
