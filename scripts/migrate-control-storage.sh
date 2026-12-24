@@ -117,6 +117,11 @@ migrate_analytics() {
     result=$(post_migration "$payload")
     migrated=$((migrated + $(jq -r '.migrated // 0' <<<"$result")))
     pages=$((pages + 1))
+    if (( $(jq -r '.mismatched // 0' <<<"$result") > 0 )); then
+      echo "NEXUS_ANALYTICS: se detectaron diferencias entre D1 y Neon. No se avanza afterId." >&2
+      jq -r '.mismatchedIds[]? | "  - ID " + tostring' <<<"$result" >&2
+      return 1
+    fi
     complete=$(jq -r '.complete // false' <<<"$result")
     next=$(jq -r '.nextAfterId // empty' <<<"$result")
     if [[ "$complete" == "true" ]]; then
