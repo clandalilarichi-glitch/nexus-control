@@ -4,6 +4,12 @@ import { json } from "../../_lib/auth.js";
 const NAMESPACES = new Set(["AUTH_SESSIONS", "TOPGG_VOTES"]);
 const PAGE_LIMIT = 500;
 
+function stableJson(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(",")}}`;
+}
+
 async function safeEqual(left, right) {
   const encoder = new TextEncoder();
   const [a, b] = await Promise.all([
@@ -38,6 +44,8 @@ async function migrateKvPage(env, body) {
   let alreadyPresent = 0;
   let skipped = 0;
   let skippedEphemeralSessions = 0;
+  let mismatched = 0;
+  const mismatchedKeys = [];
 
   // OAuth sessions expire after seven days. They are intentionally not migrated:
   // users with an old session simply sign in again. This avoids spending the KV
@@ -78,6 +86,36 @@ async function migrateKvPage(env, body) {
       RETURNING key`;
     migrated = inserted.length;
     alreadyPresent = records.length - migrated;
+
+    // Reconcile every source record against the destination, including rows
+    // that already existed. Never treat ON CONFLICT DO NOTHING as proof that
+    // the source and destination contain the same data.
+    const destination = await sql`SELECT target.key, target.value, target.metadata,
+        target.expires_at, target.deleted_at
+      FROM control_kv AS target
+      INNER JOIN jsonb_to_recordset(${payload}::jsonb)
+        AS item(key text) ON item.key = target.key
+      WHERE target.namespace = ${namespace}`;
+    const byKey = new Map(destination.map((row) => [row.key, row]));
+    for (const source of records) {
+      const target = byKey.get(source.key);
+      if (!target) {
+        mismatched += 1;
+        mismatchedKeys.push(source.key);
+        continue;
+      }
+      const sourceExpiry = source.expires_at ? Date.parse(source.expires_at) : null;
+      const targetExpiry = target.expires_at ? new Date(target.expires_at).getTime() : null;
+      const targetMetadata = typeof target.metadata === "string" ? JSON.parse(target.metadata) : target.metadata;
+      const same = target.deleted_at == null
+        && target.value === source.value
+        && stableJson(targetMetadata ?? null) === stableJson(source.metadata ?? null)
+        && sourceExpiry === targetExpiry;
+      if (!same) {
+        mismatched += 1;
+        mismatchedKeys.push(source.key);
+      }
+    }
   }
   skippedEphemeralSessions = page.keys.length - keysToMigrate.length;
 
@@ -87,6 +125,8 @@ async function migrateKvPage(env, body) {
     alreadyPresent,
     skipped,
     skippedEphemeralSessions,
+    mismatched,
+    mismatchedKeys,
     complete: Boolean(page.list_complete),
     nextCursor: page.list_complete ? null : page.cursor || null
   });
