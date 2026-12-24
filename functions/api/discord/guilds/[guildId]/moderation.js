@@ -62,7 +62,10 @@ const DEFAULT_CONFIG = {
     excluded_role_ids: [],
     excluded_user_ids: [],
     automatic_action: "none"
-  }
+  },
+  sanction_rules_embed: { title: "", description: "", color: "#5865f2", image_url: "", footer: "", channel_id: "", publish_requested_at: "" },
+  appeal_embed: { title: "", description: "", color: "#5865f2", image_url: "", footer: "", channel_id: "", publish_requested_at: "" },
+  appeals: { enabled: false, review_channel_id: "", prevent_duplicate: true, appealable: { warn: false, kick: false, timeout: true, tempban: true, ban: true } }
 };
 
 async function authorizeGuild(request, env, guildId) {
@@ -109,6 +112,24 @@ function validateConfig(config) {
   }
   if ("temporary_ban_duration_minutes" in config && (!Number.isInteger(config.temporary_ban_duration_minutes) || config.temporary_ban_duration_minutes < 1 || config.temporary_ban_duration_minutes > 40320)) return "La duración del baneo temporal debe estar entre 1 y 40320 minutos.";
   if ("sanction_template" in config && (typeof config.sanction_template !== "string" || config.sanction_template.length > 500)) return "La plantilla de sanción no es válida.";
+  for (const key of ["sanction_rules_embed", "appeal_embed"]) {
+    if (key in config) {
+      const value = config[key];
+      if (!value || typeof value !== "object" || Array.isArray(value)) return "La configuración del embed no es válida.";
+      for (const field of ["title", "description", "color", "image_url", "footer", "publish_requested_at"]) {
+        if (field in value && (typeof value[field] !== "string" || value[field].length > (field === "description" ? 4000 : 1000))) return "Campo no válido en el embed: " + field;
+      }
+      if ("channel_id" in value && typeof value.channel_id !== "string" || value.channel_id && !/^\d{17,20}$/.test(value.channel_id)) return "El canal de publicación del embed no es válido.";
+      if (value.color && !/^#[0-9a-fA-F]{6}$/.test(value.color)) return "El color del embed debe usar formato HEX #RRGGBB.";
+      if (value.image_url && !/^https:\/\//i.test(value.image_url)) return "La imagen debe ser una URL HTTPS.";
+    }
+  }
+  if ("appeals" in config) {
+    const value = config.appeals;
+    if (!value || typeof value !== "object" || Array.isArray(value) || ("enabled" in value && typeof value.enabled !== "boolean") || ("prevent_duplicate" in value && typeof value.prevent_duplicate !== "boolean")) return "La configuración de apelaciones no es válida.";
+    if ("review_channel_id" in value && typeof value.review_channel_id !== "string" || value.review_channel_id && !/^\d{17,20}$/.test(value.review_channel_id)) return "El canal privado de apelaciones no es válido.";
+    if ("appealable" in value && (!value.appealable || typeof value.appealable !== "object" || Array.isArray(value.appealable) || Object.values(value.appealable).some(flag => typeof flag !== "boolean"))) return "Los tipos de sanción apelables no son válidos.";
+  }
   if ("warnings_limit" in config && (!Number.isInteger(config.warnings_limit) || config.warnings_limit < 1 || config.warnings_limit > 100)) {
     return "El límite de avisos debe estar entre 1 y 100.";
   }
@@ -220,7 +241,10 @@ export async function onRequestPut({ request, env, params }) {
     ...body,
     logs: { ...DEFAULT_CONFIG.logs, ...current.config?.logs, ...body.logs, channels: { ...DEFAULT_CONFIG.logs.channels, ...current.config?.logs?.channels, ...body.logs?.channels } },
     antispam: { ...DEFAULT_CONFIG.antispam, ...current.config?.antispam, ...body.antispam },
-    antiraid: { ...DEFAULT_CONFIG.antiraid, ...current.config?.antiraid, ...body.antiraid }
+    antiraid: { ...DEFAULT_CONFIG.antiraid, ...current.config?.antiraid, ...body.antiraid },
+    sanction_rules_embed: { ...DEFAULT_CONFIG.sanction_rules_embed, ...current.config?.sanction_rules_embed, ...body.sanction_rules_embed },
+    appeal_embed: { ...DEFAULT_CONFIG.appeal_embed, ...current.config?.appeal_embed, ...body.appeal_embed },
+    appeals: { ...DEFAULT_CONFIG.appeals, ...current.config?.appeals, ...body.appeals, appealable: { ...DEFAULT_CONFIG.appeals.appealable, ...current.config?.appeals?.appealable, ...body.appeals?.appealable } }
   };
   const saved = { guildId, config, updatedAt: new Date().toISOString() };
   await controlKv(env, "AUTH_SESSIONS").put(key, JSON.stringify(saved));
