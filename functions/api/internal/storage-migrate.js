@@ -45,7 +45,11 @@ async function migrateKvPage(env, body) {
   let skipped = 0;
   let skippedEphemeralSessions = 0;
   let mismatched = 0;
+  let preservedConflicts = 0;
+  let preservedDeleted = 0;
   const mismatchedKeys = [];
+  const preservedConflictKeys = [];
+  const preservedDeletedKeys = [];
 
   // OAuth sessions expire after seven days. They are intentionally not migrated:
   // users with an old session simply sign in again. This avoids spending the KV
@@ -109,13 +113,21 @@ async function migrateKvPage(env, body) {
       const sourceExpiry = source.expires_at ? Math.floor(Date.parse(source.expires_at) / 1000) : null;
       const targetExpiry = target.expires_at ? Math.floor(new Date(target.expires_at).getTime() / 1000) : null;
       const targetMetadata = typeof target.metadata === "string" ? JSON.parse(target.metadata) : target.metadata;
-      const same = target.deleted_at == null
-        && target.value === source.value
+      // Neon is authoritative whenever NEON_DATABASE_URL is configured.
+      // Existing Neon rows may have newer writes than the legacy KV snapshot.
+      // Preserve those rows (including tombstones) instead of overwriting them
+      // or blocking the import. Only a missing destination row is a mismatch.
+      if (target.deleted_at != null) {
+        preservedDeleted += 1;
+        preservedDeletedKeys.push(source.key);
+        continue;
+      }
+      const same = target.value === source.value
         && stableJson(targetMetadata ?? null) === stableJson(source.metadata ?? null)
         && sourceExpiry === targetExpiry;
       if (!same) {
-        mismatched += 1;
-        mismatchedKeys.push(source.key);
+        preservedConflicts += 1;
+        preservedConflictKeys.push(source.key);
       }
     }
   }
@@ -127,6 +139,10 @@ async function migrateKvPage(env, body) {
     alreadyPresent,
     skipped,
     skippedEphemeralSessions,
+    preservedConflicts,
+    preservedConflictKeys,
+    preservedDeleted,
+    preservedDeletedKeys,
     mismatched,
     mismatchedKeys,
     complete: Boolean(page.list_complete),
