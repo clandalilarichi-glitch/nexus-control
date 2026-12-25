@@ -1,12 +1,58 @@
 import { controlKv } from "./control-kv.js";
 
+function parseGuildRecord(raw) {
+  if (!raw) return null;
+  try {
+    const record = JSON.parse(raw);
+    if (
+      !record ||
+      typeof record !== "object" ||
+      !/^\d{17,20}$/.test(record.guildId || "") ||
+      !record.config ||
+      typeof record.config !== "object" ||
+      !record.updatedAt
+    ) return null;
+    return record;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Reads records for the guilds currently connected to NEXUS BOT.
- * This avoids KV list() calls, which have a daily operation quota.
- * The bot publishes its current guild IDs in bot:global-stats.
+ * Reads module configuration records for NEXUS BOT.
+ * In Neon-authoritative mode, enumerate the prefix directly in Postgres.
+ * This avoids depending on the freshness/completeness of bot:global-stats
+ * and does not consume Cloudflare KV list operations.
+ *
+ * Only the legacy KV-only mode uses bot:global-stats to avoid KV enumeration.
  */
 export async function readBotGuildRecords(env, prefix) {
-  const statsRaw = await controlKv(env, "AUTH_SESSIONS").get("bot:global-stats");
+  const store = controlKv(env, "AUTH_SESSIONS");
+
+  if (env.NEON_DATABASE_URL) {
+    const records = [];
+    let cursor = undefined;
+
+    do {
+      const page = await store.list({
+        prefix,
+        limit: 1000,
+        ...(cursor ? { cursor } : {})
+      });
+      const rawRecords = await Promise.all(
+        (page.keys || []).map((key) => store.get(key.name))
+      );
+      for (const raw of rawRecords) {
+        const record = parseGuildRecord(raw);
+        if (record) records.push(record);
+      }
+      cursor = page.list_complete ? undefined : page.cursor;
+    } while (cursor);
+
+    return records;
+  }
+
+  const statsRaw = await store.get("bot:global-stats");
   if (!statsRaw) return [];
 
   let stats;
@@ -23,15 +69,8 @@ export async function readBotGuildRecords(env, prefix) {
   if (guildIds.length === 0) return [];
 
   const rawRecords = await Promise.all(
-    guildIds.map((guildId) => controlKv(env, "AUTH_SESSIONS").get(prefix + guildId))
+    guildIds.map((guildId) => store.get(prefix + guildId))
   );
 
-  return rawRecords.flatMap((raw) => {
-    if (!raw) return [];
-    try {
-      return [JSON.parse(raw)];
-    } catch {
-      return [];
-    }
-  });
+  return rawRecords.map(parseGuildRecord).filter(Boolean);
 }
