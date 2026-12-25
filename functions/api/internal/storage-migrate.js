@@ -160,9 +160,11 @@ async function migrateAnalyticsPage(env, body) {
   const rows = source.results || [];
 
   let mismatchedIds = [];
+  let preservedConflictIds = [];
+  let migrated = 0;
   if (rows.length) {
     const payload = JSON.stringify(rows);
-    await sql`INSERT INTO control_web_analytics_events
+    const inserted = await sql`INSERT INTO control_web_analytics_events
       (id, occurred_at, event_date, page_path, referrer_host, device_type, country_code, visitor_hash)
       SELECT item.id, item.occurred_at, item.event_date, item.page_path,
         item.referrer_host, item.device_type, item.country_code, item.visitor_hash
@@ -170,7 +172,12 @@ async function migrateAnalyticsPage(env, body) {
         id bigint, occurred_at timestamptz, event_date date, page_path text,
         referrer_host varchar, device_type varchar, country_code char(2), visitor_hash char(64)
       )
-      ON CONFLICT (id) DO NOTHING`;
+      ON CONFLICT (id) DO NOTHING
+      RETURNING id`;
+    migrated = inserted.length;
+
+    // Neon is authoritative: preserve existing rows when their values differ
+    // from the older D1 snapshot. Only rows absent from Neon block the cursor.
     const conflicts = await sql`SELECT source.id
       FROM jsonb_to_recordset(${payload}::jsonb) AS source(
         id bigint, occurred_at timestamptz, event_date date, page_path text,
@@ -184,7 +191,13 @@ async function migrateAnalyticsPage(env, body) {
         OR target.device_type IS DISTINCT FROM source.device_type
         OR target.country_code IS DISTINCT FROM source.country_code
         OR target.visitor_hash IS DISTINCT FROM source.visitor_hash`;
-    mismatchedIds = conflicts.map((row) => Number(row.id));
+    preservedConflictIds = conflicts.map((row) => Number(row.id));
+
+    const missing = await sql`SELECT source.id
+      FROM jsonb_to_recordset(${payload}::jsonb) AS source(id bigint)
+      LEFT JOIN control_web_analytics_events AS target ON target.id = source.id
+      WHERE target.id IS NULL`;
+    mismatchedIds = missing.map((row) => Number(row.id));
   }
   const lastId = rows.length ? Number(rows[rows.length - 1].id) : afterId;
   const complete = rows.length < PAGE_LIMIT;
@@ -194,7 +207,17 @@ async function migrateAnalyticsPage(env, body) {
       COALESCE(MAX(id), 1), MAX(id) IS NOT NULL
     ) FROM control_web_analytics_events`;
   }
-  return json({ namespace: "NEXUS_ANALYTICS", migrated: rows.length, mismatched: mismatchedIds.length, mismatchedIds, complete, nextAfterId: lastId });
+  return json({
+    namespace: "NEXUS_ANALYTICS",
+    migrated,
+    alreadyPresent: rows.length - migrated,
+    preservedConflicts: preservedConflictIds.length,
+    preservedConflictIds,
+    mismatched: mismatchedIds.length,
+    mismatchedIds,
+    complete,
+    nextAfterId: lastId
+  });
 }
 
 export async function onRequestPost({ request, env }) {
