@@ -110,7 +110,7 @@ save_analytics_state() {
 }
 
 migrate_analytics() {
-  local after_id payload result complete next done migrated=0 pages=0
+  local after_id payload result complete next done migrated=0 existing=0 preserved=0 pages=0
   done=$(jq -r '.analytics.done // false' "$STATE_FILE")
   if [[ "$done" == "true" ]]; then
     echo "NEXUS_ANALYTICS: ya figura como completado en $STATE_FILE."
@@ -122,9 +122,11 @@ migrate_analytics() {
     payload=$(jq -cn --argjson afterId "$after_id" '{source:"analytics",afterId:$afterId}')
     result=$(post_migration "$payload")
     migrated=$((migrated + $(jq -r '.migrated // 0' <<<"$result")))
+    existing=$((existing + $(jq -r '.alreadyPresent // 0' <<<"$result")))
+    preserved=$((preserved + $(jq -r '.preservedConflicts // 0' <<<"$result")))
     pages=$((pages + 1))
     if (( $(jq -r '.mismatched // 0' <<<"$result") > 0 )); then
-      echo "NEXUS_ANALYTICS: se detectaron diferencias entre D1 y Neon. No se avanza afterId." >&2
+      echo "NEXUS_ANALYTICS: hay filas que siguen ausentes en Neon. No se avanza afterId." >&2
       jq -r '.mismatchedIds[]? | "  - ID " + tostring' <<<"$result" >&2
       return 1
     fi
@@ -141,7 +143,7 @@ migrate_analytics() {
     after_id="$next"
     save_analytics_state "$after_id" false
   done
-  echo "NEXUS_ANALYTICS: páginas=$pages, filas copiadas=$migrated"
+  echo "NEXUS_ANALYTICS: páginas=$pages, filas nuevas=$migrated, ya existentes=$existing, conflictos antiguos de D1 conservados de Neon=$preserved"
 }
 
 migrate_kv "AUTH_SESSIONS"
