@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { NexusLanguage } from "./data/moduleTranslations";
+import DiscordChannelSelect from "./DiscordChannelSelect";
 
 type Props = { onBack: () => void; language: NexusLanguage; guildId: string };
 type Config = {
