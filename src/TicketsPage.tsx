@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import type { NexusLanguage } from "./data/moduleTranslations";
 import DiscordChannelSelect from "./DiscordChannelSelect";
-import DiscordRoleSelect from "./DiscordRoleSelect";
 
 type Props = { onBack: () => void; language: NexusLanguage; guildId: string };
 type Config = {
@@ -10,6 +9,12 @@ type Config = {
   panel_title: string; panel_description: string;
   support_enabled: boolean; reports_enabled: boolean; questions_enabled: boolean; partners_enabled: boolean;
 };
+const roleKeys = ["management_role_ids","support_role_ids","reports_role_ids","questions_role_ids","partners_role_ids"] as const;
+type RoleKey = typeof roleKeys[number];
+const roleLabels: Record<RoleKey,string> = { management_role_ids:"Gestión global", support_role_ids:"Soporte", reports_role_ids:"Reportes", questions_role_ids:"Dudas", partners_role_ids:"Renovación de socios" };
+const roleTextFromConfig = (value: Config): Record<RoleKey,string> => Object.fromEntries(roleKeys.map(key => [key,(value[key] || []).join(", ")])) as Record<RoleKey,string>;
+const parseRoleIds = (value: string) => value.split(/[\s,;]+/).map(id => id.trim()).filter(Boolean);
+
 const defaults: Config = {
   enabled:false,panel_channel_id:null,category_id:null,open_channel_id:null,closed_channel_id:null,staff_role_ids:[],management_role_ids:[],support_role_ids:[],reports_role_ids:[],questions_role_ids:[],partners_role_ids:[],log_channel_id:null,image_url:"",
   panel_title:"Centro de tickets",panel_description:"Selecciona el tipo de solicitud que necesitas abrir.",
@@ -27,6 +32,7 @@ const labels: Record<string, Record<string,string>> = {
 export default function TicketsPage({onBack,language,guildId}:Props) {
  const t=labels[language]||labels.es;
  const [config,setConfig]=useState<Config>(defaults);
+ const [roleDrafts,setRoleDrafts]=useState<Record<RoleKey,string>>(roleTextFromConfig(defaults));
  const [loading,setLoading]=useState(false);
  const [saving,setSaving]=useState(false);
  const [message,setMessage]=useState("");
@@ -35,7 +41,7 @@ export default function TicketsPage({onBack,language,guildId}:Props) {
   let active=true;setLoading(true);
   fetch("/api/discord/guilds/"+guildId+"/tickets",{credentials:"same-origin",cache:"no-store"})
    .then(async response=>{const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||t.error);return data.config||defaults;})
-   .then(value=>{if(!active)return;const legacy=value.staff_role_ids||[];const hasCategoryRoles=["support_role_ids","reports_role_ids","questions_role_ids"].some(key=>Array.isArray(value[key]));setConfig({...defaults,...value,...(!hasCategoryRoles?{support_role_ids:legacy,reports_role_ids:legacy,questions_role_ids:legacy}:{})});})
+   .then(value=>{if(!active)return;const legacy=value.staff_role_ids||[];const hasCategoryRoles=["support_role_ids","reports_role_ids","questions_role_ids"].some(key=>Array.isArray(value[key]));const next={...defaults,...value,...(!hasCategoryRoles?{support_role_ids:legacy,reports_role_ids:legacy,questions_role_ids:legacy}:{})};setConfig(next);setRoleDrafts(roleTextFromConfig(next));})
    .catch(error=>{if(active)setMessage(error.message);})
    .finally(()=>{if(active)setLoading(false);});
   return()=>{active=false;};
@@ -43,10 +49,12 @@ export default function TicketsPage({onBack,language,guildId}:Props) {
  const save=async()=>{
   setSaving(true);setMessage("");
   try{
-   const payload={...config,staff_role_ids:[...new Set([...config.management_role_ids,...config.support_role_ids,...config.reports_role_ids,...config.questions_role_ids,...config.partners_role_ids])]};
+   const parsedRoles=Object.fromEntries(roleKeys.map(key=>[key,parseRoleIds(roleDrafts[key])])) as Record<RoleKey,string[]>;
+   for(const key of roleKeys){if(parsedRoles[key].length>20||parsedRoles[key].some(id=>!/^\d{17,20}$/.test(id))||new Set(parsedRoles[key]).size!==parsedRoles[key].length)throw new Error(`Revisa los IDs del apartado «${roleLabels[key]}»: usa IDs de Discord de 17 a 20 cifras, sin duplicados y hasta 20 roles.`);}
+   const payload={...config,...parsedRoles,staff_role_ids:[...new Set(roleKeys.flatMap(key=>parsedRoles[key]))]};
    const response=await fetch("/api/discord/guilds/"+guildId+"/tickets",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
    const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||t.error);
-   setConfig({...defaults,...data.config});setMessage(t.saved);
+   const next={...defaults,...data.config};setConfig(next);setRoleDrafts(roleTextFromConfig(next));setMessage(t.saved);
   }catch(error){setMessage(error instanceof Error?error.message:t.error);}
   finally{setSaving(false);}
  };
@@ -68,14 +76,10 @@ export default function TicketsPage({onBack,language,guildId}:Props) {
     {(["support_enabled","reports_enabled","questions_enabled","partners_enabled"] as const).map((key,i)=><div className="moderation-settings-row" key={key}><b>{[t.support,t.reports,t.questions,t.partnerRenewal][i]}</b><button type="button" className={`toggle ${config[key]?"toggle-on":""}`} role="switch" aria-checked={config[key]} onClick={()=>setConfig(s=>({...s,[key]:!s[key]}))}><span/></button></div>)}
    </div></section>
    <section className="content-card community-role-card levels-card"><div className="card-heading"><div><h3>{t.staff}</h3></div></div><div className="community-form-grid levels-fields">
-    <label className="field-label">{t.rolesManagement}<DiscordRoleSelect guildId={guildId} value={config.management_role_ids} onChange={v=>setConfig(s=>({...s,management_role_ids:v}))} language={language}/></label>
-    <label className="field-label">{t.rolesSupport}<DiscordRoleSelect guildId={guildId} value={config.support_role_ids} onChange={v=>setConfig(s=>({...s,support_role_ids:v}))} language={language}/></label>
-    <label className="field-label">{t.rolesReports}<DiscordRoleSelect guildId={guildId} value={config.reports_role_ids} onChange={v=>setConfig(s=>({...s,reports_role_ids:v}))} language={language}/></label>
-    <label className="field-label">{t.rolesQuestions}<DiscordRoleSelect guildId={guildId} value={config.questions_role_ids} onChange={v=>setConfig(s=>({...s,questions_role_ids:v}))} language={language}/></label>
-    <label className="field-label">{t.rolesPartners}<DiscordRoleSelect guildId={guildId} value={config.partners_role_ids} onChange={v=>setConfig(s=>({...s,partners_role_ids:v}))} language={language}/></label>
-    <label className="field-label">{t.openChannel}<DiscordChannelSelect guildId={guildId} value={config.open_channel_id||""} onChange={v=>setConfig(s=>({...s,open_channel_id:v||null}))} language={language} allowedTypes={[0]}/></label>
-    <label className="field-label">{t.closedChannel}<DiscordChannelSelect guildId={guildId} value={config.closed_channel_id||""} onChange={v=>setConfig(s=>({...s,closed_channel_id:v||null}))} language={language} allowedTypes={[0]}/></label>
-    <label className="field-label">{t.logs}<DiscordChannelSelect guildId={guildId} value={config.log_channel_id||""} onChange={v=>setConfig(s=>({...s,log_channel_id:v||null}))} language={language} allowedTypes={[0]}/></label>
+    {roleKeys.map(key=><label className="field-label" key={key}>{({management_role_ids:t.rolesManagement,support_role_ids:t.rolesSupport,reports_role_ids:t.rolesReports,questions_role_ids:t.rolesQuestions,partners_role_ids:t.rolesPartners})[key]}<input className="community-input" type="text" inputMode="numeric" autoComplete="off" spellCheck={false} value={roleDrafts[key]} onChange={e=>setRoleDrafts(s=>({...s,[key]:e.target.value}))} placeholder="1569133954311913602, 1569133756575514635"/><span className="field-hint">Escribe uno o varios IDs separados por comas o espacios (máximo 20).</span></label>)}
+    {field(t.openChannel,config.open_channel_id||"",v=>setConfig(s=>({...s,open_channel_id:v.trim()||null})),"ID del canal de tickets abiertos")}
+    {field(t.closedChannel,config.closed_channel_id||"",v=>setConfig(s=>({...s,closed_channel_id:v.trim()||null})),"ID del canal de tickets cerrados")}
+    {field(t.logs,config.log_channel_id||"",v=>setConfig(s=>({...s,log_channel_id:v.trim()||null})),"ID del canal de registros (opcional)")}
    </div></section>
    <section className="levels-save-row"><button className="primary-button" onClick={save} disabled={saving}>{saving?t.saving:t.save}</button>{message&&<span className="soft-status">{message}</span>}</section>
   </>}
