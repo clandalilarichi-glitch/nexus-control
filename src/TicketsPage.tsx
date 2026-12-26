@@ -12,7 +12,7 @@ const roleKeys = ["management_role_ids","support_role_ids","reports_role_ids","q
 type RoleKey = typeof roleKeys[number];
 const roleLabels: Record<RoleKey,string> = { management_role_ids:"Gestión global", support_role_ids:"Soporte", reports_role_ids:"Reportes", questions_role_ids:"Dudas", partners_role_ids:"Renovación de socios" };
 const roleTextFromConfig = (value: Config): Record<RoleKey,string> => Object.fromEntries(roleKeys.map(key => [key,(value[key] || []).join(", ")])) as Record<RoleKey,string>;
-const parseRoleIds = (value: string) => value.split(/[\\s,;]+/).map(id => id.trim()).filter(Boolean);
+const parseRoleIds = (value: string) => value.split(/[\s,;]+/).map(id => id.trim()).filter(Boolean);
 
 const defaults: Config = {
   enabled:false,panel_channel_id:null,category_id:null,open_channel_id:null,closed_channel_id:null,staff_role_ids:[],management_role_ids:[],support_role_ids:[],reports_role_ids:[],questions_role_ids:[],partners_role_ids:[],log_channel_id:null,image_url:"",
@@ -49,7 +49,7 @@ export default function TicketsPage({onBack,language,guildId}:Props) {
   setSaving(true);setMessage("");
   try{
    const parsedRoles=Object.fromEntries(roleKeys.map(key=>[key,parseRoleIds(roleDrafts[key])])) as Record<RoleKey,string[]>;
-   for(const key of roleKeys){if(parsedRoles[key].length>20||parsedRoles[key].some(id=>!/^\\d{17,20}$/.test(id))||new Set(parsedRoles[key]).size!==parsedRoles[key].length)throw new Error(`Revisa los IDs del apartado «${roleLabels[key]}»: usa IDs de Discord de 17 a 20 cifras, sin duplicados y hasta 20 roles.`);}
+   for(const key of roleKeys){if(parsedRoles[key].length>20||parsedRoles[key].some(id=>!/^\d{17,20}$/.test(id))||new Set(parsedRoles[key]).size!==parsedRoles[key].length)throw new Error(`Revisa los IDs del apartado «${roleLabels[key]}»: usa IDs de Discord de 17 a 20 cifras, sin duplicados y hasta 20 roles.`);}
    const payload={...config,...parsedRoles,staff_role_ids:[...new Set(roleKeys.flatMap(key=>parsedRoles[key]))]};
    const response=await fetch("/api/discord/guilds/"+guildId+"/tickets",{method:"PUT",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
    const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||t.error);
