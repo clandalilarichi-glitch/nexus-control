@@ -3,7 +3,7 @@ import { discordFetch, getSession, json } from "../../../../_lib/auth.js";
 const PREFIX="alliances:config:", ADMIN=0x8n, MANAGE=0x20n;
 const DEFAULT={
   enabled:false,request_channel_id:null,review_channel_id:null,announcement_channel_id:null,
-  staff_role_ids:[],
+  staff_role_ids:["1569131326018293845"],
   embed_config:{title:"🤝 Solicitud de alianza",description:"¿Quieres colaborar con nuestra comunidad? Completa el formulario y nuestro equipo revisará tu propuesta.",color:"#397de8",image_url:"",thumbnail_url:"",footer:"NEXUS BOT · ALIANZAS"}
 };
 async function authorize(request,env,guildId){
@@ -19,7 +19,7 @@ function validate(c){
   const allowed=new Set(Object.keys(DEFAULT));for(const k of Object.keys(c))if(!allowed.has(k))return "Campo no permitido: "+k;
   if("enabled"in c&&typeof c.enabled!=="boolean")return "enabled debe ser booleano.";
   for(const k of ["request_channel_id","review_channel_id","announcement_channel_id"])if(k in c&&c[k]!==null&&(typeof c[k]!=="string"||!/^\d{17,20}$/.test(c[k])))return "Hay un ID de canal no válido.";
-  if("staff_role_ids"in c&&(!Array.isArray(c.staff_role_ids)||c.staff_role_ids.length>30||c.staff_role_ids.some(x=>typeof x!=="string"||!/^\d{17,20}$/.test(x))))return "Los roles del equipo no son válidos.";
+  if("staff_role_ids"in c&&(!Array.isArray(c.staff_role_ids)||c.staff_role_ids.length<1||c.staff_role_ids.length>30||c.staff_role_ids.some(x=>typeof x!=="string"||!/^\d{17,20}$/.test(x))||new Set(c.staff_role_ids).size!==c.staff_role_ids.length))return "Los roles del equipo no son válidos.";
   if("embed_config"in c){const e=c.embed_config;if(!e||typeof e!=="object"||Array.isArray(e))return "Embed no válido.";for(const k of ["title","description","color","image_url","thumbnail_url","footer"])if(k in e&&typeof e[k]!=="string")return "Campo del embed no válido: "+k;if((e.title||"").length>256||(e.description||"").length>4000||(e.footer||"").length>200)return "El texto del embed supera el límite permitido.";if(e.color&&!/^#[0-9a-f]{6}$/i.test(e.color))return "El color debe tener formato hexadecimal, por ejemplo #397de8.";for(const k of ["image_url","thumbnail_url"])if(e[k]&&!/^https:\/\//i.test(e[k]))return "Las imágenes deben usar una URL HTTPS.";}
   return null;
 }
