@@ -1,15 +1,19 @@
 import { controlKv } from "./control-kv.js";
 
-function parseGuildRecord(raw) {
+function parseGuildRecord(raw, prefix) {
   if (!raw) return null;
   try {
     const record = JSON.parse(raw);
+    const hasStandardConfig = Boolean(record?.config) &&
+      typeof record.config === "object" &&
+      !Array.isArray(record.config);
+    const isEconomyConfig = prefix === "economy:config:" &&
+      Array.isArray(record?.items);
     if (
       !record ||
       typeof record !== "object" ||
       !/^\d{17,20}$/.test(record.guildId || "") ||
-      !record.config ||
-      typeof record.config !== "object" ||
+      (!hasStandardConfig && !isEconomyConfig) ||
       !record.updatedAt
     ) return null;
     return record;
@@ -43,7 +47,7 @@ export async function readBotGuildRecords(env, prefix) {
         (page.keys || []).map((key) => store.get(key.name))
       );
       for (const raw of rawRecords) {
-        const record = parseGuildRecord(raw);
+        const record = parseGuildRecord(raw, prefix);
         if (record) records.push(record);
       }
       cursor = page.list_complete ? undefined : page.cursor;
@@ -72,5 +76,5 @@ export async function readBotGuildRecords(env, prefix) {
     guildIds.map((guildId) => store.get(prefix + guildId))
   );
 
-  return rawRecords.map(parseGuildRecord).filter(Boolean);
+  return rawRecords.map((raw) => parseGuildRecord(raw, prefix)).filter(Boolean);
 }
